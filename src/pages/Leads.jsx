@@ -1,0 +1,300 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabaseClient'
+import { Button } from '../components/ui/button'
+
+export default function Leads() {
+  const [leads, setLeads] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [selectedLead, setSelectedLead] = useState(null)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  
+  // WhatsApp states
+  const [templates, setTemplates] = useState([])
+  const [selectedTemplate, setSelectedTemplate] = useState('')
+  const [customMessage, setCustomMessage] = useState('')
+  const [sendingWhatsApp, setSendingWhatsApp] = useState(false)
+
+  useEffect(() => {
+    fetchLeads()
+    fetchTemplates()
+  }, [])
+
+  async function fetchLeads() {
+    const { data, error } = await supabase
+      .from('leads')
+      .select('*, funnels(title)')
+      .order('created_at', { ascending: false })
+    if (!error) setLeads(data)
+    setLoading(false)
+  }
+
+  async function fetchTemplates() {
+    const { data, error } = await supabase
+      .from('whatsapp_templates')
+      .select('id, name, content')
+      .order('created_at', { ascending: false })
+    if (!error) setTemplates(data)
+  }
+
+  async function updateLeadStatus(id, newStatus) {
+    const { error } = await supabase
+      .from('leads')
+      .update({ status: newStatus })
+      .eq('id', id)
+    if (!error) {
+      setLeads(leads.map(lead => 
+        lead.id === id ? { ...lead, status: newStatus } : lead
+      ))
+    }
+  }
+
+  async function updateLeadTags(id, tags) {
+    const { error } = await supabase
+      .from('leads')
+      .update({ tags })
+      .eq('id', id)
+    if (!error) {
+      setLeads(leads.map(lead => 
+        lead.id === id ? { ...lead, tags } : lead
+      ))
+    }
+  }
+
+  async function sendWhatsApp(leadId, templateId, message) {
+    if (!message && !templateId) {
+      alert('Please select a template or enter a message')
+      return
+    }
+
+    setSendingWhatsApp(true)
+    
+    const lead = leads.find(l => l.id === leadId)
+    if (!lead?.phone) {
+      alert('Lead has no phone number')
+      setSendingWhatsApp(false)
+      return
+    }
+
+    try {
+      const { data: { user }, error: userError } = await supabase.auth.getUser()
+      
+      if (userError || !user) {
+        alert('Please log in again')
+        setSendingWhatsApp(false)
+        return
+      }
+
+      let finalMessage = message
+      if (templateId) {
+        const template = templates.find(t => t.id === templateId)
+        if (template) finalMessage = template.content
+      }
+
+      const { error } = await supabase
+        .from('whatsapp_messages')
+        .insert({
+          user_id: user.id,
+          lead_id: leadId,
+          template_id: templateId || null,
+          phone_number: lead.phone,
+          message: finalMessage || message,
+          status: 'sent',
+          sent_at: new Date().toISOString()
+        })
+
+      if (error) {
+        console.error('Database error:', error)
+        alert('Error saving message: ' + error.message)
+      } else {
+        alert('✓ WhatsApp message recorded!')
+        setSelectedTemplate('')
+        setCustomMessage('')
+        fetchLeads()
+      }
+    } catch (err) {
+      console.error('Error:', err)
+      alert('Error: ' + err.message)
+    }
+    
+    setSendingWhatsApp(false)
+  }
+
+  const filteredLeads = leads.filter(lead => {
+    const matchesSearch = lead.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          lead.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesStatus = statusFilter === 'all' || lead.status === statusFilter
+    return matchesSearch && matchesStatus
+  })
+
+  if (loading) return <div className="p-8 text-center text-gray-600">Loading leads...</div>
+
+  return (
+    <div className="max-w-7xl mx-auto">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold text-gray-800">Leads</h1>
+        <Button 
+          onClick={() => alert('CSV export coming soon!')}
+          className="bg-gray-800 text-white hover:bg-gray-700"
+        >
+          Export CSV
+        </Button>
+      </div>
+
+      {/* Search and Filter */}
+      <div className="flex gap-4 mb-6">
+        <input
+          type="text"
+          placeholder="Search by name or email..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700"
+        />
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700 bg-white"
+        >
+          <option value="all">All Status</option>
+          <option value="new">New</option>
+          <option value="contacted">Contacted</option>
+          <option value="qualified">Qualified</option>
+          <option value="lost">Lost</option>
+        </select>
+      </div>
+
+      {/* Leads Table */}
+      <div className="overflow-x-auto bg-white rounded-xl border border-gray-200">
+        <table className="min-w-full">
+          <thead>
+            <tr className="border-b border-gray-200 bg-gray-50">
+              <th className="text-left p-3 text-sm font-semibold text-gray-700">Name</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-700">Email</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-700">Phone</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-700">Funnel</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-700">Status</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-700">Tags</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-700">Date</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-700">Actions</th>
+             </tr>
+          </thead>
+          <tbody>
+            {filteredLeads.map((lead) => (
+              <tr key={lead.id} className="border-b border-gray-100 hover:bg-gray-50 transition">
+                <td className="p-3 text-gray-800">{lead.name}</td>
+                <td className="p-3 text-gray-600">{lead.email}</td>
+                <td className="p-3 text-gray-600">{lead.phone}</td>
+                <td className="p-3 text-gray-600">{lead.funnels?.title}</td>
+                <td className="p-3">
+                  <select
+                    value={lead.status}
+                    onChange={(e) => updateLeadStatus(lead.id, e.target.value)}
+                    className="border border-gray-300 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700 bg-white"
+                  >
+                    <option value="new">New</option>
+                    <option value="contacted">Contacted</option>
+                    <option value="qualified">Qualified</option>
+                    <option value="lost">Lost</option>
+                  </select>
+                </td>
+                <td className="p-3">
+                  <input
+                    type="text"
+                    placeholder="Add tags"
+                    value={lead.tags?.join(', ') || ''}
+                    onChange={(e) => updateLeadTags(lead.id, e.target.value.split(',').map(t => t.trim()))}
+                    className="border border-gray-300 rounded-md px-2 py-1 text-sm w-32 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700"
+                  />
+                </td>
+                <td className="p-3 text-gray-600">{new Date(lead.created_at).toLocaleDateString()}</td>
+                <td className="p-3">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setSelectedLead(lead)}
+                    className="border-gray-300 text-gray-700 hover:bg-gray-100"
+                  >
+                    View
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Lead Detail Modal */}
+      {selectedLead && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-xl">
+            <h2 className="text-xl font-bold text-gray-800 mb-4">Lead Details</h2>
+            <div className="space-y-2">
+              <p className="text-gray-700"><strong className="text-gray-800">Name:</strong> {selectedLead.name}</p>
+              <p className="text-gray-700"><strong className="text-gray-800">Email:</strong> {selectedLead.email}</p>
+              <p className="text-gray-700"><strong className="text-gray-800">Phone:</strong> {selectedLead.phone}</p>
+              <p className="text-gray-700"><strong className="text-gray-800">Funnel:</strong> {selectedLead.funnels?.title}</p>
+              <p className="text-gray-700"><strong className="text-gray-800">Status:</strong> {selectedLead.status}</p>
+              <p className="text-gray-700"><strong className="text-gray-800">Tags:</strong> {selectedLead.tags?.join(', ') || 'None'}</p>
+              <p className="text-gray-700"><strong className="text-gray-800">Notes:</strong></p>
+              <textarea
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700"
+                rows="3"
+                placeholder="Add notes..."
+                value={selectedLead.notes || ''}
+                onChange={async (e) => {
+                  const { error } = await supabase
+                    .from('leads')
+                    .update({ notes: e.target.value })
+                    .eq('id', selectedLead.id)
+                  if (!error) {
+                    setSelectedLead({ ...selectedLead, notes: e.target.value })
+                    fetchLeads()
+                  }
+                }}
+              />
+              
+              {/* WhatsApp Section */}
+              <div className="mt-4 pt-4 border-t border-gray-200">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Send WhatsApp</label>
+                <select
+                  value={selectedTemplate}
+                  onChange={(e) => setSelectedTemplate(e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-2 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700 bg-white"
+                >
+                  <option value="">Select template...</option>
+                  {templates.map(t => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
+                </select>
+                <textarea
+                  placeholder="Or type custom message..."
+                  value={customMessage}
+                  onChange={(e) => setCustomMessage(e.target.value)}
+                  rows={3}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-2 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700"
+                />
+                <Button 
+                  onClick={() => sendWhatsApp(selectedLead.id, selectedTemplate, customMessage)}
+                  disabled={sendingWhatsApp}
+                  size="sm"
+                  className="w-full bg-gray-800 text-white hover:bg-gray-700"
+                >
+                  {sendingWhatsApp ? 'Sending...' : 'Send WhatsApp'}
+                </Button>
+              </div>
+            </div>
+            <div className="mt-4 flex justify-end">
+              <Button 
+                onClick={() => setSelectedLead(null)}
+                className="border-gray-300 text-gray-700 hover:bg-gray-100"
+                variant="outline"
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

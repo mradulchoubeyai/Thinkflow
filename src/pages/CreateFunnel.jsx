@@ -1,0 +1,187 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { supabase } from '../lib/supabaseClient'
+import { Button } from '../components/ui/button'
+import { Sparkles } from 'lucide-react'
+import { generateFunnelPage } from '../services/aiFunnelBuilder'
+
+export default function CreateFunnel() {
+  const [title, setTitle] = useState('')
+  const [slug, setSlug] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [aiDescription, setAiDescription] = useState('')
+  const [generating, setGenerating] = useState(false)
+  const [generatedHtml, setGeneratedHtml] = useState('')
+  const [showPreview, setShowPreview] = useState(false)
+  const [selectedStyle, setSelectedStyle] = useState('modern') // Fixed spelling
+  const navigate = useNavigate()
+
+  function isValidSlug(value) {
+    return /^[a-z0-9-]+$/.test(value)
+  }
+
+  async function handleGenerateAI() {
+    if (!aiDescription) {
+      alert('Please describe your business')
+      return
+    }
+    
+    setGenerating(true)
+    
+    try {
+      const html = await generateFunnelPage(aiDescription, selectedStyle)
+      setGeneratedHtml(html)
+      setShowPreview(true)
+      alert('✨ Funnel page generated! Review it below.')
+    } catch (err) {
+      console.error(err)
+      alert('AI generation failed: ' + err.message)
+    }
+    
+    setGenerating(false)
+  }
+
+  async function handleSave() {
+    if (!title || !slug) {
+      alert('Please enter a funnel name and slug')
+      return
+    }
+    
+    if (!isValidSlug(slug)) {
+      alert('Slug can only contain lowercase letters, numbers, and hyphens')
+      return
+    }
+    
+    setLoading(true)
+    
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      alert('Please log in')
+      setLoading(false)
+      return
+    }
+
+    const { error } = await supabase.from('funnels').insert({
+      title,
+      slug,
+      content: { html: generatedHtml },
+      user_id: user.id,
+      published: true
+    })
+
+    if (error) {
+      alert('Error: ' + error.message)
+    } else {
+      navigate(`/funnel/${slug}`)
+    }
+    setLoading(false)
+  }
+
+  const styleOptions = [
+    { id: 'modern', name: 'Modern', color: 'bg-gray-800' },
+    { id: 'elegant', name: 'Elegant', color: 'bg-amber-800' },
+    { id: 'bold', name: 'Bold', color: 'bg-purple-600' },
+    { id: 'minimal', name: 'Minimal', color: 'bg-gray-500' }
+  ]
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-8">
+      <h1 className="text-2xl font-bold mb-6">Create New Funnel</h1>
+
+      {/* AI Generator */}
+      <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl p-5 border border-purple-200 mb-6">
+        <h2 className="font-semibold text-gray-800 flex items-center gap-2">
+          <Sparkles className="w-5 h-5 text-purple-600" />
+          Generate Complete Funnel Page with AI
+        </h2>
+        <p className="text-sm text-gray-600 mt-1">Describe your business and AI will create a beautiful, ready-to-use landing page.</p>
+        
+        {/* Style Selector */}
+        <div className="mt-3">
+          <label className="text-sm font-medium text-gray-700 mb-2 block">Choose a Style:</label>
+          <div className="flex gap-3">
+            {styleOptions.map(style => (
+              <button
+                key={style.id}
+                type="button"
+                onClick={() => setSelectedStyle(style.id)}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+                  selectedStyle === style.id 
+                    ? `${style.color} text-white ring-2 ring-offset-2 ring-purple-400` 
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                {style.name}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <textarea
+          placeholder="e.g., I sell handmade candles for relaxation and stress relief..."
+          value={aiDescription}
+          onChange={(e) => setAiDescription(e.target.value)}
+          rows={3}
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-3 focus:outline-none focus:ring-2 focus:ring-purple-400"
+        />
+        
+        <Button
+          onClick={handleGenerateAI}
+          disabled={generating}
+          className="mt-3 bg-purple-600 text-white hover:bg-purple-700"
+        >
+          {generating ? 'Generating...' : 'Generate Funnel Page'}
+        </Button>
+      </div>
+
+      {/* Preview Section */}
+      {showPreview && generatedHtml && (
+        <div className="mb-6">
+          <h2 className="font-semibold text-gray-800 mb-3">Preview Your Funnel</h2>
+          <div className="border rounded-lg overflow-hidden bg-white shadow">
+            <iframe
+              srcDoc={generatedHtml}
+              className="w-full h-[500px] border-0"
+              title="Funnel Preview"
+              sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+            />
+          </div>
+          <div className="flex gap-3 mt-4">
+            <Button onClick={handleSave} disabled={loading} className="bg-gray-800 text-white hover:bg-gray-700">
+              {loading ? 'Saving...' : 'Save & Publish'}
+            </Button>
+            <Button variant="outline" onClick={() => setShowPreview(false)} className="border-gray-300 text-gray-700 hover:bg-gray-100">
+              Regenerate
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Manual Form Fields */}
+      <div className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Funnel Name</label>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+            required
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Slug (URL)</label>
+          <input
+            type="text"
+            value={slug}
+            onChange={(e) => setSlug(e.target.value.toLowerCase())}
+            className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+            required
+            placeholder="my-funnel"
+          />
+          <p className="text-xs text-gray-500 mt-1">Only lowercase letters, numbers, hyphens. Will be: /funnel/{slug || 'your-slug'}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
