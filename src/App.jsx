@@ -24,6 +24,9 @@ import Settings from './pages/Settings'
 import Chat from './pages/FloatingChat'
 import Info from './pages/Info'
 
+console.log('supabaseUrl:', import.meta.env.VITE_SUPABASE_URL)
+console.log('supabaseAnonKey:', import.meta.env.VITE_SUPABASE_ANON_KEY)
+
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
   
