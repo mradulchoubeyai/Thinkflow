@@ -17,15 +17,15 @@ export function AuthProvider({ children }) {
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
+      setLoading(false)
     })
 
     return () => subscription.unsubscribe()
   }, [])
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut()
-    if (error) console.error('Logout error:', error.message)
-    // No need to manually setUser – the onAuthStateChange will handle it
+    await supabase.auth.signOut()
+    setUser(null)
   }
 
   return (
