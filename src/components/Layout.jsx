@@ -29,14 +29,16 @@ export default function Layout({ children }) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100">
+      {/* Navbar */}
       <nav className="bg-white/80 backdrop-blur-sm border-b border-gray-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            {/* Left: Logo + Hamburger */}
+            {/* Left side: Hamburger + Logo */}
             <div className="flex items-center gap-3">
               <button
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                className="p-2 rounded-md text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none"
+                aria-label="Menu"
               >
                 {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
@@ -45,17 +47,20 @@ export default function Layout({ children }) {
               </Link>
             </div>
 
-            {/* Right: User + Logout */}
+            {/* Right side: User info + Logout */}
             <div className="flex items-center gap-3">
-              <span className="text-sm text-gray-600 hidden md:block">{user?.email}</span>
-              <Button variant="outline" size="sm" onClick={handleSignOut} className="border-gray-300 text-gray-700">
-                <LogOut className="w-4 h-4 mr-2" /> Logout
+              <span className="text-sm text-gray-600 hidden md:block truncate max-w-[150px]">
+                {user?.email}
+              </span>
+              <Button variant="outline" size="sm" onClick={handleSignOut} className="border-gray-300 text-gray-700 hover:bg-gray-100">
+                <LogOut className="w-4 h-4 mr-2" />
+                Logout
               </Button>
             </div>
           </div>
         </div>
 
-        {/* Dropdown Menu */}
+        {/* Mobile Dropdown Menu */}
         {isMenuOpen && (
           <div className="md:hidden border-t border-gray-200 bg-white shadow-lg">
             <div className="px-2 py-3 space-y-1">
@@ -64,9 +69,13 @@ export default function Layout({ children }) {
                   key={item.path}
                   to={item.path}
                   onClick={() => setIsMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2 text-base font-medium text-gray-700 hover:bg-gray-100 rounded-md"
+                  className="flex items-center gap-3 px-3 py-2 text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-md"
                 >
-                  {typeof item.icon === 'function' ? item.icon() : <item.icon className="w-5 h-5" />}
+                  {typeof item.icon === 'function' ? (
+                    item.icon()
+                  ) : (
+                    <item.icon className="w-5 h-5" />
+                  )}
                   {item.label}
                 </Link>
               ))}
@@ -78,7 +87,12 @@ export default function Layout({ children }) {
         )}
       </nav>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">{children}</main>
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {children}
+      </main>
+
+      {/* Floating Chat */}
       <FloatingChat />
     </div>
   )

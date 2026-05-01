@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { useAuth } from '../context/AuthContext'
 
 export default function Dashboard() {
+  const { user } = useAuth()
   const [stats, setStats] = useState({ totalFunnels: 0, totalLeads: 0, totalCourses: 0 })
 
   useEffect(() => {
@@ -19,7 +21,7 @@ export default function Dashboard() {
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-800">Thinkora Dashboard</h1>
-        <p className="text-gray-600 mt-1">Welcome back to your marketing command center</p>
+        <p className="text-gray-600 mt-1">Welcome back, {user?.email}</p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
