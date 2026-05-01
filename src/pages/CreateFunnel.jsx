@@ -13,7 +13,8 @@ export default function CreateFunnel() {
   const [generating, setGenerating] = useState(false)
   const [generatedHtml, setGeneratedHtml] = useState('')
   const [showPreview, setShowPreview] = useState(false)
-  const [selectedStyle, setSelectedStyle] = useState('modern') // Fixed spelling
+  const [selectedStyle, setSelectedStyle] = useState('modern')
+  const [error, setError] = useState('')
   const navigate = useNavigate()
 
   function isValidSlug(value) {
@@ -27,14 +28,26 @@ export default function CreateFunnel() {
     }
     
     setGenerating(true)
+    setError('')
+    console.log('Starting AI generation for:', aiDescription)
+    console.log('Selected style:', selectedStyle)
+    console.log('API Key present:', !!import.meta.env.VITE_GROQ_API_KEY)
     
     try {
       const html = await generateFunnelPage(aiDescription, selectedStyle)
-      setGeneratedHtml(html)
-      setShowPreview(true)
-      alert('✨ Funnel page generated! Review it below.')
+      
+      console.log('Received HTML length:', html?.length)
+      
+      if (html && html.length > 100) {
+        setGeneratedHtml(html)
+        setShowPreview(true)
+        alert('✨ AI funnel page generated successfully!')
+      } else {
+        throw new Error('Received empty or invalid HTML')
+      }
     } catch (err) {
-      console.error(err)
+      console.error('Generation error:', err)
+      setError(err.message)
       alert('AI generation failed: ' + err.message)
     }
     
@@ -99,7 +112,7 @@ export default function CreateFunnel() {
         {/* Style Selector */}
         <div className="mt-3">
           <label className="text-sm font-medium text-gray-700 mb-2 block">Choose a Style:</label>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             {styleOptions.map(style => (
               <button
                 key={style.id}
@@ -132,6 +145,10 @@ export default function CreateFunnel() {
         >
           {generating ? 'Generating...' : 'Generate Funnel Page'}
         </Button>
+        
+        {error && (
+          <p className="text-red-600 text-sm mt-2">Error: {error}</p>
+        )}
       </div>
 
       {/* Preview Section */}

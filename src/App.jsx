@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
-import Layout from './components/Layout'  // ← Make sure this is imported
+import Layout from './components/Layout'
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
@@ -14,7 +14,7 @@ import Leads from './pages/Leads'
 import WhatsAppTemplates from './pages/WhatsAppTemplates'
 import EmailTemplates from './pages/EmailTemplates'
 import EmailCampaigns from './pages/EmailCampaigns'
-import Instagram from './pages/Instagram'
+// Instagram import removed
 import Courses from './pages/Courses'
 import CourseLessons from './pages/CourseLessons'
 import CourseView from './pages/CourseView'
@@ -25,7 +25,6 @@ import FloatingChat from './pages/FloatingChat'
 import Info from './pages/Info'
 
 console.log('supabaseUrl:', import.meta.env.VITE_SUPABASE_URL)
-console.log('supabaseAnonKey:', import.meta.env.VITE_SUPABASE_ANON_KEY ? 'Set' : 'Missing')
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
@@ -45,16 +44,12 @@ function ProtectedRoute({ children }) {
     return <Navigate to="/login" replace />
   }
   
-  // ✅ Wrap protected content with Layout
   return <Layout>{children}</Layout>
 }
 
 function App() {
   const hostname = window.location.hostname
-  const isMainDomain = 
-    hostname === 'localhost' || 
-    hostname.includes('vercel.app') ||
-    hostname === 'thinkora.com'
+  const isMainDomain = hostname === 'localhost' || hostname.includes('vercel.app') || hostname === 'thinkora.com'
 
   if (!isMainDomain) {
     return <PublicFunnelByDomain />
@@ -71,7 +66,7 @@ function App() {
       <Route path="/accept-invite" element={<AcceptInvite />} />
       <Route path="/info" element={<Info />} />
       
-      {/* Protected Routes - Layout is inside ProtectedRoute */}
+      {/* Protected Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/funnels" element={<ProtectedRoute><Funnels /></ProtectedRoute>} />
       <Route path="/funnels/new" element={<ProtectedRoute><CreateFunnel /></ProtectedRoute>} />
@@ -80,7 +75,7 @@ function App() {
       <Route path="/whatsapp-templates" element={<ProtectedRoute><WhatsAppTemplates /></ProtectedRoute>} />
       <Route path="/email-templates" element={<ProtectedRoute><EmailTemplates /></ProtectedRoute>} />
       <Route path="/email-campaigns" element={<ProtectedRoute><EmailCampaigns /></ProtectedRoute>} />
-      <Route path="/instagram" element={<ProtectedRoute><Instagram /></ProtectedRoute>} />
+      {/* Instagram route removed */}
       <Route path="/courses" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
       <Route path="/courses/:courseId/lessons" element={<ProtectedRoute><CourseLessons /></ProtectedRoute>} />
       <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
