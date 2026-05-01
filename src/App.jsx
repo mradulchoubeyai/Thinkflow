@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
-import Layout from './components/Layout'
+import Layout from './components/Layout'  // ← Make sure this is imported
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
@@ -45,23 +45,21 @@ function ProtectedRoute({ children }) {
     return <Navigate to="/login" replace />
   }
   
-  return children
+  // ✅ Wrap protected content with Layout
+  return <Layout>{children}</Layout>
 }
 
 function App() {
-  // Custom domain detection
   const hostname = window.location.hostname
   const isMainDomain = 
     hostname === 'localhost' || 
     hostname.includes('vercel.app') ||
     hostname === 'thinkora.com'
 
-  // If it's a custom domain, render the funnel lookup component
   if (!isMainDomain) {
     return <PublicFunnelByDomain />
   }
 
-  // Otherwise, render the main app with all routes
   return (
     <Routes>
       {/* Public Routes */}
@@ -73,7 +71,7 @@ function App() {
       <Route path="/accept-invite" element={<AcceptInvite />} />
       <Route path="/info" element={<Info />} />
       
-      {/* Protected Routes (require login) */}
+      {/* Protected Routes - Layout is inside ProtectedRoute */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/funnels" element={<ProtectedRoute><Funnels /></ProtectedRoute>} />
       <Route path="/funnels/new" element={<ProtectedRoute><CreateFunnel /></ProtectedRoute>} />
@@ -89,7 +87,6 @@ function App() {
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
       <Route path="/chat" element={<ProtectedRoute><FloatingChat /></ProtectedRoute>} />
       
-      {/* Catch-all: redirect to home */}
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
   )
