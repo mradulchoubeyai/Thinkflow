@@ -21,11 +21,11 @@ import CourseView from './pages/CourseView'
 import AcceptInvite from './pages/AcceptInvite'
 import Team from './pages/Team'
 import Settings from './pages/Settings'
-import Chat from './pages/FloatingChat'
+import FloatingChat from './pages/FloatingChat'
 import Info from './pages/Info'
 
 console.log('supabaseUrl:', import.meta.env.VITE_SUPABASE_URL)
-console.log('supabaseAnonKey:', import.meta.env.VITE_SUPABASE_ANON_KEY)
+console.log('supabaseAnonKey:', import.meta.env.VITE_SUPABASE_ANON_KEY ? 'Set' : 'Missing')
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
@@ -49,13 +49,12 @@ function ProtectedRoute({ children }) {
 }
 
 function App() {
-  // Custom domain detection: if the hostname is not your main app domain,
-  // render the public funnel view for that domain.
+  // Custom domain detection
   const hostname = window.location.hostname
   const isMainDomain = 
     hostname === 'localhost' || 
-    hostname === 'thinkora.vercel.app' ||   // Replace with your actual domain
-    hostname === 'thinkora.com'             // Replace with your actual domain
+    hostname.includes('vercel.app') ||
+    hostname === 'thinkora.com'
 
   // If it's a custom domain, render the funnel lookup component
   if (!isMainDomain) {
@@ -88,7 +87,7 @@ function App() {
       <Route path="/courses/:courseId/lessons" element={<ProtectedRoute><CourseLessons /></ProtectedRoute>} />
       <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-      <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
+      <Route path="/chat" element={<ProtectedRoute><FloatingChat /></ProtectedRoute>} />
       
       {/* Catch-all: redirect to home */}
       <Route path="*" element={<Navigate to="/" />} />
