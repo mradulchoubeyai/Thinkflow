@@ -1,7 +1,8 @@
-// ========== EMAIL SERVICE ==========
+// src/services/emailService.js
 
-// Serverless API route approach (recommended - no API key exposed)
 export async function sendEmail({ to, subject, html }) {
+  console.log('📧 Sending email request:', { to, subject, htmlLength: html?.length });
+  
   try {
     const response = await fetch('/api/send-email', {
       method: 'POST',
@@ -9,20 +10,20 @@ export async function sendEmail({ to, subject, html }) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ to, subject, html }),
-    })
+    });
 
-    const data = await response.json()
+    const data = await response.json();
+    console.log('📧 Response status:', response.status);
+    console.log('📧 Response data:', data);
 
     if (!response.ok) {
-      console.error('API error:', data)
-      return { success: false, error: data.error }
+      return { success: false, error: data.error || 'Unknown error' };
     }
 
-    console.log(`✅ Email sent to ${to}`)
-    return { success: true, data }
+    return { success: true, data };
   } catch (error) {
-    console.error('Send failed:', error)
-    return { success: false, error: error.message }
+    console.error('📧 Fetch error:', error);
+    return { success: false, error: error.message };
   }
 }
 
