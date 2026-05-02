@@ -20,6 +20,11 @@ export async function sendEmail({ to, subject, html }) {
       return { success: false, error: data.error || 'Unknown error' };
     }
 
+    // Show alert about mock mode (optional)
+    if (data.message?.includes('Mock')) {
+      console.warn('⚠️ Email is in mock mode - real emails not configured');
+    }
+
     return { success: true, data };
   } catch (error) {
     console.error('📧 Fetch error:', error);
