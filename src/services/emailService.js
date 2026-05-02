@@ -1,4 +1,33 @@
+// At the very top of emailService.js
+console.log('========== EMAIL SERVICE DEBUG ==========')
+console.log('VITE_RESEND_API_KEY exists?', !!import.meta.env.VITE_RESEND_API_KEY)
+console.log('First 10 chars of key:', import.meta.env.VITE_RESEND_API_KEY?.substring(0, 10))
+console.log('==========================================')
+
 import { Resend } from 'resend'
+export async function sendEmail({ to, subject, html }) {
+  try {
+    const response = await fetch('/api/send-email', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ to, subject, html }),
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      console.error('API error:', data)
+      return { success: false, error: data.error }
+    }
+
+    return { success: true, data }
+  } catch (error) {
+    console.error('Send failed:', error)
+    return { success: false, error: error.message }
+  }
+}
 
 const RESEND_API_KEY = import.meta.env.VITE_RESEND_API_KEY
 
