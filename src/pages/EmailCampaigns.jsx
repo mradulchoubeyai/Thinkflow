@@ -44,6 +44,14 @@ export default function EmailCampaigns() {
 
     setSending(true)
 
+    // Get current user
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) {
+      alert('Please log in')
+      setSending(false)
+      return
+    }
+
     // Get template content if selected
     let subject = customSubject
     let content = customContent
@@ -55,7 +63,7 @@ export default function EmailCampaigns() {
       }
     }
 
-    // Create campaign record
+    // Create campaign record with user_id
     const { data: campaign, error: campaignError } = await supabase
       .from('email_campaigns')
       .insert([{
@@ -63,6 +71,7 @@ export default function EmailCampaigns() {
         template_id: selectedTemplate || null,
         subject,
         content,
+        user_id: user.id,  // ✅ Add user_id
         status: 'sent',
         sent_at: new Date().toISOString()
       }])
@@ -91,9 +100,9 @@ export default function EmailCampaigns() {
         }),
       })
 
-      // Log email in database
+      // Log email in database with user_id
       await supabase.from('email_logs').insert({
-        user_id: (await supabase.auth.getUser()).data.user?.id,
+        user_id: user.id,  // ✅ Add user_id
         campaign_id: campaign.id,
         lead_id: lead.id,
         email: lead.email,
