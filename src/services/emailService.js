@@ -1,25 +1,41 @@
 import { Resend } from 'resend'
 
-const resend = new Resend(import.meta.env.VITE_RESEND_API_KEY)
+const RESEND_API_KEY = import.meta.env.VITE_RESEND_API_KEY
+
+// Log if API key is missing (helps with debugging)
+if (!RESEND_API_KEY) {
+  console.error('❌ VITE_RESEND_API_KEY is missing! Add it to your environment variables.')
+} else {
+  console.log('✅ Resend API key found, length:', RESEND_API_KEY.length)
+}
+
+const resend = new Resend(RESEND_API_KEY)
 
 export async function sendEmail({ to, subject, html }) {
   try {
+    console.log(`📧 Attempting to send email to: ${to}`)
+    
+    if (!RESEND_API_KEY) {
+      throw new Error('Resend API key is not configured')
+    }
+
     const { data, error } = await resend.emails.send({
-      from: 'Thinkora <onboarding@resend.dev>', // Change to your verified domain later
+      from: 'Thinkora <onboarding@resend.dev>',
       to,
       subject,
       html,
     })
 
     if (error) {
-      console.error('Email error:', error)
-      return { success: false, error }
+      console.error('❌ Resend error:', error)
+      return { success: false, error: error.message }
     }
 
+    console.log(`✅ Email sent successfully to ${to}`, data?.id)
     return { success: true, data }
   } catch (error) {
-    console.error('Email send failed:', error)
-    return { success: false, error }
+    console.error('❌ Email send exception:', error.message)
+    return { success: false, error: error.message }
   }
 }
 
@@ -96,4 +112,32 @@ export function createTestEmail({ recipientName }) {
     </body>
     </html>
   `
+}
+
+// Test function to verify Resend connection
+export async function testResendConnection(testEmail) {
+  console.log('🧪 Testing Resend connection...')
+  
+  const result = await sendEmail({
+    to: testEmail,
+    subject: 'Thinkora Test - API Connection Working!',
+    html: `
+      <!DOCTYPE html>
+      <html>
+      <body>
+        <h1>✅ Test Successful!</h1>
+        <p>Your Resend API key is working correctly.</p>
+        <p>Time: ${new Date().toLocaleString()}</p>
+      </body>
+      </html>
+    `
+  })
+  
+  if (result.success) {
+    console.log('✅ Test email sent successfully!')
+  } else {
+    console.error('❌ Test failed:', result.error)
+  }
+  
+  return result
 }
