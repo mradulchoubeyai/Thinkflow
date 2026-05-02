@@ -14,7 +14,6 @@ import Leads from './pages/Leads'
 import WhatsAppTemplates from './pages/WhatsAppTemplates'
 import EmailTemplates from './pages/EmailTemplates'
 import EmailCampaigns from './pages/EmailCampaigns'
-// Instagram import removed
 import Courses from './pages/Courses'
 import CourseLessons from './pages/CourseLessons'
 import CourseView from './pages/CourseView'
@@ -23,6 +22,8 @@ import Team from './pages/Team'
 import Settings from './pages/Settings'
 import FloatingChat from './pages/FloatingChat'
 import Info from './pages/Info'
+import ForgotPassword from './pages/ForgotPassword'
+import UpdatePassword from './pages/UpdatePassword'
 
 console.log('supabaseUrl:', import.meta.env.VITE_SUPABASE_URL)
 
@@ -65,7 +66,8 @@ function App() {
       <Route path="/courses/:courseId/view" element={<CourseView />} />
       <Route path="/accept-invite" element={<AcceptInvite />} />
       <Route path="/info" element={<Info />} />
-      
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/update-password" element={<UpdatePassword />} />
       {/* Protected Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/funnels" element={<ProtectedRoute><Funnels /></ProtectedRoute>} />

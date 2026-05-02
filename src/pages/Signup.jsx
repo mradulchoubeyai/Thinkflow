@@ -20,14 +20,19 @@ export default function Signup() {
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName } }
+      options: {
+        data: { 
+          full_name: fullName 
+        },
+        emailRedirectTo: `${window.location.origin}/login`  // After verification, redirect to login
+      }
     })
 
     if (error) {
       setError(error.message)
     } else {
       setSuccess(true)
-      setTimeout(() => navigate('/login'), 3000)
+      // Don't auto-redirect - user needs to verify email first
     }
     setLoading(false)
   }
@@ -39,9 +44,12 @@ export default function Signup() {
           <h2 className="text-3xl font-bold text-gray-800">Create your account</h2>
           <p className="text-gray-600 mt-2">Start your 14-day free trial</p>
         </div>
+        
         {success ? (
-          <div className="bg-green-50 text-green-800 p-4 rounded text-center border border-green-200">
-            Check your email for confirmation link!
+          <div className="bg-green-50 text-green-800 p-4 rounded-lg text-center border border-green-200">
+            <p className="font-semibold">✓ Verification email sent!</p>
+            <p className="text-sm mt-2">Please check your inbox and click the confirmation link to activate your account.</p>
+            <p className="text-sm mt-2 text-gray-600">After verification, you can <Link to="/login" className="text-green-700 underline">sign in here</Link>.</p>
           </div>
         ) : (
           <form onSubmit={handleSignup} className="space-y-4">
@@ -51,7 +59,7 @@ export default function Signup() {
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+                className="mt-1 block w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
                 required
               />
             </div>
@@ -61,7 +69,7 @@ export default function Signup() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+                className="mt-1 block w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
                 required
               />
             </div>
@@ -71,22 +79,30 @@ export default function Signup() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 block w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+                className="mt-1 block w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
                 required
               />
+              <p className="text-xs text-gray-500 mt-1">Password must be at least 6 characters</p>
             </div>
-            {error && <div className="text-red-500 text-sm">{error}</div>}
+            {error && (
+              <div className="text-red-500 text-sm bg-red-50 p-2 rounded text-center">
+                {error}
+              </div>
+            )}
             <Button type="submit" className="w-full bg-gray-800 text-white hover:bg-gray-700" disabled={loading}>
               {loading ? 'Creating account...' : 'Sign up'}
             </Button>
           </form>
         )}
-        <p className="text-center text-sm text-gray-600">
-          Already have an account?{' '}
-          <Link to="/login" className="text-gray-800 hover:underline font-medium">
-            Sign in
-          </Link>
-        </p>
+        
+        {!success && (
+          <p className="text-center text-sm text-gray-600">
+            Already have an account?{' '}
+            <Link to="/login" className="text-gray-800 hover:underline font-medium">
+              Sign in
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   )

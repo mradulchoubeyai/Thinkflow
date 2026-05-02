@@ -29,11 +29,6 @@ export default function Home() {
       description: 'Send automated messages using templates.'
     },
     {
-      icon: () => <span className="text-2xl">📸</span>,
-      title: 'Instagram Integration',
-      description: 'Connect accounts, send DMs, and manage conversations.'
-    },
-    {
       icon: Mail,
       title: 'Email Marketing',
       description: 'Create campaigns, use templates, track performance.'
@@ -71,7 +66,7 @@ export default function Home() {
       name: 'Professional',
       price: '₹2,499',
       period: '/month',
-      features: ['Up to 10,000 leads', 'Unlimited funnels', 'Email + WhatsApp + Instagram', 'Course creation', 'Advanced analytics', 'API access'],
+      features: ['Up to 10,000 leads', 'Unlimited funnels', 'Email + WhatsApp', 'Course creation', 'Advanced analytics', 'API access'],
       popular: true
     },
     {
@@ -111,7 +106,7 @@ export default function Home() {
           All‑in‑One Marketing & Sales Platform
         </h1>
         <p className="text-xl md:text-2xl mb-8 text-gray-600 max-w-3xl mx-auto">
-          Launch funnels, manage leads, automate WhatsApp & Instagram, host courses — all without tech overwhelm.
+          Launch funnels, manage leads, automate WhatsApp, host courses — all without tech overwhelm.
         </p>
         <div className="flex gap-4 justify-center">
           <Link to="/signup">

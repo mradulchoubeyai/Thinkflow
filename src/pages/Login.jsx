@@ -53,6 +53,12 @@ export default function Login() {
               required
             />
           </div>
+          {/* Forgot Password Link */}
+          <div className="text-right">
+            <Link to="/forgot-password" className="text-sm text-gray-600 hover:text-gray-800">
+              Forgot password?
+            </Link>
+          </div>
           {error && <div className="text-red-500 text-sm">{error}</div>}
           <Button type="submit" className="w-full bg-gray-800 text-white hover:bg-gray-700" disabled={loading}>
             {loading ? 'Signing in...' : 'Sign in'}
