@@ -1,10 +1,6 @@
-// At the very top of emailService.js
-console.log('========== EMAIL SERVICE DEBUG ==========')
-console.log('VITE_RESEND_API_KEY exists?', !!import.meta.env.VITE_RESEND_API_KEY)
-console.log('First 10 chars of key:', import.meta.env.VITE_RESEND_API_KEY?.substring(0, 10))
-console.log('==========================================')
+// ========== EMAIL SERVICE ==========
 
-import { Resend } from 'resend'
+// Serverless API route approach (recommended - no API key exposed)
 export async function sendEmail({ to, subject, html }) {
   try {
     const response = await fetch('/api/send-email', {
@@ -22,48 +18,10 @@ export async function sendEmail({ to, subject, html }) {
       return { success: false, error: data.error }
     }
 
+    console.log(`✅ Email sent to ${to}`)
     return { success: true, data }
   } catch (error) {
     console.error('Send failed:', error)
-    return { success: false, error: error.message }
-  }
-}
-
-const RESEND_API_KEY = import.meta.env.VITE_RESEND_API_KEY
-
-// Log if API key is missing (helps with debugging)
-if (!RESEND_API_KEY) {
-  console.error('❌ VITE_RESEND_API_KEY is missing! Add it to your environment variables.')
-} else {
-  console.log('✅ Resend API key found, length:', RESEND_API_KEY.length)
-}
-
-const resend = new Resend(RESEND_API_KEY)
-
-export async function sendEmail({ to, subject, html }) {
-  try {
-    console.log(`📧 Attempting to send email to: ${to}`)
-    
-    if (!RESEND_API_KEY) {
-      throw new Error('Resend API key is not configured')
-    }
-
-    const { data, error } = await resend.emails.send({
-      from: 'Thinkora <onboarding@resend.dev>',
-      to,
-      subject,
-      html,
-    })
-
-    if (error) {
-      console.error('❌ Resend error:', error)
-      return { success: false, error: error.message }
-    }
-
-    console.log(`✅ Email sent successfully to ${to}`, data?.id)
-    return { success: true, data }
-  } catch (error) {
-    console.error('❌ Email send exception:', error.message)
     return { success: false, error: error.message }
   }
 }
@@ -106,7 +64,6 @@ export function createCampaignEmail({ subject, content, recipientName, siteUrl }
           <p>Best regards,<br>The Thinkora Team</p>
         </div>
         <div class="footer">
-          <p>You're receiving this because you subscribed to updates from Thinkora.</p>
           <p>&copy; ${new Date().getFullYear()} Thinkora. All rights reserved.</p>
         </div>
       </div>
@@ -141,32 +98,4 @@ export function createTestEmail({ recipientName }) {
     </body>
     </html>
   `
-}
-
-// Test function to verify Resend connection
-export async function testResendConnection(testEmail) {
-  console.log('🧪 Testing Resend connection...')
-  
-  const result = await sendEmail({
-    to: testEmail,
-    subject: 'Thinkora Test - API Connection Working!',
-    html: `
-      <!DOCTYPE html>
-      <html>
-      <body>
-        <h1>✅ Test Successful!</h1>
-        <p>Your Resend API key is working correctly.</p>
-        <p>Time: ${new Date().toLocaleString()}</p>
-      </body>
-      </html>
-    `
-  })
-  
-  if (result.success) {
-    console.log('✅ Test email sent successfully!')
-  } else {
-    console.error('❌ Test failed:', result.error)
-  }
-  
-  return result
 }
