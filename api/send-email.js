@@ -1,4 +1,3 @@
-// api/send-email.js - Mailgun only (NO BREVO)
 import formData from 'form-data';
 import Mailgun from 'mailgun.js';
 
@@ -24,7 +23,6 @@ export default async function handler(req, res) {
     const API_KEY = process.env.MAILGUN_API_KEY;
 
     if (!DOMAIN || !API_KEY) {
-      console.error('Missing Mailgun credentials');
       return res.status(500).json({ error: 'Mailgun not configured' });
     }
 
