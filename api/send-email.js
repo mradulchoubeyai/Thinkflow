@@ -35,7 +35,7 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         Messages: [{
           From: { 
-            Email: 'noreply@thinkora.com', 
+            Email: 'mradulchoubey18@gmail.com', 
             Name: 'Thinkora' 
           },
           To: [{ Email: to }],
