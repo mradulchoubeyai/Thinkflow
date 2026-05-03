@@ -1,6 +1,4 @@
-// api/send-email.js
-import nodemailer from 'nodemailer';
-
+// api/send-email.js - Brevo working version
 export default async function handler(req, res) {
   // Enable CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -18,27 +16,42 @@ export default async function handler(req, res) {
   try {
     const { to, subject, html } = req.body;
 
-    // Create a Gmail transporter
-    // IMPORTANT: You need to enable "Less secure app access" or use an App Password
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: process.env.GMAIL_USER, // Your Gmail address
-        pass: process.env.GMAIL_APP_PASSWORD, // Your Gmail App Password
+    const BREVO_API_KEY = process.env.BREVO_API_KEY;
+
+    if (!BREVO_API_KEY) {
+      console.error('❌ BREVO_API_KEY missing');
+      return res.status(500).json({ error: 'Email service not configured - missing API key' });
+    }
+
+    console.log('📧 Sending via Brevo to:', to);
+
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/json',
+        'api-key': BREVO_API_KEY,
+        'Content-Type': 'application/json',
       },
+      body: JSON.stringify({
+        sender: { 
+          name: 'Thinkora', 
+          email: 'noreply@thinkora.com' 
+        },
+        to: [{ email: to }],
+        subject: subject,
+        htmlContent: html,
+      }),
     });
 
-    const mailOptions = {
-      from: process.env.GMAIL_USER,
-      to: to,
-      subject: subject,
-      html: html,
-    };
+    const data = await response.json();
 
-    const info = await transporter.sendMail(mailOptions);
-    console.log('Email sent:', info.messageId);
+    if (!response.ok) {
+      console.error('Brevo error:', data);
+      return res.status(response.status).json({ error: data.message });
+    }
 
-    return res.status(200).json({ success: true, id: info.messageId });
+    console.log('✅ Email sent! Message ID:', data.messageId);
+    return res.status(200).json({ success: true, id: data.messageId });
   } catch (error) {
     console.error('Server error:', error);
     return res.status(500).json({ error: error.message });
