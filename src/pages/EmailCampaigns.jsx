@@ -13,7 +13,7 @@ export default function EmailCampaigns() {
   const [selectedTemplate, setSelectedTemplate] = useState('')
   const [customSubject, setCustomSubject] = useState('')
   const [customContent, setCustomContent] = useState('')
-  const [selectedLeads, setSelectedLeads] = useState([])
+  const [selectedLeadIds, setSelectedLeadIds] = useState([])
   const [sending, setSending] = useState(false)
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function EmailCampaigns() {
       alert('Please enter campaign name')
       return
     }
-    if (selectedLeads.length === 0) {
+    if (selectedLeadIds.length === 0) {
       alert('Please select at least one lead')
       return
     }
@@ -48,6 +48,18 @@ export default function EmailCampaigns() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
       alert('Please log in')
+      setSending(false)
+      return
+    }
+
+    // Get selected leads with their full data
+    const selectedLeads = leads.filter(lead => selectedLeadIds.includes(lead.id))
+    
+    // Filter out leads without email
+    const validLeads = selectedLeads.filter(lead => lead.email && lead.email.includes('@'))
+    
+    if (validLeads.length === 0) {
+      alert('No valid leads with email addresses selected')
       setSending(false)
       return
     }
@@ -63,7 +75,13 @@ export default function EmailCampaigns() {
       }
     }
 
-    // Create campaign record with user_id
+    if (!subject || !content) {
+      alert('Please provide subject and content (either from template or custom)')
+      setSending(false)
+      return
+    }
+
+    // Create campaign record
     const { data: campaign, error: campaignError } = await supabase
       .from('email_campaigns')
       .insert([{
@@ -71,7 +89,7 @@ export default function EmailCampaigns() {
         template_id: selectedTemplate || null,
         subject,
         content,
-        user_id: user.id,  // ✅ Add user_id
+        user_id: user.id,
         status: 'sent',
         sent_at: new Date().toISOString()
       }])
@@ -84,11 +102,13 @@ export default function EmailCampaigns() {
       return
     }
 
-    // Send emails to selected leads
+    // Send emails to valid leads
     let successCount = 0
     let failCount = 0
 
-    for (const lead of selectedLeads) {
+    for (const lead of validLeads) {
+      console.log('Sending to:', lead.email, lead.name)
+      
       const result = await sendEmail({
         to: lead.email,
         subject: subject,
@@ -100,9 +120,9 @@ export default function EmailCampaigns() {
         }),
       })
 
-      // Log email in database with user_id
+      // Log email in database
       await supabase.from('email_logs').insert({
-        user_id: user.id,  // ✅ Add user_id
+        user_id: user.id,
         campaign_id: campaign.id,
         lead_id: lead.id,
         email: lead.email,
@@ -127,11 +147,11 @@ export default function EmailCampaigns() {
     setSelectedTemplate('')
     setCustomSubject('')
     setCustomContent('')
-    setSelectedLeads([])
+    setSelectedLeadIds([])
   }
 
   function toggleLead(leadId) {
-    setSelectedLeads(prev =>
+    setSelectedLeadIds(prev =>
       prev.includes(leadId) ? prev.filter(id => id !== leadId) : [...prev, leadId]
     )
   }
@@ -188,20 +208,20 @@ export default function EmailCampaigns() {
             />
 
             <div className="border rounded-lg p-3">
-              <p className="font-medium mb-2">Select Leads ({selectedLeads.length} selected)</p>
+              <p className="font-medium mb-2">Select Leads ({selectedLeadIds.length} selected)</p>
               <div className="max-h-48 overflow-y-auto space-y-1">
                 {leads.map(lead => (
                   <label key={lead.id} className="flex items-center gap-2 p-1 hover:bg-gray-50">
                     <input
                       type="checkbox"
-                      checked={selectedLeads.includes(lead.id)}
+                      checked={selectedLeadIds.includes(lead.id)}
                       onChange={() => toggleLead(lead.id)}
                     />
-                    <span className="text-sm">{lead.name || lead.email}</span>
+                    <span className="text-sm">{lead.name || 'No name'} - {lead.email || 'No email'}</span>
                   </label>
                 ))}
                 {leads.length === 0 && (
-                  <p className="text-gray-500 text-sm">No leads found</p>
+                  <p className="text-gray-500 text-sm">No leads found. Create some leads first.</p>
                 )}
               </div>
             </div>
