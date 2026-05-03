@@ -1,11 +1,10 @@
-// api/send-email.js - Mailgun (No Brevo code)
+// api/send-email.js - Mailgun only (NO BREVO)
 import formData from 'form-data';
 import Mailgun from 'mailgun.js';
 
 const mailgun = new Mailgun(formData);
 
 export default async function handler(req, res) {
-  // Enable CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -38,10 +37,9 @@ export default async function handler(req, res) {
       html: html,
     });
 
-    console.log('✅ Email sent:', data.id);
     return res.status(200).json({ success: true, id: data.id });
   } catch (error) {
-    console.error('❌ Mailgun error:', error.message);
+    console.error('Mailgun error:', error);
     return res.status(500).json({ error: error.message });
   }
 }
