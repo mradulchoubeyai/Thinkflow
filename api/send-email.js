@@ -1,4 +1,4 @@
-// api/send-email.js - Mailgun with environment variables
+// api/send-email.js - Mailgun (No Brevo code)
 import formData from 'form-data';
 import Mailgun from 'mailgun.js';
 
@@ -19,32 +19,29 @@ export default async function handler(req, res) {
   }
 
   try {
-    // 👇 ADD THESE LINES HERE 👇
+    const { to, subject, html } = req.body;
+
     const DOMAIN = process.env.MAILGUN_DOMAIN;
     const API_KEY = process.env.MAILGUN_API_KEY;
-    // 👆 ADD THESE LINES HERE 👆
 
-    // Check if environment variables exist
     if (!DOMAIN || !API_KEY) {
-      console.error('Missing MAILGUN_DOMAIN or MAILGUN_API_KEY');
-      return res.status(500).json({ error: 'Email service not configured' });
+      console.error('Missing Mailgun credentials');
+      return res.status(500).json({ error: 'Mailgun not configured' });
     }
-
-    const { to, subject, html } = req.body;
 
     const mg = mailgun.client({ username: 'api', key: API_KEY });
 
     const data = await mg.messages.create(DOMAIN, {
-      from: `Mailgun Sandbox <postmaster@${DOMAIN}>`,
+      from: `Thinkora <postmaster@${DOMAIN}>`,
       to: [to],
       subject: subject,
       html: html,
     });
 
-    console.log('Email sent:', data);
+    console.log('✅ Email sent:', data.id);
     return res.status(200).json({ success: true, id: data.id });
   } catch (error) {
-    console.error('Mailgun error:', error);
+    console.error('❌ Mailgun error:', error.message);
     return res.status(500).json({ error: error.message });
   }
 }
