@@ -1,6 +1,6 @@
-// api/send-email.js - Brevo working version
+// api/send-email.js - Brevo (working version)
 export default async function handler(req, res) {
-  // Enable CORS
+  // Set CORS headers
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -15,15 +15,12 @@ export default async function handler(req, res) {
 
   try {
     const { to, subject, html } = req.body;
-
     const BREVO_API_KEY = process.env.BREVO_API_KEY;
 
     if (!BREVO_API_KEY) {
       console.error('❌ BREVO_API_KEY missing');
-      return res.status(500).json({ error: 'Email service not configured - missing API key' });
+      return res.status(500).json({ error: 'Email service not configured' });
     }
-
-    console.log('📧 Sending via Brevo to:', to);
 
     const response = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
@@ -33,10 +30,7 @@ export default async function handler(req, res) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        sender: { 
-          name: 'Thinkora', 
-          email: 'noreply@thinkora.com' 
-        },
+        sender: { name: 'Thinkora', email: 'noreply@thinkora.com' },
         to: [{ email: to }],
         subject: subject,
         htmlContent: html,
@@ -50,7 +44,6 @@ export default async function handler(req, res) {
       return res.status(response.status).json({ error: data.message });
     }
 
-    console.log('✅ Email sent! Message ID:', data.messageId);
     return res.status(200).json({ success: true, id: data.messageId });
   } catch (error) {
     console.error('Server error:', error);
