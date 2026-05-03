@@ -1,6 +1,11 @@
-// api/send-email.js - Brevo (working version)
+// api/send-email.js - Mailgun with environment variables
+import formData from 'form-data';
+import Mailgun from 'mailgun.js';
+
+const mailgun = new Mailgun(formData);
+
 export default async function handler(req, res) {
-  // Set CORS headers
+  // Enable CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -14,39 +19,32 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { to, subject, html } = req.body;
-    const BREVO_API_KEY = process.env.BREVO_API_KEY;
+    // 👇 ADD THESE LINES HERE 👇
+    const DOMAIN = process.env.MAILGUN_DOMAIN;
+    const API_KEY = process.env.MAILGUN_API_KEY;
+    // 👆 ADD THESE LINES HERE 👆
 
-    if (!BREVO_API_KEY) {
-      console.error('❌ BREVO_API_KEY missing');
+    // Check if environment variables exist
+    if (!DOMAIN || !API_KEY) {
+      console.error('Missing MAILGUN_DOMAIN or MAILGUN_API_KEY');
       return res.status(500).json({ error: 'Email service not configured' });
     }
 
-    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: {
-        'Accept': 'application/json',
-        'api-key': BREVO_API_KEY,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        sender: { name: 'Thinkora', email: 'noreply@thinkora.com' },
-        to: [{ email: to }],
-        subject: subject,
-        htmlContent: html,
-      }),
+    const { to, subject, html } = req.body;
+
+    const mg = mailgun.client({ username: 'api', key: API_KEY });
+
+    const data = await mg.messages.create(DOMAIN, {
+      from: `Mailgun Sandbox <postmaster@${DOMAIN}>`,
+      to: [to],
+      subject: subject,
+      html: html,
     });
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      console.error('Brevo error:', data);
-      return res.status(response.status).json({ error: data.message });
-    }
-
-    return res.status(200).json({ success: true, id: data.messageId });
+    console.log('Email sent:', data);
+    return res.status(200).json({ success: true, id: data.id });
   } catch (error) {
-    console.error('Server error:', error);
+    console.error('Mailgun error:', error);
     return res.status(500).json({ error: error.message });
   }
 }
