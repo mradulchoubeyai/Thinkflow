@@ -1,3 +1,4 @@
+// api/send-email.js - SERVER ONLY
 import formData from 'form-data';
 import Mailgun from 'mailgun.js';
 
