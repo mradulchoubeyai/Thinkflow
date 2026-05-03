@@ -15,43 +15,40 @@ export default async function handler(req, res) {
   try {
     const { to, subject, html } = req.body;
 
-    console.log('📧 Sending real email to:', to);
-    console.log('Subject:', subject);
+    const BREVO_API_KEY = process.env.BREVO_API_KEY;
 
-    const RESEND_API_KEY = process.env.RESEND_API_KEY;
-
-    if (!RESEND_API_KEY) {
-      console.error('❌ RESEND_API_KEY missing');
+    if (!BREVO_API_KEY) {
+      console.error('❌ BREVO_API_KEY missing');
       return res.status(500).json({ error: 'Email service not configured' });
     }
 
-    console.log('API Key present (first 10 chars):', RESEND_API_KEY.substring(0, 10));
-
-    const response = await fetch('https://api.resend.com/emails', {
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${RESEND_API_KEY}`,
+        'Accept': 'application/json',
+        'api-key': BREVO_API_KEY,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'Thinkora <onboarding@resend.dev>',
-        to: [to],
-        subject,
-        html,
+        sender: { 
+          name: 'Thinkora', 
+          email: 'noreply@thinkora.com' 
+        },
+        to: [{ email: to }],
+        subject: subject,
+        htmlContent: html,
       }),
     });
 
     const data = await response.json();
 
-    console.log('Resend response status:', response.status);
-    console.log('Resend response data:', data);
-
     if (!response.ok) {
+      console.error('Brevo error:', data);
       return res.status(response.status).json({ error: data.message });
     }
 
-    console.log('✅ Email sent! ID:', data.id);
-    return res.status(200).json({ success: true, id: data.id });
+    console.log('✅ Email sent!', data.messageId);
+    return res.status(200).json({ success: true, id: data.messageId });
   } catch (error) {
     console.error('Server error:', error);
     return res.status(500).json({ error: error.message });
