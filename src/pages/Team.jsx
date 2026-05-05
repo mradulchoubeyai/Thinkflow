@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
 import { Users, Mail, X, Check, Clock, Trash2, UserPlus, Crown, Edit, Eye, AlertCircle } from 'lucide-react'
+import { tw } from '../theme'
+import ThemeCard from '../components/ui/ThemeCard'
 
 export default function Team() {
   const [members, setMembers] = useState([])

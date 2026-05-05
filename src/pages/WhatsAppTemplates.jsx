@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
+import { tw } from '../theme'
+import ThemeCard from '../components/ui/ThemeCard'
 
 export default function WhatsAppTemplates() {
   const [templates, setTemplates] = useState([])

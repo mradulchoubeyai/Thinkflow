@@ -3,10 +3,66 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --background: 255 255 255;
-    --foreground: 15 23 42;
-    --primary: 37 99 235;
-    --primary-foreground: 255 255 255;
+  body {
+    @apply bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900 text-gray-200;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-purple-950;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-purple-600 rounded-full;
+  }
+}
+
+@layer components {
+  .gradient-bg {
+    @apply bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900;
+  }
+  
+  .glow-effect {
+    @apply absolute w-96 h-96 bg-purple-600/20 rounded-full blur-3xl pointer-events-none;
+  }
+  
+  /* Dashboard Card */
+  .dashboard-card {
+    @apply bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 p-6 shadow-sm hover:shadow-md transition;
+  }
+  
+  /* Dashboard Table */
+  .dashboard-table {
+    @apply w-full text-left text-gray-300;
+  }
+  .dashboard-table th {
+    @apply px-4 py-3 text-sm font-semibold text-gray-300 border-b border-purple-800/50 bg-purple-900/30;
+  }
+  .dashboard-table td {
+    @apply px-4 py-3 border-b border-purple-800/30;
+  }
+  
+  /* Dashboard Input */
+  .dashboard-input {
+    @apply bg-slate-800 border border-purple-700 rounded-lg px-4 py-2 text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent;
+  }
+  
+  /* Dashboard Select */
+  .dashboard-select {
+    @apply bg-slate-800 border border-purple-700 rounded-lg px-4 py-2 text-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500;
+  }
+  
+  /* Dashboard Buttons */
+  .dashboard-btn-primary {
+    @apply bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition;
+  }
+  .dashboard-btn-secondary {
+    @apply bg-purple-800/50 text-gray-200 px-4 py-2 rounded-lg hover:bg-purple-800 transition;
+  }
+  .dashboard-btn-outline {
+    @apply border border-purple-600 text-purple-300 px-4 py-2 rounded-lg hover:bg-purple-800/50 transition;
   }
 }

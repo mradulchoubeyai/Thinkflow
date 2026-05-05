@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
 import { Link } from 'react-router-dom'
+import { tw } from '../theme'
+import ThemeCard from '../components/ui/ThemeCard'
 
 export default function Courses() {
   const [courses, setCourses] = useState([])
@@ -104,7 +106,7 @@ export default function Courses() {
   return (
     <div className="max-w-6xl mx-auto">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Courses</h1>
+        <h1 className="text-2xl font-bold text-white">Courses</h1>
         <Button 
           onClick={() => setShowForm(!showForm)}
           className="bg-gray-800 text-white hover:bg-gray-700"

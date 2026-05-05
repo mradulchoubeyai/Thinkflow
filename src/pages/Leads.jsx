@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
+import {tw} from '../theme'
 
 export default function Leads() {
   const [leads, setLeads] = useState([])
@@ -127,15 +128,15 @@ export default function Leads() {
     return matchesSearch && matchesStatus
   })
 
-  if (loading) return <div className="p-8 text-center text-gray-600">Loading leads...</div>
+  if (loading) return <div className="p-8 text-center text-gray-400">Loading leads...</div>
 
   return (
     <div className="max-w-7xl mx-auto">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Leads</h1>
+        <h1 className="text-2xl font-bold text-white">Leads</h1>
         <Button 
           onClick={() => alert('CSV export coming soon!')}
-          className="bg-gray-800 text-white hover:bg-gray-700"
+          className="bg-teal-600 text-white hover:bg-teal-700"
         >
           Export CSV
         </Button>
@@ -148,12 +149,12 @@ export default function Leads() {
           placeholder="Search by name or email..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700"
+          className="flex-1 bg-slate-800 border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500 text-gray-200 placeholder-gray-500"
         />
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700 bg-white"
+          className="bg-slate-800 border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500 text-gray-200"
         >
           <option value="all">All Status</option>
           <option value="new">New</option>
@@ -164,32 +165,32 @@ export default function Leads() {
       </div>
 
       {/* Leads Table */}
-      <div className="overflow-x-auto bg-white rounded-xl border border-gray-200">
+      <div className="overflow-x-auto bg-slate-800/50 backdrop-blur-sm rounded-xl border border-gray-700">
         <table className="min-w-full">
           <thead>
-            <tr className="border-b border-gray-200 bg-gray-50">
-              <th className="text-left p-3 text-sm font-semibold text-gray-700">Name</th>
-              <th className="text-left p-3 text-sm font-semibold text-gray-700">Email</th>
-              <th className="text-left p-3 text-sm font-semibold text-gray-700">Phone</th>
-              <th className="text-left p-3 text-sm font-semibold text-gray-700">Funnel</th>
-              <th className="text-left p-3 text-sm font-semibold text-gray-700">Status</th>
-              <th className="text-left p-3 text-sm font-semibold text-gray-700">Tags</th>
-              <th className="text-left p-3 text-sm font-semibold text-gray-700">Date</th>
-              <th className="text-left p-3 text-sm font-semibold text-gray-700">Actions</th>
+            <tr className="border-b border-gray-700 bg-slate-900/50">
+              <th className="text-left p-3 text-sm font-semibold text-gray-300">Name</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-300">Email</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-300">Phone</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-300">Funnel</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-300">Status</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-300">Tags</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-300">Date</th>
+              <th className="text-left p-3 text-sm font-semibold text-gray-300">Actions</th>
              </tr>
           </thead>
           <tbody>
             {filteredLeads.map((lead) => (
-              <tr key={lead.id} className="border-b border-gray-100 hover:bg-gray-50 transition">
-                <td className="p-3 text-gray-800">{lead.name}</td>
-                <td className="p-3 text-gray-600">{lead.email}</td>
-                <td className="p-3 text-gray-600">{lead.phone}</td>
-                <td className="p-3 text-gray-600">{lead.funnels?.title}</td>
+              <tr key={lead.id} className="border-b border-gray-800 hover:bg-slate-800/50 transition">
+                <td className="p-3 text-gray-200">{lead.name}</td>
+                <td className="p-3 text-gray-300">{lead.email}</td>
+                <td className="p-3 text-gray-300">{lead.phone}</td>
+                <td className="p-3 text-gray-300">{lead.funnels?.title}</td>
                 <td className="p-3">
                   <select
                     value={lead.status}
                     onChange={(e) => updateLeadStatus(lead.id, e.target.value)}
-                    className="border border-gray-300 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700 bg-white"
+                    className="bg-slate-700 border border-gray-600 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 text-gray-200"
                   >
                     <option value="new">New</option>
                     <option value="contacted">Contacted</option>
@@ -203,16 +204,16 @@ export default function Leads() {
                     placeholder="Add tags"
                     value={lead.tags?.join(', ') || ''}
                     onChange={(e) => updateLeadTags(lead.id, e.target.value.split(',').map(t => t.trim()))}
-                    className="border border-gray-300 rounded-md px-2 py-1 text-sm w-32 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700"
+                    className="bg-slate-700 border border-gray-600 rounded-md px-2 py-1 text-sm w-32 focus:outline-none focus:ring-2 focus:ring-teal-500 text-gray-200 placeholder-gray-500"
                   />
                 </td>
-                <td className="p-3 text-gray-600">{new Date(lead.created_at).toLocaleDateString()}</td>
+                <td className="p-3 text-gray-300">{new Date(lead.created_at).toLocaleDateString()}</td>
                 <td className="p-3">
                   <Button 
                     variant="outline" 
                     size="sm"
                     onClick={() => setSelectedLead(lead)}
-                    className="border-gray-300 text-gray-700 hover:bg-gray-100"
+                    className="border-gray-600 text-gray-300 hover:bg-slate-700"
                   >
                     View
                   </Button>
@@ -225,19 +226,19 @@ export default function Leads() {
 
       {/* Lead Detail Modal */}
       {selectedLead && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-xl">
-            <h2 className="text-xl font-bold text-gray-800 mb-4">Lead Details</h2>
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+          <div className="bg-slate-800 rounded-xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto border border-gray-700 shadow-xl">
+            <h2 className="text-xl font-bold text-white mb-4">Lead Details</h2>
             <div className="space-y-2">
-              <p className="text-gray-700"><strong className="text-gray-800">Name:</strong> {selectedLead.name}</p>
-              <p className="text-gray-700"><strong className="text-gray-800">Email:</strong> {selectedLead.email}</p>
-              <p className="text-gray-700"><strong className="text-gray-800">Phone:</strong> {selectedLead.phone}</p>
-              <p className="text-gray-700"><strong className="text-gray-800">Funnel:</strong> {selectedLead.funnels?.title}</p>
-              <p className="text-gray-700"><strong className="text-gray-800">Status:</strong> {selectedLead.status}</p>
-              <p className="text-gray-700"><strong className="text-gray-800">Tags:</strong> {selectedLead.tags?.join(', ') || 'None'}</p>
-              <p className="text-gray-700"><strong className="text-gray-800">Notes:</strong></p>
+              <p className="text-gray-300"><strong className="text-gray-200">Name:</strong> {selectedLead.name}</p>
+              <p className="text-gray-300"><strong className="text-gray-200">Email:</strong> {selectedLead.email}</p>
+              <p className="text-gray-300"><strong className="text-gray-200">Phone:</strong> {selectedLead.phone}</p>
+              <p className="text-gray-300"><strong className="text-gray-200">Funnel:</strong> {selectedLead.funnels?.title}</p>
+              <p className="text-gray-300"><strong className="text-gray-200">Status:</strong> {selectedLead.status}</p>
+              <p className="text-gray-300"><strong className="text-gray-200">Tags:</strong> {selectedLead.tags?.join(', ') || 'None'}</p>
+              <p className="text-gray-300"><strong className="text-gray-200">Notes:</strong></p>
               <textarea
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700"
+                className="w-full bg-slate-700 border border-gray-600 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500 text-gray-200 placeholder-gray-500"
                 rows="3"
                 placeholder="Add notes..."
                 value={selectedLead.notes || ''}
@@ -254,12 +255,12 @@ export default function Leads() {
               />
               
               {/* WhatsApp Section */}
-              <div className="mt-4 pt-4 border-t border-gray-200">
-                <label className="block text-sm font-medium text-gray-700 mb-2">Send WhatsApp</label>
+              <div className="mt-4 pt-4 border-t border-gray-700">
+                <label className="block text-sm font-medium text-gray-300 mb-2">Send WhatsApp</label>
                 <select
                   value={selectedTemplate}
                   onChange={(e) => setSelectedTemplate(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-2 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700 bg-white"
+                  className="w-full bg-slate-700 border border-gray-600 rounded-lg px-3 py-2 mb-2 focus:outline-none focus:ring-2 focus:ring-teal-500 text-gray-200"
                 >
                   <option value="">Select template...</option>
                   {templates.map(t => (
@@ -271,13 +272,13 @@ export default function Leads() {
                   value={customMessage}
                   onChange={(e) => setCustomMessage(e.target.value)}
                   rows={3}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-2 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700"
+                  className="w-full bg-slate-700 border border-gray-600 rounded-lg px-3 py-2 mb-2 focus:outline-none focus:ring-2 focus:ring-teal-500 text-gray-200 placeholder-gray-500"
                 />
                 <Button 
                   onClick={() => sendWhatsApp(selectedLead.id, selectedTemplate, customMessage)}
                   disabled={sendingWhatsApp}
                   size="sm"
-                  className="w-full bg-gray-800 text-white hover:bg-gray-700"
+                  className="w-full bg-teal-600 text-white hover:bg-teal-700"
                 >
                   {sendingWhatsApp ? 'Sending...' : 'Send WhatsApp'}
                 </Button>
@@ -286,7 +287,7 @@ export default function Leads() {
             <div className="mt-4 flex justify-end">
               <Button 
                 onClick={() => setSelectedLead(null)}
-                className="border-gray-300 text-gray-700 hover:bg-gray-100"
+                className="border-gray-600 text-gray-300 hover:bg-slate-700"
                 variant="outline"
               >
                 Close

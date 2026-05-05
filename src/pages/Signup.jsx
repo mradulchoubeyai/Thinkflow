@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
+import { tw } from '../theme'
 
 export default function Signup() {
   const [email, setEmail] = useState('')

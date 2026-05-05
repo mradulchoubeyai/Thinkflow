@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
 import { sendEmail, createCampaignEmail } from '../services/emailService'
+import { tw } from '../theme'
+import ThemeCard from '../components/ui/ThemeCard'  
 
 export default function EmailCampaigns() {
   const [campaigns, setCampaigns] = useState([])
