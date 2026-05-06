@@ -27,6 +27,85 @@ export default function PublicFunnel({ slug: propSlug }) {
     setLoading(false)
   }
 
+  // Render block from PageBuilder
+  function renderBlock(block, design) {
+    switch(block.type) {
+      case 'hero':
+        return (
+          <div className="text-center py-16" style={{ backgroundColor: design?.backgroundColor || 'transparent' }}>
+            <h1 className="text-4xl md:text-5xl font-bold" style={{ color: design?.primaryColor || '#1f2937' }}>
+              {block.content.heading}
+            </h1>
+            <p className="text-xl text-gray-600 mt-4">{block.content.subheading}</p>
+            <button className="mt-6 px-6 py-2 rounded-lg text-white transition" style={{ backgroundColor: design?.primaryColor || '#1f2937' }}>
+              {block.content.buttonText}
+            </button>
+          </div>
+        )
+      case 'features':
+        return (
+          <div className="grid md:grid-cols-3 gap-6 py-12">
+            {block.content.items?.map((item, idx) => (
+              <div key={idx} className="text-center p-6 bg-white rounded-xl shadow-sm border border-gray-100">
+                <div className="text-4xl mb-3">✨</div>
+                <h3 className="text-xl font-semibold text-gray-800">{item.title}</h3>
+                <p className="text-gray-600 mt-2">{item.description}</p>
+              </div>
+            ))}
+          </div>
+        )
+      case 'cta':
+        return (
+          <div className="text-center py-16 bg-gray-50 rounded-xl">
+            <h2 className="text-3xl font-bold text-gray-800">{block.content.heading}</h2>
+            <button className="mt-6 px-8 py-3 rounded-lg text-white transition" style={{ backgroundColor: design?.primaryColor || '#1f2937' }}>
+              {block.content.buttonText}
+            </button>
+          </div>
+        )
+      case 'testimonial':
+        return (
+          <div className="text-center py-12 bg-gray-800 rounded-xl">
+            <p className="text-xl italic text-white">"{block.content.quote}"</p>
+            <p className="mt-4 font-semibold text-gray-300">— {block.content.author}</p>
+          </div>
+        )
+      case 'text':
+        return (
+          <div className="py-8">
+            <div className="prose max-w-none text-gray-700" dangerouslySetInnerHTML={{ __html: block.content.content?.replace(/\n/g, '<br/>') }} />
+          </div>
+        )
+      case 'spacer':
+        return <div style={{ height: block.content.height || 60 }} />
+      case 'image':
+        return (
+          <div className="py-8 text-center">
+            {block.content.imageUrl && (
+              <img src={block.content.imageUrl} alt={block.content.caption} className="max-w-full h-auto mx-auto rounded-lg shadow-md" />
+            )}
+            {block.content.caption && <p className="text-sm text-gray-500 mt-2">{block.content.caption}</p>}
+          </div>
+        )
+      case 'columns':
+        return (
+          <div className="grid md:grid-cols-2 gap-8 py-8">
+            {block.content.columns?.map((col, idx) => (
+              <div key={idx} className="p-4 bg-white rounded-lg shadow-sm">
+                <div dangerouslySetInnerHTML={{ __html: col.content?.replace(/\n/g, '<br/>') }} />
+              </div>
+            ))}
+          </div>
+        )
+      default:
+        return (
+          <div className="my-8 p-6 bg-white rounded-xl shadow-sm border border-gray-100">
+            <p className="text-gray-700">{block.content.text || block.content.content || 'Section'}</p>
+          </div>
+        )
+    }
+  }
+
   if (loading) return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
       <div className="text-center">
@@ -46,15 +125,36 @@ export default function PublicFunnel({ slug: propSlug }) {
     </div>
   )
 
-  // Check if funnel has HTML content from AI generation
+  // Priority 1: Check if funnel has HTML content from AI generation
   if (funnel.content?.html) {
-    // Render the HTML page directly
     return (
       <div dangerouslySetInnerHTML={{ __html: funnel.content.html }} />
     )
   }
 
-  // Fallback for old JSON-based funnels with improved styling
+  // Priority 2: Check if funnel has PageBuilder blocks
+  if (funnel.content?.blocks && funnel.content?.blocks.length > 0) {
+    const { blocks, design } = funnel.content
+    return (
+      <div 
+        className="min-h-screen"
+        style={{ 
+          backgroundColor: design?.backgroundColor || '#ffffff',
+          fontFamily: design?.fontFamily || 'Inter, system-ui, sans-serif'
+        }}
+      >
+        <div className="max-w-5xl mx-auto px-4 py-8">
+          {blocks.map((block) => (
+            <div key={block.id}>
+              {renderBlock(block, design)}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  // Priority 3: Fallback for old JSON-based funnels
   const content = funnel.content || { sections: [] }
   
   return (

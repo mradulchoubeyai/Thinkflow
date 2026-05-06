@@ -24,7 +24,7 @@ import FloatingChat from './pages/FloatingChat'
 import Info from './pages/Info'
 import ForgotPassword from './pages/ForgotPassword'
 import UpdatePassword from './pages/UpdatePassword'
-import VisualEditor from './pages/VisualEditor'  // ← Fixed: Capital V, Capital E
+import PageBuilder from './pages/PageBuilder'  // ← Updated: Using PageBuilder component
 
 console.log('supabaseUrl:', import.meta.env.VITE_SUPABASE_URL)
 
@@ -35,8 +35,8 @@ function ProtectedRoute({ children }) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-800 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+          <p className="text-purple-300">Loading...</p>
         </div>
       </div>
     )
@@ -75,7 +75,7 @@ function App() {
       <Route path="/funnels" element={<ProtectedRoute><Funnels /></ProtectedRoute>} />
       <Route path="/funnels/new" element={<ProtectedRoute><CreateFunnel /></ProtectedRoute>} />
       <Route path="/funnels/:id/edit" element={<ProtectedRoute><FunnelEditor /></ProtectedRoute>} />
-      <Route path="/funnels/:id/visual-edit" element={<ProtectedRoute><VisualEditor /></ProtectedRoute>} />
+      <Route path="/funnels/:id/visual-edit" element={<ProtectedRoute><PageBuilder /></ProtectedRoute>} />
       <Route path="/leads" element={<ProtectedRoute><Leads /></ProtectedRoute>} />
       <Route path="/whatsapp-templates" element={<ProtectedRoute><WhatsAppTemplates /></ProtectedRoute>} />
       <Route path="/email-templates" element={<ProtectedRoute><EmailTemplates /></ProtectedRoute>} />
