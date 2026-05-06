@@ -24,7 +24,7 @@ import FloatingChat from './pages/FloatingChat'
 import Info from './pages/Info'
 import ForgotPassword from './pages/ForgotPassword'
 import UpdatePassword from './pages/UpdatePassword'
-import VisualEditor from './pages/visualEditor'
+import VisualEditor from './pages/VisualEditor'  // ← Fixed: Capital V, Capital E
 
 console.log('supabaseUrl:', import.meta.env.VITE_SUPABASE_URL)
 
@@ -69,20 +69,17 @@ function App() {
       <Route path="/info" element={<Info />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/update-password" element={<UpdatePassword />} />
+      
       {/* Protected Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/funnels" element={<ProtectedRoute><Funnels /></ProtectedRoute>} />
       <Route path="/funnels/new" element={<ProtectedRoute><CreateFunnel /></ProtectedRoute>} />
       <Route path="/funnels/:id/edit" element={<ProtectedRoute><FunnelEditor /></ProtectedRoute>} />
+      <Route path="/funnels/:id/visual-edit" element={<ProtectedRoute><VisualEditor /></ProtectedRoute>} />
       <Route path="/leads" element={<ProtectedRoute><Leads /></ProtectedRoute>} />
       <Route path="/whatsapp-templates" element={<ProtectedRoute><WhatsAppTemplates /></ProtectedRoute>} />
       <Route path="/email-templates" element={<ProtectedRoute><EmailTemplates /></ProtectedRoute>} />
       <Route path="/email-campaigns" element={<ProtectedRoute><EmailCampaigns /></ProtectedRoute>} />
-      <Route path="/funnels/:id/visual-edit" element={
-  <ProtectedRoute>
-    <VisualEditor />
-  </ProtectedRoute>
-} />
       <Route path="/courses" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
       <Route path="/courses/:courseId/lessons" element={<ProtectedRoute><CourseLessons /></ProtectedRoute>} />
       <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
