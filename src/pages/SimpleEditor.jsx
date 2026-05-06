@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
-import { Save, Eye, Palette, Type, Image, Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight } from 'lucide-react'
+import { Save, Eye, Palette, Type, Image, Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight, Link as LinkIcon, Undo, Redo, Trash2 } from 'lucide-react'
 
 export default function SimpleEditor() {
   const { id } = useParams()
@@ -11,6 +11,7 @@ export default function SimpleEditor() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [htmlContent, setHtmlContent] = useState('')
+  const [showColorPicker, setShowColorPicker] = useState(false)
   const [design, setDesign] = useState({
     primaryColor: '#7c3aed',
     backgroundColor: '#ffffff',
@@ -32,10 +33,10 @@ export default function SimpleEditor() {
     if (data) {
       setFunnel(data)
       // Load existing content or create default
-      if (data.content?.html) {
-        setHtmlContent(data.content.html)
-      } else if (data.content?.design_html) {
+      if (data.content?.design_html) {
         setHtmlContent(data.content.design_html)
+      } else if (data.content?.html) {
+        setHtmlContent(data.content.html)
       } else {
         // Create simple default page
         setHtmlContent(`
@@ -89,15 +90,29 @@ export default function SimpleEditor() {
     input.click()
   }
 
+  function handleAddLink() {
+    const url = prompt('Enter URL:', 'https://')
+    if (url) {
+      document.execCommand('createLink', false, url)
+    }
+  }
+
+  function handleRemoveFormat() {
+    document.execCommand('removeFormat', false, null)
+  }
+
   async function handleSave() {
     setSaving(true)
     const currentHtml = editorRef.current?.innerHTML || htmlContent
+    
+    // Clean up any weird formatting
+    const cleanedHtml = currentHtml.replace(/<font[^>]*>/g, '').replace(/<\/font>/g, '')
     
     const { error } = await supabase
       .from('funnels')
       .update({
         content: {
-          design_html: currentHtml,
+          design_html: cleanedHtml,
           design: design
         }
       })
@@ -106,104 +121,161 @@ export default function SimpleEditor() {
     if (error) {
       alert('Error saving: ' + error.message)
     } else {
-      alert('Saved successfully!')
+      alert('✨ Changes saved successfully!')
     }
     setSaving(false)
   }
 
+  // Apply theme colors to the editor content
+  useEffect(() => {
+    if (editorRef.current) {
+      document.execCommand('styleWithCSS', false, true)
+    }
+  }, [])
+
   if (loading) return <div className="p-8 text-center text-purple-300">Loading editor...</div>
 
   return (
-    <div className="flex flex-col h-screen bg-gray-100">
-      {/* Top Toolbar - Like Word/Google Docs */}
-      <div className="bg-white border-b shadow-sm p-2 flex flex-wrap items-center gap-2 sticky top-0 z-10">
-        <div className="flex items-center gap-1 border-r pr-3">
-          <button onClick={() => execCommand('bold')} className="p-2 hover:bg-gray-100 rounded" title="Bold">
-            <Bold className="w-4 h-4" />
+    <div className="flex flex-col h-screen bg-gradient-to-br from-purple-50 via-white to-purple-50">
+      {/* Top Toolbar */}
+      <div className="bg-white/80 backdrop-blur-sm border-b border-purple-200 shadow-sm p-2 flex flex-wrap items-center gap-1 sticky top-0 z-10">
+        {/* Undo/Redo */}
+        <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
+          <button onClick={() => execCommand('undo')} className="p-1.5 hover:bg-purple-100 rounded transition" title="Undo">
+            <Undo className="w-4 h-4 text-purple-600" />
           </button>
-          <button onClick={() => execCommand('italic')} className="p-2 hover:bg-gray-100 rounded" title="Italic">
-            <Italic className="w-4 h-4" />
-          </button>
-          <button onClick={() => execCommand('underline')} className="p-2 hover:bg-gray-100 rounded" title="Underline">
-            <Underline className="w-4 h-4" />
+          <button onClick={() => execCommand('redo')} className="p-1.5 hover:bg-purple-100 rounded transition" title="Redo">
+            <Redo className="w-4 h-4 text-purple-600" />
           </button>
         </div>
-        
-        <div className="flex items-center gap-1 border-r pr-3">
-          <button onClick={() => execCommand('justifyLeft')} className="p-2 hover:bg-gray-100 rounded">
-            <AlignLeft className="w-4 h-4" />
+
+        {/* Text Formatting */}
+        <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
+          <button onClick={() => execCommand('bold')} className="p-1.5 hover:bg-purple-100 rounded transition" title="Bold">
+            <Bold className="w-4 h-4 text-purple-600" />
           </button>
-          <button onClick={() => execCommand('justifyCenter')} className="p-2 hover:bg-gray-100 rounded">
-            <AlignCenter className="w-4 h-4" />
+          <button onClick={() => execCommand('italic')} className="p-1.5 hover:bg-purple-100 rounded transition" title="Italic">
+            <Italic className="w-4 h-4 text-purple-600" />
           </button>
-          <button onClick={() => execCommand('justifyRight')} className="p-2 hover:bg-gray-100 rounded">
-            <AlignRight className="w-4 h-4" />
-          </button>
-        </div>
-        
-        <div className="flex items-center gap-1 border-r pr-3">
-          <button onClick={() => execCommand('formatBlock', '<h1>')} className="p-2 hover:bg-gray-100 rounded text-sm">H1</button>
-          <button onClick={() => execCommand('formatBlock', '<h2>')} className="p-2 hover:bg-gray-100 rounded text-sm">H2</button>
-          <button onClick={() => execCommand('formatBlock', '<h3>')} className="p-2 hover:bg-gray-100 rounded text-sm">H3</button>
-        </div>
-        
-        <div className="flex items-center gap-1 border-r pr-3">
-          <button onClick={handleImageUpload} className="p-2 hover:bg-gray-100 rounded" title="Insert Image">
-            <Image className="w-4 h-4" />
+          <button onClick={() => execCommand('underline')} className="p-1.5 hover:bg-purple-100 rounded transition" title="Underline">
+            <Underline className="w-4 h-4 text-purple-600" />
           </button>
         </div>
-        
+
+        {/* Text Color */}
+        <div className="flex items-center gap-1 border-r border-purple-200 pr-2 relative">
+          <button onClick={() => setShowColorPicker(!showColorPicker)} className="p-1.5 hover:bg-purple-100 rounded flex items-center gap-1 transition" title="Text Color">
+            <Palette className="w-4 h-4 text-purple-600" />
+            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: design.primaryColor }}></div>
+          </button>
+          {showColorPicker && (
+            <div className="absolute top-full left-0 mt-1 bg-white border border-purple-200 rounded shadow-lg p-2 z-20">
+              <input
+                type="color"
+                value={design.primaryColor}
+                onChange={(e) => {
+                  setDesign({...design, primaryColor: e.target.value})
+                  execCommand('foreColor', e.target.value)
+                  setShowColorPicker(false)
+                }}
+                className="w-32 h-8 cursor-pointer"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Alignment */}
+        <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
+          <button onClick={() => execCommand('justifyLeft')} className="p-1.5 hover:bg-purple-100 rounded transition">
+            <AlignLeft className="w-4 h-4 text-purple-600" />
+          </button>
+          <button onClick={() => execCommand('justifyCenter')} className="p-1.5 hover:bg-purple-100 rounded transition">
+            <AlignCenter className="w-4 h-4 text-purple-600" />
+          </button>
+          <button onClick={() => execCommand('justifyRight')} className="p-1.5 hover:bg-purple-100 rounded transition">
+            <AlignRight className="w-4 h-4 text-purple-600" />
+          </button>
+        </div>
+
+        {/* Headings */}
+        <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
+          <button onClick={() => execCommand('formatBlock', '<h1>')} className="p-1.5 hover:bg-purple-100 rounded font-bold text-sm text-purple-700">H1</button>
+          <button onClick={() => execCommand('formatBlock', '<h2>')} className="p-1.5 hover:bg-purple-100 rounded font-semibold text-sm text-purple-700">H2</button>
+          <button onClick={() => execCommand('formatBlock', '<h3>')} className="p-1.5 hover:bg-purple-100 rounded text-sm text-purple-700">H3</button>
+        </div>
+
+        {/* Media */}
+        <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
+          <button onClick={handleImageUpload} className="p-1.5 hover:bg-purple-100 rounded transition" title="Insert Image">
+            <Image className="w-4 h-4 text-purple-600" />
+          </button>
+          <button onClick={handleAddLink} className="p-1.5 hover:bg-purple-100 rounded transition" title="Insert Link">
+            <LinkIcon className="w-4 h-4 text-purple-600" />
+          </button>
+        </div>
+
+        {/* Clear Format */}
+        <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
+          <button onClick={handleRemoveFormat} className="p-1.5 hover:bg-purple-100 rounded transition" title="Clear Formatting">
+            <Trash2 className="w-4 h-4 text-purple-600" />
+          </button>
+        </div>
+
+        {/* Style Controls */}
         <div className="flex items-center gap-2 ml-auto">
-          <div className="flex items-center gap-1">
-            <Palette className="w-4 h-4 text-gray-500" />
-            <input
-              type="color"
-              value={design.primaryColor}
-              onChange={(e) => setDesign({...design, primaryColor: e.target.value})}
-              className="w-8 h-8 rounded border cursor-pointer"
-              title="Primary Color"
-            />
+          <div className="flex items-center gap-1 bg-purple-50 p-1 rounded-lg">
+            <div className="w-5 h-5 rounded border border-purple-300" style={{ backgroundColor: design.backgroundColor }}></div>
             <input
               type="color"
               value={design.backgroundColor}
               onChange={(e) => setDesign({...design, backgroundColor: e.target.value})}
-              className="w-8 h-8 rounded border cursor-pointer"
+              className="w-6 h-6 rounded border border-purple-300 cursor-pointer"
               title="Background Color"
             />
           </div>
           <select
             value={design.fontFamily}
             onChange={(e) => setDesign({...design, fontFamily: e.target.value})}
-            className="border rounded px-2 py-1 text-sm"
+            className="border border-purple-300 rounded-lg px-2 py-1 text-sm bg-white text-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
           >
             <option value="Inter">Inter</option>
             <option value="Roboto">Roboto</option>
             <option value="Poppins">Poppins</option>
             <option value="Arial">Arial</option>
+            <option value="Georgia">Georgia</option>
           </select>
-          <Button onClick={handleSave} disabled={saving} size="sm" className="bg-purple-600 text-white">
-            <Save className="w-4 h-4 mr-1" /> Save
+          
+          <Button onClick={handleSave} disabled={saving} size="sm" className="bg-purple-600 text-white hover:bg-purple-700">
+            <Save className="w-4 h-4 mr-1" /> {saving ? 'Saving...' : 'Save'}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => window.open(`/funnel/${funnel.slug}`, '_blank')}>
+          <Button variant="outline" size="sm" onClick={() => window.open(`/funnel/${funnel.slug}`, '_blank')} className="border-purple-300 text-purple-700 hover:bg-purple-50">
             <Eye className="w-4 h-4 mr-1" /> Preview
           </Button>
         </div>
       </div>
 
-      {/* Editable Canvas - Like a Word Document */}
+      {/* Editable Canvas */}
       <div 
         className="flex-1 overflow-y-auto p-8"
         style={{ backgroundColor: design.backgroundColor }}
       >
-        <div 
-          ref={editorRef}
-          contentEditable
-          suppressContentEditableWarning
-          className="max-w-4xl mx-auto bg-white shadow-lg rounded-lg p-8 min-h-[calc(100vh-120px)] focus:outline-none"
-          style={{ fontFamily: design.fontFamily }}
-          dangerouslySetInnerHTML={{ __html: htmlContent }}
-          onInput={(e) => setHtmlContent(e.currentTarget.innerHTML)}
-        />
+        <div className="max-w-5xl mx-auto">
+          {/* Instruction banner */}
+          <div className="bg-purple-100 border border-purple-300 rounded-lg p-3 mb-4 text-sm text-purple-800 flex items-center gap-2">
+            <Type className="w-4 h-4" />
+            <span>💡 Tip: Click anywhere to edit text. Select text to format using the toolbar above.</span>
+          </div>
+          
+          <div 
+            ref={editorRef}
+            contentEditable
+            suppressContentEditableWarning
+            className="bg-white shadow-xl rounded-xl p-8 min-h-[70vh] focus:outline-none prose prose-lg max-w-none border border-purple-100"
+            style={{ fontFamily: design.fontFamily }}
+            dangerouslySetInnerHTML={{ __html: htmlContent }}
+            onInput={(e) => setHtmlContent(e.currentTarget.innerHTML)}
+          />
+        </div>
       </div>
     </div>
   )

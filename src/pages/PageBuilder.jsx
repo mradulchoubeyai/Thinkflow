@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
-import { Save, Eye, Plus, Trash2, GripVertical, Type, Image, Palette, Layout, X, Upload } from 'lucide-react'
+import { Save, Eye, Plus, Trash2, GripVertical, Type, Image, Palette, Layout, X } from 'lucide-react'
 import { DndContext, closestCenter } from '@dnd-kit/core'
 import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useSortable } from '@dnd-kit/sortable'
@@ -10,13 +10,11 @@ import { CSS } from '@dnd-kit/utilities'
 
 // Function to convert AI-generated HTML to blocks
 function parseHTMLToBlocks(html, funnelTitle) {
-  // Create a temporary div to parse HTML
   const tempDiv = document.createElement('div')
   tempDiv.innerHTML = html
   
   const blocks = []
   
-  // Try to extract hero section
   const heroHeading = tempDiv.querySelector('h1')
   const heroSubheading = tempDiv.querySelector('.text-gray-600, p')
   
@@ -31,7 +29,6 @@ function parseHTMLToBlocks(html, funnelTitle) {
     }
   })
   
-  // Add a text block for description
   blocks.push({
     id: `text_${Date.now() + 1}`,
     type: 'text',
@@ -40,7 +37,6 @@ function parseHTMLToBlocks(html, funnelTitle) {
     }
   })
   
-  // Add a CTA block
   blocks.push({
     id: `cta_${Date.now() + 2}`,
     type: 'cta',
@@ -54,7 +50,6 @@ function parseHTMLToBlocks(html, funnelTitle) {
   return blocks
 }
 
-// Block Library with image support
 const blockLibrary = {
   hero: { name: 'Hero Section', icon: '🎯', default: { type: 'hero', heading: 'New Hero Section', subheading: 'Edit this text', buttonText: 'Get Started', buttonLink: '#', image: null } },
   features: { name: 'Features Grid', icon: '✨', default: { type: 'features', items: [{ title: 'Feature 1', description: 'Describe your feature' }] } },
@@ -112,39 +107,39 @@ function SortableBlock({ block, onUpdate, onDelete, onEditBlock, editingBlock, d
     switch(block.type) {
       case 'hero':
         return (
-          <div className="space-y-3 p-4 bg-gray-50 rounded-lg">
+          <div className="space-y-3 p-4 bg-purple-50 rounded-lg">
             <input
               type="text"
               value={localContent.heading || ''}
               onChange={(e) => setLocalContent({...localContent, heading: e.target.value})}
-              className="w-full border rounded px-3 py-2"
+              className="w-full border border-purple-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
               placeholder="Heading"
             />
             <input
               type="text"
               value={localContent.subheading || ''}
               onChange={(e) => setLocalContent({...localContent, subheading: e.target.value})}
-              className="w-full border rounded px-3 py-2"
+              className="w-full border border-purple-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
               placeholder="Subheading"
             />
             <input
               type="text"
               value={localContent.buttonText || ''}
               onChange={(e) => setLocalContent({...localContent, buttonText: e.target.value})}
-              className="w-full border rounded px-3 py-2"
+              className="w-full border border-purple-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
               placeholder="Button Text"
             />
             <div className="flex gap-2 pt-2">
-              <Button size="sm" onClick={handleSave}>Save</Button>
-              <Button size="sm" variant="outline" onClick={() => onEditBlock(null)}>Cancel</Button>
+              <Button size="sm" onClick={handleSave} className="bg-purple-600 text-white hover:bg-purple-700">Save</Button>
+              <Button size="sm" variant="outline" onClick={() => onEditBlock(null)} className="border-purple-600 text-purple-700 hover:bg-purple-50">Cancel</Button>
             </div>
           </div>
         )
       case 'image':
         return (
-          <div className="space-y-3 p-4 bg-gray-50 rounded-lg">
+          <div className="space-y-3 p-4 bg-purple-50 rounded-lg">
             {localContent.imageUrl && (
-              <img src={localContent.imageUrl} alt="Preview" className="w-full h-32 object-cover rounded" />
+              <img src={localContent.imageUrl} alt="Preview" className="w-full h-32 object-cover rounded-lg" />
             )}
             <div className="flex gap-2">
               <label className="flex-1 cursor-pointer">
@@ -158,43 +153,44 @@ function SortableBlock({ block, onUpdate, onDelete, onEditBlock, editingBlock, d
               type="text"
               value={localContent.caption || ''}
               onChange={(e) => setLocalContent({...localContent, caption: e.target.value})}
-              className="w-full border rounded px-3 py-2"
+              className="w-full border border-purple-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
               placeholder="Image caption (optional)"
             />
             <div className="flex gap-2 pt-2">
-              <Button size="sm" onClick={handleSave}>Save</Button>
-              <Button size="sm" variant="outline" onClick={() => onEditBlock(null)}>Cancel</Button>
+              <Button size="sm" onClick={handleSave} className="bg-purple-600 text-white hover:bg-purple-700">Save</Button>
+              <Button size="sm" variant="outline" onClick={() => onEditBlock(null)} className="border-purple-600 text-purple-700 hover:bg-purple-50">Cancel</Button>
             </div>
           </div>
         )
       case 'text':
         return (
-          <div className="space-y-3 p-4 bg-gray-50 rounded-lg">
+          <div className="space-y-3 p-4 bg-purple-50 rounded-lg">
             <textarea
               value={localContent.content || ''}
               onChange={(e) => setLocalContent({...localContent, content: e.target.value})}
-              className="w-full border rounded px-3 py-2 h-32"
+              className="w-full border border-purple-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              rows={4}
               placeholder="Enter your text here..."
             />
             <div className="flex gap-2">
-              <Button size="sm" onClick={handleSave}>Save</Button>
-              <Button size="sm" variant="outline" onClick={() => onEditBlock(null)}>Cancel</Button>
+              <Button size="sm" onClick={handleSave} className="bg-purple-600 text-white hover:bg-purple-700">Save</Button>
+              <Button size="sm" variant="outline" onClick={() => onEditBlock(null)} className="border-purple-600 text-purple-700 hover:bg-purple-50">Cancel</Button>
             </div>
           </div>
         )
       default:
         return (
-          <div className="space-y-3 p-4 bg-gray-50 rounded-lg">
+          <div className="space-y-3 p-4 bg-purple-50 rounded-lg">
             <textarea
               value={JSON.stringify(localContent, null, 2)}
               onChange={(e) => {
                 try { setLocalContent(JSON.parse(e.target.value)) } catch(e) {}
               }}
-              className="w-full border rounded px-3 py-2 h-40 font-mono text-sm"
+              className="w-full border border-purple-200 rounded-lg px-3 py-2 h-40 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
             <div className="flex gap-2">
-              <Button size="sm" onClick={handleSave}>Save</Button>
-              <Button size="sm" variant="outline" onClick={() => onEditBlock(null)}>Cancel</Button>
+              <Button size="sm" onClick={handleSave} className="bg-purple-600 text-white hover:bg-purple-700">Save</Button>
+              <Button size="sm" variant="outline" onClick={() => onEditBlock(null)} className="border-purple-600 text-purple-700 hover:bg-purple-50">Cancel</Button>
             </div>
           </div>
         )
@@ -229,21 +225,21 @@ function SortableBlock({ block, onUpdate, onDelete, onEditBlock, editingBlock, d
             {block.content.imageUrl ? (
               <img src={block.content.imageUrl} alt={block.content.caption} className="max-w-full h-auto mx-auto rounded-lg shadow-md" />
             ) : (
-              <div className="bg-gray-100 rounded-lg p-12 text-center border-2 border-dashed border-gray-300">
-                <Image className="w-12 h-12 mx-auto text-gray-400 mb-2" />
-                <p className="text-gray-500">Click edit to add an image</p>
+              <div className="bg-purple-50 rounded-lg p-12 text-center border-2 border-dashed border-purple-300">
+                <Image className="w-12 h-12 mx-auto text-purple-400 mb-2" />
+                <p className="text-purple-500">Click edit to add an image</p>
               </div>
             )}
-            {block.content.caption && <p className="text-sm text-gray-500 mt-2">{block.content.caption}</p>}
+            {block.content.caption && <p className="text-sm text-purple-500 mt-2">{block.content.caption}</p>}
           </div>
         )
       case 'features':
         return (
           <div className="grid md:grid-cols-3 gap-6 py-12">
             {block.content.items?.map((item, idx) => (
-              <div key={idx} className="text-center p-6 bg-white rounded-xl shadow-sm">
+              <div key={idx} className="text-center p-6 bg-white rounded-xl shadow-sm border border-purple-100">
                 <div className="text-4xl mb-3">✨</div>
-                <h3 className="text-xl font-semibold">{item.title}</h3>
+                <h3 className="text-xl font-semibold text-gray-800">{item.title}</h3>
                 <p className="text-gray-600 mt-2">{item.description}</p>
               </div>
             ))}
@@ -251,9 +247,9 @@ function SortableBlock({ block, onUpdate, onDelete, onEditBlock, editingBlock, d
         )
       case 'cta':
         return (
-          <div className="text-center py-16 bg-gray-50 rounded-xl">
-            <h2 className="text-3xl font-bold">{block.content.heading}</h2>
-            <button className="mt-6 px-8 py-3 rounded-lg text-white" style={{ backgroundColor: design.primaryColor }}>
+          <div className="text-center py-16 bg-purple-50 rounded-xl">
+            <h2 className="text-3xl font-bold text-gray-800">{block.content.heading}</h2>
+            <button className="mt-6 px-8 py-3 rounded-lg text-white transition" style={{ backgroundColor: design.primaryColor }}>
               {block.content.buttonText}
             </button>
           </div>
@@ -261,24 +257,24 @@ function SortableBlock({ block, onUpdate, onDelete, onEditBlock, editingBlock, d
       case 'text':
         return (
           <div className="py-8">
-            <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: block.content.content?.replace(/\n/g, '<br/>') }} />
+            <div className="prose max-w-none text-gray-700" dangerouslySetInnerHTML={{ __html: block.content.content?.replace(/\n/g, '<br/>') }} />
           </div>
         )
       case 'spacer':
         return <div style={{ height: block.content.height }} />
       default:
-        return <div className="p-4 border rounded-lg text-gray-500">{block.type} block</div>
+        return <div className="p-4 border border-purple-200 rounded-lg text-purple-500">{block.type} block</div>
     }
   }
 
   return (
     <div ref={setNodeRef} style={style} className="relative group border-2 border-transparent hover:border-purple-300 rounded-lg transition">
-      <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-white border rounded-lg shadow-lg flex items-center gap-1 opacity-0 group-hover:opacity-100 transition z-10">
-        <div {...attributes} {...listeners} className="p-1 cursor-grab hover:bg-gray-100 rounded">
-          <GripVertical className="w-4 h-4 text-gray-500" />
+      <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-white border border-purple-200 rounded-lg shadow-lg flex items-center gap-1 opacity-0 group-hover:opacity-100 transition z-10">
+        <div {...attributes} {...listeners} className="p-1 cursor-grab hover:bg-purple-100 rounded">
+          <GripVertical className="w-4 h-4 text-purple-600" />
         </div>
-        <button onClick={() => onEditBlock(block.id)} className="p-1 hover:bg-gray-100 rounded">
-          <Type className="w-4 h-4 text-gray-500" />
+        <button onClick={() => onEditBlock(block.id)} className="p-1 hover:bg-purple-100 rounded">
+          <Type className="w-4 h-4 text-purple-600" />
         </button>
         <button onClick={() => onDelete(block.id)} className="p-1 hover:bg-red-100 rounded">
           <Trash2 className="w-4 h-4 text-red-500" />
@@ -321,9 +317,7 @@ export default function PageBuilder() {
       if (data) {
         setFunnel(data)
         
-        // Check if content already has blocks
         if (data.content && data.content.blocks) {
-          // Use existing blocks
           setBlocks(data.content.blocks)
           setDesign(data.content.design || {
             primaryColor: '#7c3aed',
@@ -331,13 +325,10 @@ export default function PageBuilder() {
             fontFamily: 'Inter'
           })
         } 
-        // Check if content has HTML from AI
         else if (data.content && data.content.html) {
-          // Convert HTML to blocks
           const convertedBlocks = parseHTMLToBlocks(data.content.html, data.title)
           setBlocks(convertedBlocks)
         }
-        // Create default blocks
         else {
           setBlocks([
             { id: `hero_${Date.now()}`, type: 'hero', content: { heading: data.title || 'Welcome', subheading: 'Edit this text to make it yours', buttonText: 'Get Started', buttonLink: '#' } },
@@ -395,7 +386,7 @@ export default function PageBuilder() {
         .eq('id', id)
       
       if (error) throw error
-      alert('Changes saved successfully!')
+      alert('✨ Changes saved successfully!')
     } catch (err) {
       alert('Error saving: ' + err.message)
     } finally {
@@ -405,10 +396,10 @@ export default function PageBuilder() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-purple-50">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-          <p className="text-purple-300">Loading page builder...</p>
+          <p className="text-purple-600">Loading page builder...</p>
         </div>
       </div>
     )
@@ -416,52 +407,52 @@ export default function PageBuilder() {
 
   if (!funnel) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-purple-50">
         <div className="text-center">
-          <p className="text-red-400">Funnel not found</p>
-          <Button onClick={() => navigate('/funnels')} className="mt-4">Go Back</Button>
+          <p className="text-red-500">Funnel not found</p>
+          <Button onClick={() => navigate('/funnels')} className="mt-4 bg-purple-600 text-white hover:bg-purple-700">Go Back</Button>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex h-screen bg-gradient-to-br from-purple-50 via-white to-purple-50">
       {/* Left Sidebar */}
-      <div className="w-80 bg-white border-r flex flex-col">
-        <div className="p-4 border-b">
-          <h2 className="font-bold text-lg">Page Builder</h2>
-          <p className="text-sm text-gray-500">Editing: {funnel.title}</p>
+      <div className="w-80 bg-white/80 backdrop-blur-sm border-r border-purple-200 flex flex-col">
+        <div className="p-4 border-b border-purple-200">
+          <h2 className="font-bold text-lg text-purple-800">Page Builder</h2>
+          <p className="text-sm text-purple-600">Editing: {funnel.title}</p>
         </div>
         
         <div className="flex-1 overflow-y-auto p-4 space-y-6">
           <div>
-            <h3 className="font-medium mb-3 flex items-center gap-2"><Palette className="w-4 h-4" /> Design</h3>
+            <h3 className="font-medium mb-3 flex items-center gap-2 text-purple-800"><Palette className="w-4 h-4" /> Design</h3>
             <div className="space-y-3">
               <div>
-                <label className="text-sm block mb-1">Primary Color</label>
+                <label className="text-sm block mb-1 text-purple-700">Primary Color</label>
                 <input
                   type="color"
                   value={design.primaryColor}
                   onChange={(e) => setDesign({...design, primaryColor: e.target.value})}
-                  className="w-full h-10 rounded border cursor-pointer"
+                  className="w-full h-10 rounded border border-purple-300 cursor-pointer"
                 />
               </div>
               <div>
-                <label className="text-sm block mb-1">Background Color</label>
+                <label className="text-sm block mb-1 text-purple-700">Background Color</label>
                 <input
                   type="color"
                   value={design.backgroundColor}
                   onChange={(e) => setDesign({...design, backgroundColor: e.target.value})}
-                  className="w-full h-10 rounded border cursor-pointer"
+                  className="w-full h-10 rounded border border-purple-300 cursor-pointer"
                 />
               </div>
               <div>
-                <label className="text-sm block mb-1">Font Family</label>
+                <label className="text-sm block mb-1 text-purple-700">Font Family</label>
                 <select
                   value={design.fontFamily}
                   onChange={(e) => setDesign({...design, fontFamily: e.target.value})}
-                  className="w-full border rounded px-2 py-1"
+                  className="w-full border border-purple-300 rounded-lg px-2 py-1 text-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-500"
                 >
                   <option value="Inter">Inter</option>
                   <option value="Roboto">Roboto</option>
@@ -473,20 +464,20 @@ export default function PageBuilder() {
           </div>
 
           <div>
-            <Button onClick={() => setShowBlockLibrary(!showBlockLibrary)} className="w-full bg-purple-600 text-white">
+            <Button onClick={() => setShowBlockLibrary(!showBlockLibrary)} className="w-full bg-purple-600 text-white hover:bg-purple-700">
               <Plus className="w-4 h-4 mr-2" /> Add Block
             </Button>
           </div>
 
           {showBlockLibrary && (
-            <div className="bg-gray-50 rounded-lg p-3">
+            <div className="bg-purple-50 rounded-lg p-3 border border-purple-200">
               <div className="flex justify-between items-center mb-2">
-                <h4 className="font-medium text-sm">Blocks</h4>
-                <button onClick={() => setShowBlockLibrary(false)}><X className="w-4 h-4" /></button>
+                <h4 className="font-medium text-sm text-purple-800">Blocks</h4>
+                <button onClick={() => setShowBlockLibrary(false)} className="text-purple-500 hover:text-purple-700"><X className="w-4 h-4" /></button>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {Object.entries(blockLibrary).map(([key, block]) => (
-                  <button key={key} onClick={() => addBlock(key)} className="flex items-center gap-2 p-2 bg-white rounded border hover:border-purple-400">
+                  <button key={key} onClick={() => addBlock(key)} className="flex items-center gap-2 p-2 bg-white rounded border border-purple-200 hover:border-purple-400 transition text-purple-800">
                     <span className="text-xl">{block.icon}</span>
                     <span className="text-sm">{block.name}</span>
                   </button>
@@ -496,8 +487,8 @@ export default function PageBuilder() {
           )}
         </div>
 
-        <div className="p-4 border-t">
-          <Button onClick={handleSave} disabled={saving} className="w-full bg-purple-600 text-white">
+        <div className="p-4 border-t border-purple-200">
+          <Button onClick={handleSave} disabled={saving} className="w-full bg-purple-600 text-white hover:bg-purple-700">
             <Save className="w-4 h-4 mr-2" />
             {saving ? 'Saving...' : 'Publish Changes'}
           </Button>
@@ -506,12 +497,12 @@ export default function PageBuilder() {
 
       {/* Right Canvas */}
       <div className="flex-1 flex flex-col">
-        <div className="bg-white border-b p-3 flex justify-between items-center sticky top-0 z-10">
+        <div className="bg-white/80 backdrop-blur-sm border-b border-purple-200 p-3 flex justify-between items-center sticky top-0 z-10">
           <div className="flex items-center gap-2">
-            <Layout className="w-5 h-5 text-gray-500" />
-            <span className="font-medium">Live Canvas</span>
+            <Layout className="w-5 h-5 text-purple-600" />
+            <span className="font-medium text-purple-800">Live Canvas</span>
           </div>
-          <Button variant="outline" onClick={() => window.open(`/funnel/${funnel.slug}`, '_blank')}>
+          <Button variant="outline" onClick={() => window.open(`/funnel/${funnel.slug}`, '_blank')} className="border-purple-300 text-purple-700 hover:bg-purple-50">
             <Eye className="w-4 h-4 mr-2" /> Preview
           </Button>
         </div>
@@ -536,8 +527,8 @@ export default function PageBuilder() {
 
             {blocks.length === 0 && (
               <div className="text-center py-20">
-                <p className="text-gray-500 mb-4">No blocks yet. Add a block to start building.</p>
-                <Button onClick={() => setShowBlockLibrary(true)}>Add Your First Block</Button>
+                <p className="text-purple-500 mb-4">No blocks yet. Add a block to start building.</p>
+                <Button onClick={() => setShowBlockLibrary(true)} className="bg-purple-600 text-white hover:bg-purple-700">Add Your First Block</Button>
               </div>
             )}
           </div>
