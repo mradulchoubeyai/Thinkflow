@@ -43,24 +43,31 @@ export default function Funnels() {
               <h3 className="font-semibold text-lg text-white">{funnel.title}</h3>
               <p className="text-sm text-purple-300 mt-1">/{funnel.slug}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {/* JSON Editor Button (Advanced) */}
-                <Link to={`/funnels/${funnel.id}/edit`}>
-                  <Button variant="outline" size="sm" className="border-gray-600 text-gray-300 hover:bg-gray-800">
-                    Edit JSON
+                {/* Simple Editor - Like Word/Google Docs (For everyone) */}
+                <Link to={`/funnels/${funnel.id}/simple-edit`}>
+                  <Button variant="outline" size="sm" className="border-purple-600 text-purple-300 hover:bg-purple-800">
+                    ✏️ Edit Page
                   </Button>
                 </Link>
                 
-                {/* NEW: Visual Editor Button (Easy) */}
+                {/* Advanced Blocks Builder - For power users */}
                 <Link to={`/funnels/${funnel.id}/visual-edit`}>
-                  <Button variant="outline" size="sm" className="border-purple-600 text-purple-300 hover:bg-purple-800">
-                    Visual Edit
+                  <Button variant="outline" size="sm" className="border-gray-600 text-gray-300 hover:bg-gray-800">
+                    🧩 Blocks
+                  </Button>
+                </Link>
+                
+                {/* JSON Editor - For developers */}
+                <Link to={`/funnels/${funnel.id}/edit`}>
+                  <Button variant="outline" size="sm" className="border-gray-600 text-gray-300 hover:bg-gray-800">
+                    {'</>'} JSON
                   </Button>
                 </Link>
                 
                 {/* View Published Button */}
                 <Link to={`/funnel/${funnel.slug}`} target="_blank">
                   <Button variant="outline" size="sm" className="border-purple-600 text-purple-300 hover:bg-purple-800">
-                    View
+                    👁️ View
                   </Button>
                 </Link>
               </div>
