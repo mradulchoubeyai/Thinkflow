@@ -119,13 +119,13 @@ function SortableBlock({ block, index, onUpdate, onDelete, onEditBlock, editingB
     switch(block.type) {
       case 'hero':
         return (
-          <div className="text-center py-16" style={{ backgroundColor: design.backgroundColor }}>
-            <h1 className="text-4xl md:text-5xl font-bold" style={{ color: design.primaryColor }}>
-              {block.content.heading}
+          <div className="text-center py-16" style={{ backgroundColor: design?.backgroundColor || '#ffffff' }}>
+            <h1 className="text-4xl md:text-5xl font-bold" style={{ color: design?.primaryColor || '#7c3aed' }}>
+              {block.content.heading || 'Hero Section'}
             </h1>
-            <p className="text-xl text-gray-600 mt-4">{block.content.subheading}</p>
-            <button className="mt-6 px-6 py-2 rounded-lg text-white" style={{ backgroundColor: design.primaryColor }}>
-              {block.content.buttonText}
+            <p className="text-xl text-gray-600 mt-4">{block.content.subheading || 'Edit this text'}</p>
+            <button className="mt-6 px-6 py-2 rounded-lg text-white transition" style={{ backgroundColor: design?.primaryColor || '#7c3aed' }}>
+              {block.content.buttonText || 'Get Started'}
             </button>
           </div>
         )
@@ -145,7 +145,7 @@ function SortableBlock({ block, index, onUpdate, onDelete, onEditBlock, editingB
         return (
           <div className="text-center py-16 bg-gray-50 rounded-xl">
             <h2 className="text-3xl font-bold">{block.content.heading}</h2>
-            <button className="mt-6 px-8 py-3 rounded-lg text-white" style={{ backgroundColor: design.primaryColor }}>
+            <button className="mt-6 px-8 py-3 rounded-lg text-white" style={{ backgroundColor: design?.primaryColor || '#7c3aed' }}>
               {block.content.buttonText}
             </button>
           </div>
@@ -153,11 +153,11 @@ function SortableBlock({ block, index, onUpdate, onDelete, onEditBlock, editingB
       case 'text':
         return (
           <div className="py-8">
-            <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: block.content.content?.replace(/\n/g, '<br/>') }} />
+            <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: block.content.content?.replace(/\n/g, '<br/>') || '' }} />
           </div>
         )
       case 'spacer':
-        return <div style={{ height: block.content.height }} />
+        return <div style={{ height: block.content.height || 60 }} />
       default:
         return <div className="p-4 border rounded-lg text-gray-500">{block.type} block</div>
     }
@@ -165,7 +165,6 @@ function SortableBlock({ block, index, onUpdate, onDelete, onEditBlock, editingB
 
   return (
     <div ref={setNodeRef} style={style} className="relative group border-2 border-transparent hover:border-purple-300 rounded-lg transition">
-      {/* Block Toolbar */}
       <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-white border rounded-lg shadow-lg flex items-center gap-1 opacity-0 group-hover:opacity-100 transition z-10">
         <div {...attributes} {...listeners} className="p-1 cursor-grab hover:bg-gray-100 rounded">
           <GripVertical className="w-4 h-4 text-gray-500" />
@@ -203,41 +202,49 @@ export default function PageBuilder() {
   }, [id])
 
   async function fetchFunnel() {
-    const { data } = await supabase
-      .from('funnels')
-      .select('*')
-      .eq('id', id)
-      .single()
-    
-    if (data) {
-      setFunnel(data)
+    try {
+      const { data, error } = await supabase
+        .from('funnels')
+        .select('*')
+        .eq('id', id)
+        .single()
       
-      // Load existing content or create default
-      let content = data.content
-      if (content && content.blocks) {
-        setBlocks(content.blocks)
-        setDesign(content.design || {
-          primaryColor: '#7c3aed',
-          backgroundColor: '#ffffff',
-          fontFamily: 'Inter'
-        })
-      } else {
-        // Create default blocks
-        setBlocks([
-          { id: 'hero1', type: 'hero', content: { heading: funnel.title || 'Welcome', subheading: 'Edit this text to make it yours', buttonText: 'Get Started', buttonLink: '#' } },
-          { id: 'features1', type: 'features', content: { items: [{ title: 'Feature 1', description: 'Describe your feature' }] } },
-          { id: 'cta1', type: 'cta', content: { heading: 'Ready to Get Started?', buttonText: 'Sign Up', buttonLink: '#' } }
-        ])
+      if (error) throw error
+      
+      if (data) {
+        setFunnel(data)
+        
+        // Load existing content or create default
+        let content = data.content
+        if (content && content.blocks && content.blocks.length > 0) {
+          setBlocks(content.blocks)
+          setDesign(content.design || {
+            primaryColor: '#7c3aed',
+            backgroundColor: '#ffffff',
+            fontFamily: 'Inter'
+          })
+        } else {
+          // Create default blocks
+          setBlocks([
+            { id: `hero_${Date.now()}`, type: 'hero', content: { heading: data.title || 'Welcome', subheading: 'Edit this text to make it yours', buttonText: 'Get Started', buttonLink: '#' } },
+            { id: `features_${Date.now()}`, type: 'features', content: { items: [{ title: 'Feature 1', description: 'Describe your feature' }] } },
+            { id: `cta_${Date.now()}`, type: 'cta', content: { heading: 'Ready to Get Started?', buttonText: 'Sign Up', buttonLink: '#' } }
+          ])
+        }
       }
+    } catch (err) {
+      console.error('Error fetching funnel:', err)
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   function addBlock(type) {
+    const defaultContent = blockLibrary[type]?.default || {}
     const newBlock = {
       id: `${type}_${Date.now()}`,
       type: type,
-      content: blockLibrary[type].default.content || blockLibrary[type].default
+      content: defaultContent
     }
     setBlocks([...blocks, newBlock])
     setShowBlockLibrary(false)
@@ -262,25 +269,47 @@ export default function PageBuilder() {
 
   async function handleSave() {
     setSaving(true)
-    const { error } = await supabase
-      .from('funnels')
-      .update({
-        content: {
-          blocks: blocks,
-          design: design
-        }
-      })
-      .eq('id', id)
-    
-    if (error) {
-      alert('Error saving: ' + error.message)
-    } else {
+    try {
+      const { error } = await supabase
+        .from('funnels')
+        .update({
+          content: {
+            blocks: blocks,
+            design: design
+          }
+        })
+        .eq('id', id)
+      
+      if (error) throw error
       alert('Saved successfully!')
+    } catch (err) {
+      alert('Error saving: ' + err.message)
+    } finally {
+      setSaving(false)
     }
-    setSaving(false)
   }
 
-  if (loading) return <div className="p-8 text-center text-purple-300">Loading page builder...</div>
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+          <p className="text-purple-300">Loading page builder...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!funnel) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-400">Funnel not found</p>
+          <Button onClick={() => navigate('/funnels')} className="mt-4">Go Back</Button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex h-screen bg-gray-100">
@@ -288,7 +317,7 @@ export default function PageBuilder() {
       <div className="w-80 bg-white border-r flex flex-col">
         <div className="p-4 border-b">
           <h2 className="font-bold text-lg">Page Builder</h2>
-          <p className="text-sm text-gray-500">Edit {funnel?.title}</p>
+          <p className="text-sm text-gray-500">Editing: {funnel.title}</p>
         </div>
         
         <div className="flex-1 overflow-y-auto p-4 space-y-6">
@@ -397,11 +426,10 @@ export default function PageBuilder() {
           <div className="max-w-5xl mx-auto">
             <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
               <SortableContext items={blocks.map(b => b.id)} strategy={verticalListSortingStrategy}>
-                {blocks.map((block, index) => (
+                {blocks.map((block) => (
                   <SortableBlock
                     key={block.id}
                     block={block}
-                    index={index}
                     onUpdate={updateBlock}
                     onDelete={deleteBlock}
                     onEditBlock={setEditingBlock}
