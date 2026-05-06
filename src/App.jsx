@@ -24,6 +24,7 @@ import FloatingChat from './pages/FloatingChat'
 import Info from './pages/Info'
 import ForgotPassword from './pages/ForgotPassword'
 import UpdatePassword from './pages/UpdatePassword'
+import VisualEditor from './pages/visualEditor'
 
 console.log('supabaseUrl:', import.meta.env.VITE_SUPABASE_URL)
 
@@ -77,7 +78,11 @@ function App() {
       <Route path="/whatsapp-templates" element={<ProtectedRoute><WhatsAppTemplates /></ProtectedRoute>} />
       <Route path="/email-templates" element={<ProtectedRoute><EmailTemplates /></ProtectedRoute>} />
       <Route path="/email-campaigns" element={<ProtectedRoute><EmailCampaigns /></ProtectedRoute>} />
-      {/* Instagram route removed */}
+      <Route path="/funnels/:id/visual-edit" element={
+  <ProtectedRoute>
+    <VisualEditor />
+  </ProtectedRoute>
+} />
       <Route path="/courses" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
       <Route path="/courses/:courseId/lessons" element={<ProtectedRoute><CourseLessons /></ProtectedRoute>} />
       <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
