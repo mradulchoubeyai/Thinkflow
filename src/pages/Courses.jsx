@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
 import { Link } from 'react-router-dom'
-import { tw } from '../theme'
 import ThemeCard from '../components/ui/ThemeCard'
 
 export default function Courses() {
@@ -101,7 +100,7 @@ export default function Courses() {
     setShowForm(true)
   }
 
-  if (loading) return <div className="p-8 text-center text-gray-600">Loading courses...</div>
+  if (loading) return <div className="p-8 text-center text-purple-300">Loading courses...</div>
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -109,15 +108,15 @@ export default function Courses() {
         <h1 className="text-2xl font-bold text-white">Courses</h1>
         <Button 
           onClick={() => setShowForm(!showForm)}
-          className="bg-gray-800 text-white hover:bg-gray-700"
+          className="bg-purple-600 text-white hover:bg-purple-700"
         >
           {showForm ? 'Cancel' : 'Create Course'}
         </Button>
       </div>
 
       {showForm && (
-        <form onSubmit={handleSave} className="mb-6 p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
-          <h2 className="font-semibold text-gray-800 mb-4">
+        <form onSubmit={handleSave} className="mb-6 p-6 bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50">
+          <h2 className="font-semibold text-white mb-4">
             {editingId ? 'Edit Course' : 'New Course'}
           </h2>
           <div className="space-y-4">
@@ -126,7 +125,7 @@ export default function Courses() {
               placeholder="Course Title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
               required
             />
             <textarea
@@ -134,35 +133,35 @@ export default function Courses() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
             <input
               type="text"
               placeholder="Thumbnail URL (optional)"
               value={thumbnailUrl}
               onChange={(e) => setThumbnailUrl(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
             <input
               type="number"
               placeholder="Price (0 for free)"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
             />
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={published}
                 onChange={(e) => setPublished(e.target.checked)}
-                className="rounded border-gray-300"
+                className="rounded border-purple-600 bg-gray-800"
               />
-              <span className="text-sm text-gray-700">Publish immediately</span>
+              <span className="text-sm text-gray-300">Publish immediately</span>
             </label>
             <div className="flex gap-3 pt-2">
               <Button 
                 type="submit" 
-                className="bg-gray-800 text-white hover:bg-gray-700"
+                className="bg-purple-600 text-white hover:bg-purple-700"
               >
                 {editingId ? 'Update' : 'Create'}
               </Button>
@@ -170,7 +169,7 @@ export default function Courses() {
                 type="button" 
                 variant="outline" 
                 onClick={resetForm}
-                className="border-gray-300 text-gray-700 hover:bg-gray-100"
+                className="border-purple-600 text-purple-300 hover:bg-purple-800"
               >
                 Cancel
               </Button>
@@ -181,34 +180,33 @@ export default function Courses() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {courses.map((course) => (
-          <div key={course.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition">
+          <ThemeCard key={course.id} className="overflow-hidden p-0">
             {course.thumbnail_url ? (
               <img src={course.thumbnail_url} alt={course.title} className="w-full h-48 object-cover" />
             ) : (
-              <div className="w-full h-48 bg-gradient-to-r from-gray-200 to-gray-300 flex items-center justify-center">
-                <span className="text-gray-500 text-4xl">📚</span>
+              <div className="w-full h-48 bg-gradient-to-r from-gray-700 to-gray-800 flex items-center justify-center">
+                <span className="text-gray-400 text-4xl">📚</span>
               </div>
             )}
             <div className="p-4">
-              <h3 className="font-semibold text-lg text-gray-800">{course.title}</h3>
-              <p className="text-sm text-gray-600 mt-1 line-clamp-2">{course.description}</p>
+              <h3 className="font-semibold text-lg text-white">{course.title}</h3>
+              <p className="text-sm text-gray-400 mt-1 line-clamp-2">{course.description}</p>
               <div className="mt-2 flex items-center justify-between">
-                <span className="text-lg font-bold text-gray-800">
+                <span className="text-lg font-bold text-purple-400">
                   {course.price === 0 ? 'Free' : `₹${course.price}`}
                 </span>
                 <span className={`text-xs px-2 py-1 rounded ${
-                  course.published ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+                  course.published ? 'bg-green-900/50 text-green-300' : 'bg-gray-700 text-gray-400'
                 }`}>
                   {course.published ? 'Published' : 'Draft'}
                 </span>
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
-                {/* View Course Button - For Students */}
                 <Link to={`/courses/${course.id}/view`}>
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    className="border-gray-300 text-gray-700 hover:bg-gray-100"
+                    className="border-purple-600 text-purple-300 hover:bg-purple-800"
                   >
                     View Course
                   </Button>
@@ -217,7 +215,7 @@ export default function Courses() {
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    className="border-gray-300 text-gray-700 hover:bg-gray-100"
+                    className="border-purple-600 text-purple-300 hover:bg-purple-800"
                   >
                     Manage Lessons
                   </Button>
@@ -226,7 +224,7 @@ export default function Courses() {
                   variant="outline" 
                   size="sm" 
                   onClick={() => editCourse(course)}
-                  className="border-gray-300 text-gray-700 hover:bg-gray-100"
+                  className="border-purple-600 text-purple-300 hover:bg-purple-800"
                 >
                   Edit
                 </Button>
@@ -234,7 +232,7 @@ export default function Courses() {
                   variant="outline" 
                   size="sm" 
                   onClick={() => togglePublish(course.id, course.published)}
-                  className="border-gray-300 text-gray-700 hover:bg-gray-100"
+                  className="border-purple-600 text-purple-300 hover:bg-purple-800"
                 >
                   {course.published ? 'Unpublish' : 'Publish'}
                 </Button>
@@ -242,19 +240,19 @@ export default function Courses() {
                   variant="outline" 
                   size="sm" 
                   onClick={() => deleteCourse(course.id)}
-                  className="border-gray-300 text-gray-700 hover:bg-gray-100"
+                  className="border-red-600 text-red-400 hover:bg-red-900/30"
                 >
                   Delete
                 </Button>
               </div>
             </div>
-          </div>
+          </ThemeCard>
         ))}
       </div>
 
       {courses.length === 0 && !showForm && (
-        <div className="text-center py-12 bg-white rounded-xl border border-gray-200">
-          <p className="text-gray-500">No courses yet. Create your first course!</p>
+        <div className="text-center py-12 bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50">
+          <p className="text-purple-300">No courses yet. Create your first course!</p>
         </div>
       )}
     </div>

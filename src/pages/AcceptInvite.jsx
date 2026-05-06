@@ -85,30 +85,30 @@ export default function AcceptInvite() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 flex items-center justify-center">
-      <div className="max-w-md w-full bg-white rounded-xl border border-gray-200 p-8 text-center">
+    <div className="min-h-screen bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900 flex items-center justify-center">
+      <div className="max-w-md w-full bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 p-8 text-center shadow-xl">
         {status === 'loading' && (
           <>
-            <Loader2 className="w-12 h-12 mx-auto text-gray-500 animate-spin mb-4" />
-            <h2 className="text-xl font-semibold text-gray-800">Processing Invitation...</h2>
+            <Loader2 className="w-12 h-12 mx-auto text-purple-400 animate-spin mb-4" />
+            <h2 className="text-xl font-semibold text-white">Processing Invitation...</h2>
           </>
         )}
         
         {status === 'success' && (
           <>
-            <CheckCircle className="w-12 h-12 mx-auto text-green-500 mb-4" />
-            <h2 className="text-xl font-semibold text-gray-800 mb-2">Welcome to the Team!</h2>
-            <p className="text-gray-600 mb-4">{message}</p>
-            <p className="text-sm text-gray-500">Redirecting to dashboard...</p>
+            <CheckCircle className="w-12 h-12 mx-auto text-green-400 mb-4" />
+            <h2 className="text-xl font-semibold text-white mb-2">Welcome to the Team!</h2>
+            <p className="text-purple-200 mb-4">{message}</p>
+            <p className="text-sm text-purple-300">Redirecting to dashboard...</p>
           </>
         )}
         
         {status === 'error' && (
           <>
-            <XCircle className="w-12 h-12 mx-auto text-red-500 mb-4" />
-            <h2 className="text-xl font-semibold text-gray-800 mb-2">Invitation Error</h2>
-            <p className="text-gray-600 mb-6">{message}</p>
-            <Button onClick={() => navigate('/')} className="bg-gray-800 text-white hover:bg-gray-700">
+            <XCircle className="w-12 h-12 mx-auto text-red-400 mb-4" />
+            <h2 className="text-xl font-semibold text-white mb-2">Invitation Error</h2>
+            <p className="text-purple-200 mb-6">{message}</p>
+            <Button onClick={() => navigate('/')} className="bg-purple-600 text-white hover:bg-purple-700">
               Go to Home
             </Button>
           </>

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
-import { tw } from '../theme'
 import ThemeCard from '../components/ui/ThemeCard'
 
 export default function WhatsAppTemplates() {
@@ -39,30 +38,30 @@ export default function WhatsAppTemplates() {
     }
   }
 
-  if (loading) return <div className="p-8 text-center text-gray-600">Loading templates...</div>
+  if (loading) return <div className="p-8 text-center text-purple-300">Loading templates...</div>
 
   return (
     <div className="max-w-4xl mx-auto">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">WhatsApp Templates</h1>
+        <h1 className="text-2xl font-bold text-white">WhatsApp Templates</h1>
         <Button 
           onClick={() => setShowForm(!showForm)}
-          className="bg-gray-800 text-white hover:bg-gray-700"
+          className="bg-purple-600 text-white hover:bg-purple-700"
         >
           {showForm ? 'Cancel' : 'New Template'}
         </Button>
       </div>
 
       {showForm && (
-        <form onSubmit={handleCreate} className="mb-6 p-6 bg-white rounded-xl border border-gray-200 shadow-sm">
-          <h2 className="font-semibold text-gray-800 mb-4">Create Template</h2>
+        <form onSubmit={handleCreate} className="mb-6 p-6 bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50">
+          <h2 className="font-semibold text-white mb-4">Create Template</h2>
           <div className="space-y-4">
             <input
               type="text"
               placeholder="Template Name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
               required
             />
             <textarea
@@ -70,12 +69,12 @@ export default function WhatsAppTemplates() {
               value={content}
               onChange={(e) => setContent(e.target.value)}
               rows={4}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400 text-gray-700"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
               required
             />
             <Button 
               type="submit"
-              className="bg-gray-800 text-white hover:bg-gray-700"
+              className="bg-purple-600 text-white hover:bg-purple-700"
             >
               Save Template
             </Button>
@@ -85,17 +84,17 @@ export default function WhatsAppTemplates() {
 
       <div className="space-y-3">
         {templates.map((template) => (
-          <div key={template.id} className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition">
-            <h3 className="font-semibold text-gray-800">{template.name}</h3>
-            <p className="text-sm text-gray-600 mt-1">{template.content}</p>
-            <p className="text-xs text-gray-400 mt-2">
+          <ThemeCard key={template.id}>
+            <h3 className="font-semibold text-white">{template.name}</h3>
+            <p className="text-sm text-purple-300 mt-1">{template.content}</p>
+            <p className="text-xs text-gray-500 mt-2">
               Created: {new Date(template.created_at).toLocaleDateString()}
             </p>
-          </div>
+          </ThemeCard>
         ))}
         {templates.length === 0 && !showForm && (
-          <div className="text-center py-12 bg-white rounded-xl border border-gray-200">
-            <p className="text-gray-500">No templates yet. Create your first!</p>
+          <div className="text-center py-12 bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50">
+            <p className="text-purple-300">No templates yet. Create your first!</p>
           </div>
         )}
       </div>

@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
-import { tw } from '../theme'
 
 export default function Signup() {
   const [email, setEmail] = useState('')
@@ -25,7 +24,7 @@ export default function Signup() {
         data: { 
           full_name: fullName 
         },
-        emailRedirectTo: `${window.location.origin}/login`  // After verification, redirect to login
+        emailRedirectTo: `${window.location.origin}/login`
       }
     })
 
@@ -33,73 +32,72 @@ export default function Signup() {
       setError(error.message)
     } else {
       setSuccess(true)
-      // Don't auto-redirect - user needs to verify email first
     }
     setLoading(false)
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 flex items-center justify-center">
-      <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-xl shadow-sm border border-gray-200">
+    <div className="min-h-screen bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900 flex items-center justify-center">
+      <div className="max-w-md w-full space-y-8 p-8 bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 shadow-xl">
         <div className="text-center">
-          <h2 className="text-3xl font-bold text-gray-800">Create your account</h2>
-          <p className="text-gray-600 mt-2">Start your 14-day free trial</p>
+          <h2 className="text-3xl font-bold text-white">Create your account</h2>
+          <p className="text-purple-300 mt-2">Start your 14-day free trial</p>
         </div>
         
         {success ? (
-          <div className="bg-green-50 text-green-800 p-4 rounded-lg text-center border border-green-200">
+          <div className="bg-green-900/30 text-green-300 p-4 rounded-lg text-center border border-green-700">
             <p className="font-semibold">✓ Verification email sent!</p>
             <p className="text-sm mt-2">Please check your inbox and click the confirmation link to activate your account.</p>
-            <p className="text-sm mt-2 text-gray-600">After verification, you can <Link to="/login" className="text-green-700 underline">sign in here</Link>.</p>
+            <p className="text-sm mt-2 text-purple-300">After verification, you can <Link to="/login" className="text-green-400 underline hover:text-green-300">sign in here</Link>.</p>
           </div>
         ) : (
           <form onSubmit={handleSignup} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700">Full Name</label>
+              <label className="block text-sm font-medium text-purple-300">Full Name</label>
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="mt-1 block w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+                className="mt-1 block w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Email</label>
+              <label className="block text-sm font-medium text-purple-300">Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 block w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+                className="mt-1 block w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700">Password</label>
+              <label className="block text-sm font-medium text-purple-300">Password</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 block w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+                className="mt-1 block w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
                 required
               />
-              <p className="text-xs text-gray-500 mt-1">Password must be at least 6 characters</p>
+              <p className="text-xs text-purple-400 mt-1">Password must be at least 6 characters</p>
             </div>
             {error && (
-              <div className="text-red-500 text-sm bg-red-50 p-2 rounded text-center">
+              <div className="text-red-400 text-sm bg-red-900/30 p-2 rounded text-center border border-red-700">
                 {error}
               </div>
             )}
-            <Button type="submit" className="w-full bg-gray-800 text-white hover:bg-gray-700" disabled={loading}>
+            <Button type="submit" className="w-full bg-purple-600 text-white hover:bg-purple-700" disabled={loading}>
               {loading ? 'Creating account...' : 'Sign up'}
             </Button>
           </form>
         )}
         
         {!success && (
-          <p className="text-center text-sm text-gray-600">
+          <p className="text-center text-sm text-purple-300">
             Already have an account?{' '}
-            <Link to="/login" className="text-gray-800 hover:underline font-medium">
+            <Link to="/login" className="text-purple-400 hover:text-purple-300 underline font-medium">
               Sign in
             </Link>
           </p>

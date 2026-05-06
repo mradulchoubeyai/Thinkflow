@@ -39,42 +39,42 @@ export default function UpdatePassword() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 flex items-center justify-center">
-      <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-gray-200 p-8">
+    <div className="min-h-screen bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900 flex items-center justify-center">
+      <div className="max-w-md w-full bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 p-8 shadow-xl">
         <div className="text-center mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">Create New Password</h1>
-          <p className="text-gray-600 text-sm mt-2">Enter your new password below</p>
+          <h1 className="text-2xl font-bold text-white">Create New Password</h1>
+          <p className="text-purple-300 text-sm mt-2">Enter your new password below</p>
         </div>
 
         <form onSubmit={handleUpdate} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
+            <label className="block text-sm font-medium text-purple-300 mb-1">New Password</label>
             <input
               type="password"
               placeholder="Enter new password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
+            <label className="block text-sm font-medium text-purple-300 mb-1">Confirm Password</label>
             <input
               type="password"
               placeholder="Confirm new password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
               required
             />
           </div>
           {error && (
-            <div className="text-red-500 text-sm bg-red-50 p-2 rounded text-center">
+            <div className="text-red-400 text-sm bg-red-900/30 p-2 rounded text-center border border-red-700">
               {error}
             </div>
           )}
-          <Button type="submit" disabled={loading} className="w-full bg-gray-800 text-white hover:bg-gray-700">
+          <Button type="submit" disabled={loading} className="w-full bg-purple-600 text-white hover:bg-purple-700">
             {loading ? 'Updating...' : 'Update Password'}
           </Button>
         </form>

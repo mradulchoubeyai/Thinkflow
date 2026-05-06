@@ -28,46 +28,46 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-100 flex items-center justify-center">
-      <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-gray-200 p-8">
+    <div className="min-h-screen bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900 flex items-center justify-center">
+      <div className="max-w-md w-full bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 p-8 shadow-xl">
         <div className="text-center mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">Reset Password</h1>
-          <p className="text-gray-600 text-sm mt-2">Enter your email to receive a reset link</p>
+          <h1 className="text-2xl font-bold text-white">Reset Password</h1>
+          <p className="text-purple-300 text-sm mt-2">Enter your email to receive a reset link</p>
         </div>
 
         {message ? (
-          <div className="bg-green-50 text-green-800 p-4 rounded-lg text-center">
+          <div className="bg-green-900/30 text-green-300 p-4 rounded-lg border border-green-700 text-center">
             <p>{message}</p>
-            <Link to="/login" className="text-green-700 underline mt-2 inline-block">
+            <Link to="/login" className="text-green-400 underline mt-2 inline-block hover:text-green-300">
               Back to Login
             </Link>
           </div>
         ) : (
           <form onSubmit={handleReset} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+              <label className="block text-sm font-medium text-purple-300 mb-1">Email Address</label>
               <input
                 type="email"
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-gray-400"
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
                 required
               />
             </div>
             {error && (
-              <div className="text-red-500 text-sm bg-red-50 p-2 rounded text-center">
+              <div className="text-red-400 text-sm bg-red-900/30 p-2 rounded text-center border border-red-700">
                 {error}
               </div>
             )}
-            <Button type="submit" disabled={loading} className="w-full bg-gray-800 text-white hover:bg-gray-700">
+            <Button type="submit" disabled={loading} className="w-full bg-purple-600 text-white hover:bg-purple-700">
               {loading ? 'Sending...' : 'Send Reset Link'}
             </Button>
           </form>
         )}
 
-        <p className="mt-4 text-center text-sm text-gray-600">
-          <Link to="/login" className="text-gray-800 hover:underline">
+        <p className="mt-4 text-center text-sm text-purple-300">
+          <Link to="/login" className="text-purple-400 hover:text-purple-300 underline">
             Back to Login
           </Link>
         </p>

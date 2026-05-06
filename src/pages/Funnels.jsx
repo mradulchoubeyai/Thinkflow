@@ -3,7 +3,6 @@ import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
 import { Link } from 'react-router-dom'
 import ThemeCard from '../components/ui/ThemeCard'
-import { tw } from '../theme'
 
 export default function Funnels() {
   const [funnels, setFunnels] = useState([])
@@ -45,10 +44,14 @@ export default function Funnels() {
               <p className="text-sm text-purple-300 mt-1">/{funnel.slug}</p>
               <div className="mt-4 flex gap-2">
                 <Link to={`/funnels/${funnel.id}/edit`}>
-                  <Button variant="outline" size="sm" className="border-purple-600 text-purple-300 hover:bg-purple-800">Edit</Button>
+                  <Button variant="outline" size="sm" className="border-purple-600 text-purple-300 hover:bg-purple-800">
+                    Edit
+                  </Button>
                 </Link>
                 <Link to={`/funnel/${funnel.slug}`} target="_blank">
-                  <Button variant="outline" size="sm" className="border-purple-600 text-purple-300 hover:bg-purple-800">View</Button>
+                  <Button variant="outline" size="sm" className="border-purple-600 text-purple-300 hover:bg-purple-800">
+                    View
+                  </Button>
                 </Link>
               </div>
             </ThemeCard>
