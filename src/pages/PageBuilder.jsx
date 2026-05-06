@@ -2,25 +2,70 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
-import { Save, Eye, Plus, Trash2, GripVertical, Type, Image, Palette, Layout, Code, X } from 'lucide-react'
+import { Save, Eye, Plus, Trash2, GripVertical, Type, Image, Palette, Layout, X, Upload } from 'lucide-react'
 import { DndContext, closestCenter } from '@dnd-kit/core'
 import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 
-// Block Library
+// Function to convert AI-generated HTML to blocks
+function parseHTMLToBlocks(html, funnelTitle) {
+  // Create a temporary div to parse HTML
+  const tempDiv = document.createElement('div')
+  tempDiv.innerHTML = html
+  
+  const blocks = []
+  
+  // Try to extract hero section
+  const heroHeading = tempDiv.querySelector('h1')
+  const heroSubheading = tempDiv.querySelector('.text-gray-600, p')
+  
+  blocks.push({
+    id: `hero_${Date.now()}`,
+    type: 'hero',
+    content: {
+      heading: heroHeading?.innerText || funnelTitle || 'Welcome',
+      subheading: heroSubheading?.innerText || 'Edit this text to make it yours',
+      buttonText: 'Get Started',
+      buttonLink: '#'
+    }
+  })
+  
+  // Add a text block for description
+  blocks.push({
+    id: `text_${Date.now() + 1}`,
+    type: 'text',
+    content: {
+      content: html.replace(/<[^>]*>/g, ' ').substring(0, 500)
+    }
+  })
+  
+  // Add a CTA block
+  blocks.push({
+    id: `cta_${Date.now() + 2}`,
+    type: 'cta',
+    content: {
+      heading: 'Ready to Get Started?',
+      buttonText: 'Sign Up Now',
+      buttonLink: '#'
+    }
+  })
+  
+  return blocks
+}
+
+// Block Library with image support
 const blockLibrary = {
   hero: { name: 'Hero Section', icon: '🎯', default: { type: 'hero', heading: 'New Hero Section', subheading: 'Edit this text', buttonText: 'Get Started', buttonLink: '#', image: null } },
   features: { name: 'Features Grid', icon: '✨', default: { type: 'features', items: [{ title: 'Feature 1', description: 'Describe your feature' }] } },
   testimonial: { name: 'Testimonial', icon: '💬', default: { type: 'testimonial', quote: 'This is amazing!', author: 'Happy Customer' } },
   cta: { name: 'Call to Action', icon: '🎯', default: { type: 'cta', heading: 'Ready to Get Started?', buttonText: 'Sign Up', buttonLink: '#' } },
   text: { name: 'Text Block', icon: '📝', default: { type: 'text', content: 'Edit this text to add your content...' } },
-  image: { name: 'Image Block', icon: '🖼️', default: { type: 'image', imageUrl: null, caption: '' } },
+  image: { name: 'Image Block', icon: '🖼️', default: { type: 'image', imageUrl: '', caption: '' } },
   spacer: { name: 'Spacer', icon: '⬜', default: { type: 'spacer', height: 60 } },
-  columns: { name: 'Two Columns', icon: '📐', default: { type: 'columns', columns: [{ content: 'Left column' }, { content: 'Right column' }] } }
 }
 
-function SortableBlock({ block, index, onUpdate, onDelete, onEditBlock, editingBlock, design }) {
+function SortableBlock({ block, onUpdate, onDelete, onEditBlock, editingBlock, design }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: block.id })
   
   const style = {
@@ -31,10 +76,32 @@ function SortableBlock({ block, index, onUpdate, onDelete, onEditBlock, editingB
 
   const [localContent, setLocalContent] = useState(block.content)
   const [isEditing, setIsEditing] = useState(editingBlock === block.id)
+  const [uploading, setUploading] = useState(false)
 
   useEffect(() => {
     setIsEditing(editingBlock === block.id)
   }, [editingBlock])
+
+  async function uploadImage(e) {
+    const file = e.target.files[0]
+    if (!file) return
+    
+    setUploading(true)
+    const fileName = `${Date.now()}_${file.name}`
+    const { data, error } = await supabase.storage
+      .from('funnel-images')
+      .upload(fileName, file)
+    
+    if (error) {
+      alert('Upload failed: ' + error.message)
+    } else {
+      const { data: { publicUrl } } = supabase.storage
+        .from('funnel-images')
+        .getPublicUrl(fileName)
+      setLocalContent({...localContent, imageUrl: publicUrl})
+    }
+    setUploading(false)
+  }
 
   function handleSave() {
     onUpdate(block.id, localContent)
@@ -66,6 +133,33 @@ function SortableBlock({ block, index, onUpdate, onDelete, onEditBlock, editingB
               onChange={(e) => setLocalContent({...localContent, buttonText: e.target.value})}
               className="w-full border rounded px-3 py-2"
               placeholder="Button Text"
+            />
+            <div className="flex gap-2 pt-2">
+              <Button size="sm" onClick={handleSave}>Save</Button>
+              <Button size="sm" variant="outline" onClick={() => onEditBlock(null)}>Cancel</Button>
+            </div>
+          </div>
+        )
+      case 'image':
+        return (
+          <div className="space-y-3 p-4 bg-gray-50 rounded-lg">
+            {localContent.imageUrl && (
+              <img src={localContent.imageUrl} alt="Preview" className="w-full h-32 object-cover rounded" />
+            )}
+            <div className="flex gap-2">
+              <label className="flex-1 cursor-pointer">
+                <div className="bg-purple-600 text-white text-center py-2 rounded-lg hover:bg-purple-700 transition">
+                  {uploading ? 'Uploading...' : 'Upload Image'}
+                </div>
+                <input type="file" accept="image/*" onChange={uploadImage} className="hidden" disabled={uploading} />
+              </label>
+            </div>
+            <input
+              type="text"
+              value={localContent.caption || ''}
+              onChange={(e) => setLocalContent({...localContent, caption: e.target.value})}
+              className="w-full border rounded px-3 py-2"
+              placeholder="Image caption (optional)"
             />
             <div className="flex gap-2 pt-2">
               <Button size="sm" onClick={handleSave}>Save</Button>
@@ -119,14 +213,28 @@ function SortableBlock({ block, index, onUpdate, onDelete, onEditBlock, editingB
     switch(block.type) {
       case 'hero':
         return (
-          <div className="text-center py-16" style={{ backgroundColor: design?.backgroundColor || '#ffffff' }}>
-            <h1 className="text-4xl md:text-5xl font-bold" style={{ color: design?.primaryColor || '#7c3aed' }}>
-              {block.content.heading || 'Hero Section'}
+          <div className="text-center py-16">
+            <h1 className="text-4xl md:text-5xl font-bold" style={{ color: design.primaryColor }}>
+              {block.content.heading}
             </h1>
-            <p className="text-xl text-gray-600 mt-4">{block.content.subheading || 'Edit this text'}</p>
-            <button className="mt-6 px-6 py-2 rounded-lg text-white transition" style={{ backgroundColor: design?.primaryColor || '#7c3aed' }}>
-              {block.content.buttonText || 'Get Started'}
+            <p className="text-xl text-gray-600 mt-4">{block.content.subheading}</p>
+            <button className="mt-6 px-6 py-2 rounded-lg text-white transition" style={{ backgroundColor: design.primaryColor }}>
+              {block.content.buttonText}
             </button>
+          </div>
+        )
+      case 'image':
+        return (
+          <div className="py-8 text-center">
+            {block.content.imageUrl ? (
+              <img src={block.content.imageUrl} alt={block.content.caption} className="max-w-full h-auto mx-auto rounded-lg shadow-md" />
+            ) : (
+              <div className="bg-gray-100 rounded-lg p-12 text-center border-2 border-dashed border-gray-300">
+                <Image className="w-12 h-12 mx-auto text-gray-400 mb-2" />
+                <p className="text-gray-500">Click edit to add an image</p>
+              </div>
+            )}
+            {block.content.caption && <p className="text-sm text-gray-500 mt-2">{block.content.caption}</p>}
           </div>
         )
       case 'features':
@@ -145,7 +253,7 @@ function SortableBlock({ block, index, onUpdate, onDelete, onEditBlock, editingB
         return (
           <div className="text-center py-16 bg-gray-50 rounded-xl">
             <h2 className="text-3xl font-bold">{block.content.heading}</h2>
-            <button className="mt-6 px-8 py-3 rounded-lg text-white" style={{ backgroundColor: design?.primaryColor || '#7c3aed' }}>
+            <button className="mt-6 px-8 py-3 rounded-lg text-white" style={{ backgroundColor: design.primaryColor }}>
               {block.content.buttonText}
             </button>
           </div>
@@ -153,11 +261,11 @@ function SortableBlock({ block, index, onUpdate, onDelete, onEditBlock, editingB
       case 'text':
         return (
           <div className="py-8">
-            <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: block.content.content?.replace(/\n/g, '<br/>') || '' }} />
+            <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: block.content.content?.replace(/\n/g, '<br/>') }} />
           </div>
         )
       case 'spacer':
-        return <div style={{ height: block.content.height || 60 }} />
+        return <div style={{ height: block.content.height }} />
       default:
         return <div className="p-4 border rounded-lg text-gray-500">{block.type} block</div>
     }
@@ -176,7 +284,6 @@ function SortableBlock({ block, index, onUpdate, onDelete, onEditBlock, editingB
           <Trash2 className="w-4 h-4 text-red-500" />
         </button>
       </div>
-      
       {renderBlock()}
     </div>
   )
@@ -214,21 +321,28 @@ export default function PageBuilder() {
       if (data) {
         setFunnel(data)
         
-        // Load existing content or create default
-        let content = data.content
-        if (content && content.blocks && content.blocks.length > 0) {
-          setBlocks(content.blocks)
-          setDesign(content.design || {
+        // Check if content already has blocks
+        if (data.content && data.content.blocks) {
+          // Use existing blocks
+          setBlocks(data.content.blocks)
+          setDesign(data.content.design || {
             primaryColor: '#7c3aed',
             backgroundColor: '#ffffff',
             fontFamily: 'Inter'
           })
-        } else {
-          // Create default blocks
+        } 
+        // Check if content has HTML from AI
+        else if (data.content && data.content.html) {
+          // Convert HTML to blocks
+          const convertedBlocks = parseHTMLToBlocks(data.content.html, data.title)
+          setBlocks(convertedBlocks)
+        }
+        // Create default blocks
+        else {
           setBlocks([
             { id: `hero_${Date.now()}`, type: 'hero', content: { heading: data.title || 'Welcome', subheading: 'Edit this text to make it yours', buttonText: 'Get Started', buttonLink: '#' } },
-            { id: `features_${Date.now()}`, type: 'features', content: { items: [{ title: 'Feature 1', description: 'Describe your feature' }] } },
-            { id: `cta_${Date.now()}`, type: 'cta', content: { heading: 'Ready to Get Started?', buttonText: 'Sign Up', buttonLink: '#' } }
+            { id: `text_${Date.now() + 1}`, type: 'text', content: { content: 'Welcome to your new funnel! Use the visual editor to customize everything.' } },
+            { id: `cta_${Date.now() + 2}`, type: 'cta', content: { heading: 'Ready to Get Started?', buttonText: 'Sign Up', buttonLink: '#' } }
           ])
         }
       }
@@ -239,12 +353,12 @@ export default function PageBuilder() {
     }
   }
 
-  function addBlock(type) {
+  async function addBlock(type) {
     const defaultContent = blockLibrary[type]?.default || {}
     const newBlock = {
       id: `${type}_${Date.now()}`,
       type: type,
-      content: defaultContent
+      content: JSON.parse(JSON.stringify(defaultContent))
     }
     setBlocks([...blocks, newBlock])
     setShowBlockLibrary(false)
@@ -281,7 +395,7 @@ export default function PageBuilder() {
         .eq('id', id)
       
       if (error) throw error
-      alert('Saved successfully!')
+      alert('Changes saved successfully!')
     } catch (err) {
       alert('Error saving: ' + err.message)
     } finally {
@@ -313,7 +427,7 @@ export default function PageBuilder() {
 
   return (
     <div className="flex h-screen bg-gray-100">
-      {/* Left Sidebar - Design Controls */}
+      {/* Left Sidebar */}
       <div className="w-80 bg-white border-r flex flex-col">
         <div className="p-4 border-b">
           <h2 className="font-bold text-lg">Page Builder</h2>
@@ -321,9 +435,8 @@ export default function PageBuilder() {
         </div>
         
         <div className="flex-1 overflow-y-auto p-4 space-y-6">
-          {/* Theme Settings */}
           <div>
-            <h3 className="font-medium mb-3 flex items-center gap-2"><Palette className="w-4 h-4" /> Theme</h3>
+            <h3 className="font-medium mb-3 flex items-center gap-2"><Palette className="w-4 h-4" /> Design</h3>
             <div className="space-y-3">
               <div>
                 <label className="text-sm block mb-1">Primary Color</label>
@@ -353,37 +466,27 @@ export default function PageBuilder() {
                   <option value="Inter">Inter</option>
                   <option value="Roboto">Roboto</option>
                   <option value="Poppins">Poppins</option>
-                  <option value="Playfair Display">Playfair Display</option>
                   <option value="Montserrat">Montserrat</option>
                 </select>
               </div>
             </div>
           </div>
 
-          {/* Add Block Button */}
           <div>
-            <Button 
-              onClick={() => setShowBlockLibrary(!showBlockLibrary)} 
-              className="w-full bg-purple-600 text-white"
-            >
+            <Button onClick={() => setShowBlockLibrary(!showBlockLibrary)} className="w-full bg-purple-600 text-white">
               <Plus className="w-4 h-4 mr-2" /> Add Block
             </Button>
           </div>
 
-          {/* Block Library */}
           {showBlockLibrary && (
-            <div className="bg-gray-50 rounded-lg p-3 space-y-2">
+            <div className="bg-gray-50 rounded-lg p-3">
               <div className="flex justify-between items-center mb-2">
                 <h4 className="font-medium text-sm">Blocks</h4>
                 <button onClick={() => setShowBlockLibrary(false)}><X className="w-4 h-4" /></button>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {Object.entries(blockLibrary).map(([key, block]) => (
-                  <button
-                    key={key}
-                    onClick={() => addBlock(key)}
-                    className="flex items-center gap-2 p-2 bg-white rounded border hover:border-purple-400 transition text-left"
-                  >
+                  <button key={key} onClick={() => addBlock(key)} className="flex items-center gap-2 p-2 bg-white rounded border hover:border-purple-400">
                     <span className="text-xl">{block.icon}</span>
                     <span className="text-sm">{block.name}</span>
                   </button>
@@ -393,7 +496,6 @@ export default function PageBuilder() {
           )}
         </div>
 
-        {/* Save Button */}
         <div className="p-4 border-t">
           <Button onClick={handleSave} disabled={saving} className="w-full bg-purple-600 text-white">
             <Save className="w-4 h-4 mr-2" />
@@ -402,27 +504,19 @@ export default function PageBuilder() {
         </div>
       </div>
 
-      {/* Main Canvas */}
+      {/* Right Canvas */}
       <div className="flex-1 flex flex-col">
-        {/* Top Bar */}
         <div className="bg-white border-b p-3 flex justify-between items-center sticky top-0 z-10">
           <div className="flex items-center gap-2">
             <Layout className="w-5 h-5 text-gray-500" />
             <span className="font-medium">Live Canvas</span>
           </div>
-          <Button variant="outline" onClick={() => window.open(`/funnel/${funnel?.slug}`, '_blank')}>
+          <Button variant="outline" onClick={() => window.open(`/funnel/${funnel.slug}`, '_blank')}>
             <Eye className="w-4 h-4 mr-2" /> Preview
           </Button>
         </div>
 
-        {/* Canvas */}
-        <div 
-          className="flex-1 overflow-y-auto p-6"
-          style={{ 
-            backgroundColor: design.backgroundColor,
-            fontFamily: design.fontFamily
-          }}
-        >
+        <div className="flex-1 overflow-y-auto p-6" style={{ backgroundColor: design.backgroundColor, fontFamily: design.fontFamily }}>
           <div className="max-w-5xl mx-auto">
             <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
               <SortableContext items={blocks.map(b => b.id)} strategy={verticalListSortingStrategy}>
@@ -442,7 +536,7 @@ export default function PageBuilder() {
 
             {blocks.length === 0 && (
               <div className="text-center py-20">
-                <p className="text-gray-500 mb-4">No blocks yet. Add a block to start building your page.</p>
+                <p className="text-gray-500 mb-4">No blocks yet. Add a block to start building.</p>
                 <Button onClick={() => setShowBlockLibrary(true)}>Add Your First Block</Button>
               </div>
             )}
