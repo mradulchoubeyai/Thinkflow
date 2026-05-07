@@ -10,13 +10,13 @@ export default function SimpleEditor() {
   const [funnel, setFunnel] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [editorHtml, setEditorHtml] = useState('')
   const [design, setDesign] = useState({
     primaryColor: '#7c3aed',
     backgroundColor: '#ffffff',
     fontFamily: 'Inter'
   })
   const editorRef = useRef(null)
-  const [contentLoaded, setContentLoaded] = useState(false)
 
   useEffect(() => {
     fetchFunnel()
@@ -24,6 +24,7 @@ export default function SimpleEditor() {
 
   async function fetchFunnel() {
     try {
+      console.log('Fetching funnel with ID:', id)
       const { data, error } = await supabase
         .from('funnels')
         .select('*')
@@ -32,28 +33,31 @@ export default function SimpleEditor() {
       
       if (error) throw error
       
+      console.log('Funnel data received:', data)
+      console.log('Funnel content:', data.content)
+      
       if (data) {
         setFunnel(data)
         
-        // Load existing content in priority order
+        // Extract HTML content
         let htmlContent = ''
         
-        // Priority 1: design_html (from Simple Editor saves)
+        // Check for design_html (saved from Simple Editor)
         if (data.content?.design_html && data.content.design_html.trim() !== '') {
-          console.log('Loading design_html')
+          console.log('✅ Using design_html from Simple Editor save')
           htmlContent = data.content.design_html
         }
-        // Priority 2: html (from AI generation)
+        // Check for AI-generated HTML
         else if (data.content?.html && data.content.html.trim() !== '') {
-          console.log('Loading AI-generated HTML')
+          console.log('✅ Using AI-generated HTML')
           htmlContent = data.content.html
         }
-        // Priority 3: Create default from title
+        // Create default
         else {
-          console.log('Creating default content')
+          console.log('⚠️ No content found, creating default')
           htmlContent = `
             <div style="text-align: center; padding: 60px 20px;">
-              <h1 style="font-size: 48px; margin-bottom: 20px;">${data.title}</h1>
+              <h1 style="font-size: 48px; margin-bottom: 20px;">${data.title || 'Welcome'}</h1>
               <p style="font-size: 20px; color: #666; margin-bottom: 30px;">Click anywhere to edit this text</p>
               <button style="background-color: ${design.primaryColor}; color: white; padding: 12px 24px; border-radius: 8px; border: none; cursor: pointer;">
                 Get Started
@@ -62,13 +66,9 @@ export default function SimpleEditor() {
           `
         }
         
-        // Set the HTML content in the editor
-        if (editorRef.current) {
-          editorRef.current.innerHTML = htmlContent
-          setContentLoaded(true)
-        }
+        setEditorHtml(htmlContent)
         
-        // Load design settings
+        // Set design if exists
         if (data.content?.design) {
           setDesign(data.content.design)
         }
@@ -79,6 +79,14 @@ export default function SimpleEditor() {
       setLoading(false)
     }
   }
+
+  // Set editor content after HTML is loaded
+  useEffect(() => {
+    if (!loading && editorRef.current && editorHtml) {
+      console.log('Setting editor content, length:', editorHtml.length)
+      editorRef.current.innerHTML = editorHtml
+    }
+  }, [loading, editorHtml])
 
   function execCommand(command, value = null) {
     document.execCommand(command, false, value)
@@ -130,13 +138,13 @@ export default function SimpleEditor() {
     setSaving(true)
     const currentHtml = editorRef.current?.innerHTML || ''
     
-    const cleanedHtml = currentHtml.replace(/<font[^>]*>/g, '').replace(/<\/font>/g, '')
+    console.log('Saving HTML length:', currentHtml.length)
     
     const { error } = await supabase
       .from('funnels')
       .update({
         content: {
-          design_html: cleanedHtml,
+          design_html: currentHtml,
           design: {
             primaryColor: design.primaryColor,
             backgroundColor: design.backgroundColor,
@@ -147,8 +155,10 @@ export default function SimpleEditor() {
       .eq('id', id)
     
     if (error) {
+      console.error('Save error:', error)
       alert('Error saving: ' + error.message)
     } else {
+      console.log('Save successful')
       alert('✨ Changes saved successfully!')
     }
     setSaving(false)
@@ -171,17 +181,34 @@ export default function SimpleEditor() {
     return () => {
       editor.removeEventListener('keydown', handleKeyDown)
     }
-  }, [id, design])
+  }, [id])
 
-  if (loading) return <div className="p-8 text-center text-purple-300">Loading editor...</div>
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-purple-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+          <p className="text-purple-600">Loading editor...</p>
+        </div>
+      </div>
+    )
+  }
 
-  if (!funnel) return <div className="p-8 text-center text-red-400">Funnel not found</div>
+  if (!funnel) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-purple-50">
+        <div className="text-center">
+          <p className="text-red-500">Funnel not found</p>
+          <Button onClick={() => navigate('/funnels')} className="mt-4 bg-purple-600 text-white">Go Back</Button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-purple-50 via-white to-purple-50 overflow-hidden">
       {/* Top Toolbar */}
       <div className="bg-white/80 backdrop-blur-sm border-b border-purple-200 shadow-sm p-2 flex flex-wrap items-center gap-1 sticky top-0 z-10 flex-shrink-0">
-        {/* Undo/Redo */}
         <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
           <button onClick={() => execCommand('undo')} className="p-1.5 hover:bg-purple-100 rounded transition" title="Undo">
             <Undo className="w-4 h-4 text-purple-600" />
@@ -191,7 +218,6 @@ export default function SimpleEditor() {
           </button>
         </div>
 
-        {/* Text Formatting */}
         <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
           <button onClick={() => execCommand('bold')} className="p-1.5 hover:bg-purple-100 rounded transition" title="Bold">
             <Bold className="w-4 h-4 text-purple-600" />
@@ -204,7 +230,6 @@ export default function SimpleEditor() {
           </button>
         </div>
 
-        {/* Text Color */}
         <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
           <button onClick={() => {
             const color = prompt('Enter color code (e.g., #7c3aed, red, blue):', design.primaryColor)
@@ -217,7 +242,6 @@ export default function SimpleEditor() {
           </button>
         </div>
 
-        {/* Alignment */}
         <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
           <button onClick={() => execCommand('justifyLeft')} className="p-1.5 hover:bg-purple-100 rounded transition">
             <AlignLeft className="w-4 h-4 text-purple-600" />
@@ -230,14 +254,12 @@ export default function SimpleEditor() {
           </button>
         </div>
 
-        {/* Headings */}
         <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
           <button onClick={() => execCommand('formatBlock', '<h1>')} className="p-1.5 hover:bg-purple-100 rounded font-bold text-sm text-purple-700">H1</button>
           <button onClick={() => execCommand('formatBlock', '<h2>')} className="p-1.5 hover:bg-purple-100 rounded font-semibold text-sm text-purple-700">H2</button>
           <button onClick={() => execCommand('formatBlock', '<h3>')} className="p-1.5 hover:bg-purple-100 rounded text-sm text-purple-700">H3</button>
         </div>
 
-        {/* Media */}
         <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
           <button onClick={handleImageUpload} className="p-1.5 hover:bg-purple-100 rounded transition" title="Insert Image">
             <Image className="w-4 h-4 text-purple-600" />
@@ -247,14 +269,12 @@ export default function SimpleEditor() {
           </button>
         </div>
 
-        {/* Clear Format */}
         <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
           <button onClick={handleRemoveFormat} className="p-1.5 hover:bg-purple-100 rounded transition" title="Clear Formatting">
             <Trash2 className="w-4 h-4 text-purple-600" />
           </button>
         </div>
 
-        {/* Style Controls */}
         <div className="flex items-center gap-2 ml-auto">
           <div className="flex items-center gap-1 bg-purple-50 p-1 rounded-lg">
             <div className="w-5 h-5 rounded border border-purple-300" style={{ backgroundColor: design.backgroundColor }}></div>
@@ -293,7 +313,6 @@ export default function SimpleEditor() {
         style={{ backgroundColor: design.backgroundColor }}
       >
         <div className="max-w-5xl mx-auto py-4">
-          {/* Instruction banner */}
           <div className="bg-purple-100 border border-purple-300 rounded-lg p-3 mb-4 text-sm text-purple-800 flex items-center gap-2">
             <Type className="w-4 h-4" />
             <span>💡 Tip: Click anywhere to edit text. Select text to format using the toolbar above. Press Ctrl+S to save.</span>
