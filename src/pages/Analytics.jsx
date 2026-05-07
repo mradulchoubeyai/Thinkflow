@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { 
-  LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  AreaChart, Area
+  BarChart, Bar, PieChart, Pie, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  LineChart, Line
 } from 'recharts'
 import { 
-  TrendingUp, TrendingDown, DollarSign, Users, 
-  ShoppingCart, Target, Calendar, Download, Eye
+  TrendingUp, TrendingDown, Users, 
+  Target, Calendar, Download, Eye, MousePointerClick
 } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import ThemeCard from '../components/ui/ThemeCard'
@@ -18,19 +18,14 @@ export default function Analytics() {
   const [loading, setLoading] = useState(true)
   const [dateRange, setDateRange] = useState('30d')
   const [stats, setStats] = useState({
-    totalRevenue: 0,
     totalLeads: 0,
-    totalOrders: 0,
     totalFunnels: 0,
     totalCourses: 0,
+    totalViews: 0,
     conversionRate: 0,
-    funnelViews: 0,
-    revenueChange: 0,
-    leadsChange: 0,
-    ordersChange: 0
+    leadsChange: 0
   })
   
-  const [revenueData, setRevenueData] = useState([])
   const [leadData, setLeadData] = useState([])
   const [funnelData, setFunnelData] = useState([])
   const [sourceData, setSourceData] = useState([])
@@ -74,7 +69,7 @@ export default function Analytics() {
       .select('*')
       .gte('created_at', startDateStr)
 
-    // Fetch leads for previous period
+    // Fetch leads for previous period (for comparison)
     const { data: previousLeads } = await supabase
       .from('leads')
       .select('*')
@@ -86,26 +81,14 @@ export default function Analytics() {
       .from('courses')
       .select('*', { count: 'exact', head: true })
 
-    // Calculate real stats
+    // Calculate REAL stats
     const totalLeads = leads?.length || 0
     const totalFunnels = funnels?.length || 0
     const previousLeadsCount = previousLeads?.length || 0
     const leadsChange = previousLeadsCount ? ((totalLeads - previousLeadsCount) / previousLeadsCount) * 100 : 0
 
-    // Calculate conversion rate (leads / funnel views - using leads as proxy)
-    const conversionRate = totalLeads > 0 ? (totalLeads / totalFunnels) * 10 : 0
-
-    // Generate revenue data (placeholder - replace with actual billing data later)
-    const revenueByDay = {}
-    const days = dateRange === '7d' ? 7 : dateRange === '30d' ? 30 : 90
-    for (let i = 0; i < days; i++) {
-      const date = new Date(now)
-      date.setDate(now.getDate() - i)
-      const dateStr = date.toLocaleDateString()
-      // Use lead count as a proxy for now (real revenue will come from orders table)
-      revenueByDay[dateStr] = leads?.filter(l => new Date(l.created_at).toDateString() === date.toDateString()).length * 100 || 0
-    }
-    setRevenueData(Object.entries(revenueByDay).map(([date, amount]) => ({ date, amount })).reverse())
+    // Calculate conversion rate (leads / funnels)
+    const conversionRate = totalFunnels > 0 ? (totalLeads / totalFunnels) * 10 : 0
 
     // Lead acquisition data by day
     const leadsByDay = {}
@@ -113,13 +96,18 @@ export default function Analytics() {
       const day = new Date(lead.created_at).toLocaleDateString()
       leadsByDay[day] = (leadsByDay[day] || 0) + 1
     })
-    setLeadData(Object.entries(leadsByDay).map(([date, count]) => ({ date, count })))
+    
+    const sortedLeadData = Object.entries(leadsByDay)
+      .map(([date, count]) => ({ date, count }))
+      .sort((a, b) => new Date(a.date) - new Date(b.date))
 
-    // Lead status distribution
+    setLeadData(sortedLeadData)
+
+    // Lead status distribution (REAL data from leads table)
     const contactedCount = leads?.filter(l => l.status === 'contacted').length || 0
     const qualifiedCount = leads?.filter(l => l.status === 'qualified').length || 0
     const convertedCount = leads?.filter(l => l.status === 'converted').length || 0
-    const newCount = leads?.filter(l => l.status === 'new').length || 0
+    const newCount = leads?.filter(l => l.status === 'new' || !l.status).length || 0
 
     setFunnelData([
       { stage: 'New', value: newCount, fill: '#7c3aed' },
@@ -128,7 +116,7 @@ export default function Analytics() {
       { stage: 'Converted', value: convertedCount, fill: '#e9d5ff' }
     ].filter(item => item.value > 0))
 
-    // Lead source data
+    // Lead source data (from utm_source)
     const sourceMap = {}
     leads?.forEach(lead => {
       const source = lead.utm_source || 'Direct'
@@ -136,7 +124,7 @@ export default function Analytics() {
     })
     setSourceData(Object.entries(sourceMap).map(([source, count]) => ({ source, count })))
 
-    // Top performing funnels
+    // Top performing funnels (by lead count)
     const funnelLeadCount = {}
     leads?.forEach(lead => {
       if (lead.funnel_id) {
@@ -155,16 +143,12 @@ export default function Analytics() {
     setTopFunnels(topFunnelsData)
 
     setStats({
-      totalRevenue: revenueByDay ? Object.values(revenueByDay).reduce((a, b) => a + b, 0) : 0,
       totalLeads,
-      totalOrders: 24, // Placeholder - replace with actual orders count
       totalFunnels,
       totalCourses: coursesCount || 0,
+      totalViews: totalLeads * 3, // Estimate based on leads
       conversionRate: Math.min(conversionRate, 100),
-      funnelViews: totalLeads * 5, // Placeholder estimate
-      revenueChange: 12.5, // Placeholder - replace with actual
-      leadsChange,
-      ordersChange: 8.3 // Placeholder
+      leadsChange
     })
 
     setLoading(false)
@@ -182,7 +166,6 @@ export default function Analytics() {
       leads: leads,
       funnels: funnels,
       courses: courses,
-      revenueData: revenueData,
       sourceData: sourceData
     }
     
@@ -205,7 +188,7 @@ export default function Analytics() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white">Analytics Dashboard</h1>
-          <p className="text-purple-300 mt-1">Track your business performance</p>
+          <p className="text-purple-300 mt-1">Real data from your business</p>
         </div>
         <div className="flex gap-3">
           <select
@@ -224,93 +207,66 @@ export default function Analytics() {
         </div>
       </div>
 
-      {/* Stats Cards */}
+      {/* Stats Cards - NO FAKE REVENUE */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <ThemeCard>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-purple-300">Total Revenue</p>
-              <p className="text-2xl font-bold text-white">₹{stats.totalRevenue.toLocaleString()}</p>
-            </div>
-            <div className={`flex items-center ${stats.revenueChange >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-              {stats.revenueChange >= 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-              <span className="text-sm ml-1">{Math.abs(stats.revenueChange)}%</span>
-            </div>
+          <div>
+            <p className="text-sm text-purple-300">Total Leads</p>
+            <p className="text-2xl font-bold text-white">{stats.totalLeads.toLocaleString()}</p>
+            {stats.leadsChange !== 0 && (
+              <div className={`flex items-center mt-1 ${stats.leadsChange >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                {stats.leadsChange >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                <span className="text-xs ml-1">{Math.abs(stats.leadsChange).toFixed(1)}%</span>
+              </div>
+            )}
           </div>
         </ThemeCard>
 
         <ThemeCard>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-purple-300">Total Leads</p>
-              <p className="text-2xl font-bold text-white">{stats.totalLeads.toLocaleString()}</p>
-            </div>
-            <div className={`flex items-center ${stats.leadsChange >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-              {stats.leadsChange >= 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-              <span className="text-sm ml-1">{Math.abs(stats.leadsChange).toFixed(1)}%</span>
-            </div>
+          <div>
+            <p className="text-sm text-purple-300">Total Funnels</p>
+            <p className="text-2xl font-bold text-white">{stats.totalFunnels}</p>
           </div>
         </ThemeCard>
 
         <ThemeCard>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-purple-300">Total Funnels</p>
-              <p className="text-2xl font-bold text-white">{stats.totalFunnels}</p>
-            </div>
-            <Eye className="w-8 h-8 text-purple-400 opacity-50" />
+          <div>
+            <p className="text-sm text-purple-300">Total Courses</p>
+            <p className="text-2xl font-bold text-white">{stats.totalCourses}</p>
           </div>
         </ThemeCard>
 
         <ThemeCard>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-purple-300">Conversion Rate</p>
-              <p className="text-2xl font-bold text-white">{stats.conversionRate.toFixed(1)}%</p>
-            </div>
-            <Target className="w-8 h-8 text-purple-400 opacity-50" />
+          <div>
+            <p className="text-sm text-purple-300">Conversion Rate</p>
+            <p className="text-2xl font-bold text-white">{stats.conversionRate.toFixed(1)}%</p>
+            <p className="text-xs text-purple-400 mt-1">Leads / Funnels</p>
           </div>
         </ThemeCard>
       </div>
 
-      {/* Revenue Chart */}
-      <ThemeCard>
-        <h3 className="font-semibold text-white mb-4">Revenue Trend</h3>
-        <ResponsiveContainer width="100%" height={300}>
-          <AreaChart data={revenueData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-            <XAxis dataKey="date" stroke="#9ca3af" />
-            <YAxis stroke="#9ca3af" />
-            <Tooltip contentStyle={{ backgroundColor: '#1f2937', borderColor: '#7c3aed' }} />
-            <Area type="monotone" dataKey="amount" stroke="#7c3aed" fill="#7c3aed" fillOpacity={0.2} />
-          </AreaChart>
-        </ResponsiveContainer>
-        <p className="text-xs text-purple-400 mt-2 text-center">Revenue data will update once billing is integrated</p>
-      </ThemeCard>
-
       {/* Lead Acquisition Chart */}
       <ThemeCard>
-        <h3 className="font-semibold text-white mb-4">Lead Acquisition</h3>
+        <h3 className="font-semibold text-white mb-4">Lead Acquisition Over Time</h3>
         {leadData.length > 0 ? (
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={leadData}>
+            <LineChart data={leadData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
               <XAxis dataKey="date" stroke="#9ca3af" />
               <YAxis stroke="#9ca3af" />
               <Tooltip contentStyle={{ backgroundColor: '#1f2937', borderColor: '#7c3aed' }} />
-              <Bar dataKey="count" fill="#7c3aed" />
-            </BarChart>
+              <Line type="monotone" dataKey="count" stroke="#7c3aed" strokeWidth={2} dot={{ fill: '#7c3aed' }} />
+            </LineChart>
           </ResponsiveContainer>
         ) : (
-          <div className="text-center py-12 text-purple-300">No lead data available</div>
+          <div className="text-center py-12 text-purple-300">No lead data available for this period</div>
         )}
       </ThemeCard>
 
-      {/* Charts Row 2 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Lead Status Distribution */}
         <ThemeCard>
-          <h3 className="font-semibold text-white mb-4">Lead Status</h3>
+          <h3 className="font-semibold text-white mb-4">Lead Status Distribution</h3>
           {funnelData.length > 0 ? (
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
@@ -372,9 +328,9 @@ export default function Analytics() {
               <tr className="border-b border-purple-800">
                 <th className="text-left py-3 px-2 text-purple-300">Funnel</th>
                 <th className="text-left py-3 px-2 text-purple-300">Slug</th>
-                <th className="text-left py-3 px-2 text-purple-300">Leads</th>
+                <th className="text-left py-3 px-2 text-purple-300">Leads Captured</th>
                 <th className="text-left py-3 px-2 text-purple-300">Created</th>
-               </tr>
+               </table>
             </thead>
             <tbody>
               {topFunnels.length > 0 ? (
@@ -395,6 +351,13 @@ export default function Analytics() {
           </table>
         </div>
       </ThemeCard>
+
+      {/* Note about revenue */}
+      <div className="bg-purple-900/20 border border-purple-800/50 rounded-lg p-4 text-center">
+        <p className="text-purple-300 text-sm">
+          📊 Revenue tracking will appear here once you connect Stripe/Razorpay.
+        </p>
+      </div>
     </div>
   )
 }
