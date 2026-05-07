@@ -5,6 +5,7 @@ import Home from './pages/Home'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import Dashboard from './pages/Dashboard'
+import Analytics from './pages/Analytics'
 import Funnels from './pages/Funnels'
 import CreateFunnel from './pages/CreateFunnel'
 import FunnelEditor from './pages/FunnelEditor'
@@ -73,6 +74,7 @@ function App() {
       
       {/* Protected Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+      <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
       <Route path="/funnels" element={<ProtectedRoute><Funnels /></ProtectedRoute>} />
       <Route path="/funnels/new" element={<ProtectedRoute><CreateFunnel /></ProtectedRoute>} />
       <Route path="/funnels/:id/edit" element={<ProtectedRoute><FunnelEditor /></ProtectedRoute>} />

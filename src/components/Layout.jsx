@@ -27,12 +27,13 @@ export default function Layout({ children }) {
   }
 
   const navItems = [
+    { path: '/dashboard', icon: BarChart3, label: 'Dashboard' },
+    { path: '/analytics', icon: BarChart3, label: 'Analytics' },
     { path: '/funnels', icon: Home, label: 'Funnels' },
     { path: '/leads', icon: Users, label: 'Leads' },
     { path: '/email-campaigns', icon: Mail, label: 'Email' },
     { path: '/whatsapp-templates', icon: MessageCircle, label: 'WhatsApp' },
     { path: '/courses', icon: GraduationCap, label: 'Courses' },
-    { path: '/dashboard', icon: BarChart3, label: 'Analytics' },
     { path: '/team', icon: Users, label: 'Team' },
     { path: '/settings', icon: Settings, label: 'Settings' },
   ]
@@ -53,7 +54,7 @@ export default function Layout({ children }) {
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
-              <Link to="/funnels" className="text-xl font-bold text-white tracking-tight">
+              <Link to="/dashboard" className="text-xl font-bold text-white tracking-tight">
                 Thinkora
               </Link>
             </div>
