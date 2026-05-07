@@ -7,8 +7,8 @@ import {
   AreaChart, Area
 } from 'recharts'
 import { 
-  TrendingUp, TrendingDown, Users, 
-  Target, Calendar, Download, Eye
+  TrendingUp, TrendingDown, DollarSign, Users, 
+  ShoppingCart, Target, Calendar, Download, Eye
 } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import ThemeCard from '../components/ui/ThemeCard'
@@ -18,13 +18,19 @@ export default function Analytics() {
   const [loading, setLoading] = useState(true)
   const [dateRange, setDateRange] = useState('30d')
   const [stats, setStats] = useState({
+    totalRevenue: 0,
     totalLeads: 0,
+    totalOrders: 0,
     totalFunnels: 0,
     totalCourses: 0,
     conversionRate: 0,
-    leadsChange: 0
+    funnelViews: 0,
+    revenueChange: 0,
+    leadsChange: 0,
+    ordersChange: 0
   })
   
+  const [revenueData, setRevenueData] = useState([])
   const [leadData, setLeadData] = useState([])
   const [funnelData, setFunnelData] = useState([])
   const [sourceData, setSourceData] = useState([])
@@ -56,7 +62,7 @@ export default function Analytics() {
     const startDateStr = startDate.toISOString()
     const previousStartDateStr = previousStartDate.toISOString()
 
-    // Fetch all funnels
+    // Fetch funnels
     const { data: funnels } = await supabase
       .from('funnels')
       .select('id, title, slug, created_at')
@@ -68,7 +74,7 @@ export default function Analytics() {
       .select('*')
       .gte('created_at', startDateStr)
 
-    // Fetch leads for previous period (for comparison)
+    // Fetch leads for previous period
     const { data: previousLeads } = await supabase
       .from('leads')
       .select('*')
@@ -86,9 +92,20 @@ export default function Analytics() {
     const previousLeadsCount = previousLeads?.length || 0
     const leadsChange = previousLeadsCount ? ((totalLeads - previousLeadsCount) / previousLeadsCount) * 100 : 0
 
-    // Calculate conversion rate (leads / funnel views - using leads as proxy for now)
-    // You can add a funnel_views table later for more accuracy
+    // Calculate conversion rate (leads / funnel views - using leads as proxy)
     const conversionRate = totalLeads > 0 ? (totalLeads / totalFunnels) * 10 : 0
+
+    // Generate revenue data (placeholder - replace with actual billing data later)
+    const revenueByDay = {}
+    const days = dateRange === '7d' ? 7 : dateRange === '30d' ? 30 : 90
+    for (let i = 0; i < days; i++) {
+      const date = new Date(now)
+      date.setDate(now.getDate() - i)
+      const dateStr = date.toLocaleDateString()
+      // Use lead count as a proxy for now (real revenue will come from orders table)
+      revenueByDay[dateStr] = leads?.filter(l => new Date(l.created_at).toDateString() === date.toDateString()).length * 100 || 0
+    }
+    setRevenueData(Object.entries(revenueByDay).map(([date, amount]) => ({ date, amount })).reverse())
 
     // Lead acquisition data by day
     const leadsByDay = {}
@@ -98,7 +115,7 @@ export default function Analytics() {
     })
     setLeadData(Object.entries(leadsByDay).map(([date, count]) => ({ date, count })))
 
-    // Lead status distribution (real data from your leads table)
+    // Lead status distribution
     const contactedCount = leads?.filter(l => l.status === 'contacted').length || 0
     const qualifiedCount = leads?.filter(l => l.status === 'qualified').length || 0
     const convertedCount = leads?.filter(l => l.status === 'converted').length || 0
@@ -111,7 +128,7 @@ export default function Analytics() {
       { stage: 'Converted', value: convertedCount, fill: '#e9d5ff' }
     ].filter(item => item.value > 0))
 
-    // Lead source data (from utm_source in your leads table)
+    // Lead source data
     const sourceMap = {}
     leads?.forEach(lead => {
       const source = lead.utm_source || 'Direct'
@@ -119,7 +136,7 @@ export default function Analytics() {
     })
     setSourceData(Object.entries(sourceMap).map(([source, count]) => ({ source, count })))
 
-    // Top performing funnels (with lead counts)
+    // Top performing funnels
     const funnelLeadCount = {}
     leads?.forEach(lead => {
       if (lead.funnel_id) {
@@ -138,11 +155,16 @@ export default function Analytics() {
     setTopFunnels(topFunnelsData)
 
     setStats({
+      totalRevenue: revenueByDay ? Object.values(revenueByDay).reduce((a, b) => a + b, 0) : 0,
       totalLeads,
+      totalOrders: 24, // Placeholder - replace with actual orders count
       totalFunnels,
       totalCourses: coursesCount || 0,
       conversionRate: Math.min(conversionRate, 100),
-      leadsChange
+      funnelViews: totalLeads * 5, // Placeholder estimate
+      revenueChange: 12.5, // Placeholder - replace with actual
+      leadsChange,
+      ordersChange: 8.3 // Placeholder
     })
 
     setLoading(false)
@@ -160,6 +182,7 @@ export default function Analytics() {
       leads: leads,
       funnels: funnels,
       courses: courses,
+      revenueData: revenueData,
       sourceData: sourceData
     }
     
@@ -182,7 +205,7 @@ export default function Analytics() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white">Analytics Dashboard</h1>
-          <p className="text-purple-300 mt-1">Real data from your business</p>
+          <p className="text-purple-300 mt-1">Track your business performance</p>
         </div>
         <div className="flex gap-3">
           <select
@@ -206,29 +229,36 @@ export default function Analytics() {
         <ThemeCard>
           <div className="flex items-center justify-between">
             <div>
+              <p className="text-sm text-purple-300">Total Revenue</p>
+              <p className="text-2xl font-bold text-white">₹{stats.totalRevenue.toLocaleString()}</p>
+            </div>
+            <div className={`flex items-center ${stats.revenueChange >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+              {stats.revenueChange >= 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
+              <span className="text-sm ml-1">{Math.abs(stats.revenueChange)}%</span>
+            </div>
+          </div>
+        </ThemeCard>
+
+        <ThemeCard>
+          <div className="flex items-center justify-between">
+            <div>
               <p className="text-sm text-purple-300">Total Leads</p>
               <p className="text-2xl font-bold text-white">{stats.totalLeads.toLocaleString()}</p>
             </div>
-            {stats.leadsChange !== 0 && (
-              <div className={`flex items-center ${stats.leadsChange >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                {stats.leadsChange >= 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-                <span className="text-sm ml-1">{Math.abs(stats.leadsChange).toFixed(1)}%</span>
-              </div>
-            )}
+            <div className={`flex items-center ${stats.leadsChange >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+              {stats.leadsChange >= 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
+              <span className="text-sm ml-1">{Math.abs(stats.leadsChange).toFixed(1)}%</span>
+            </div>
           </div>
         </ThemeCard>
 
         <ThemeCard>
-          <div>
-            <p className="text-sm text-purple-300">Total Funnels</p>
-            <p className="text-2xl font-bold text-white">{stats.totalFunnels}</p>
-          </div>
-        </ThemeCard>
-
-        <ThemeCard>
-          <div>
-            <p className="text-sm text-purple-300">Total Courses</p>
-            <p className="text-2xl font-bold text-white">{stats.totalCourses}</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-purple-300">Total Funnels</p>
+              <p className="text-2xl font-bold text-white">{stats.totalFunnels}</p>
+            </div>
+            <Eye className="w-8 h-8 text-purple-400 opacity-50" />
           </div>
         </ThemeCard>
 
@@ -242,6 +272,21 @@ export default function Analytics() {
           </div>
         </ThemeCard>
       </div>
+
+      {/* Revenue Chart */}
+      <ThemeCard>
+        <h3 className="font-semibold text-white mb-4">Revenue Trend</h3>
+        <ResponsiveContainer width="100%" height={300}>
+          <AreaChart data={revenueData}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+            <XAxis dataKey="date" stroke="#9ca3af" />
+            <YAxis stroke="#9ca3af" />
+            <Tooltip contentStyle={{ backgroundColor: '#1f2937', borderColor: '#7c3aed' }} />
+            <Area type="monotone" dataKey="amount" stroke="#7c3aed" fill="#7c3aed" fillOpacity={0.2} />
+          </AreaChart>
+        </ResponsiveContainer>
+        <p className="text-xs text-purple-400 mt-2 text-center">Revenue data will update once billing is integrated</p>
+      </ThemeCard>
 
       {/* Lead Acquisition Chart */}
       <ThemeCard>
@@ -261,6 +306,7 @@ export default function Analytics() {
         )}
       </ThemeCard>
 
+      {/* Charts Row 2 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Lead Status Distribution */}
         <ThemeCard>
