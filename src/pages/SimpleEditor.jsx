@@ -16,50 +16,67 @@ export default function SimpleEditor() {
     fontFamily: 'Inter'
   })
   const editorRef = useRef(null)
-  const [isInitialLoad, setIsInitialLoad] = useState(true)
+  const [contentLoaded, setContentLoaded] = useState(false)
 
   useEffect(() => {
     fetchFunnel()
   }, [id])
 
   async function fetchFunnel() {
-    const { data } = await supabase
-      .from('funnels')
-      .select('*')
-      .eq('id', id)
-      .single()
-    
-    if (data) {
-      setFunnel(data)
+    try {
+      const { data, error } = await supabase
+        .from('funnels')
+        .select('*')
+        .eq('id', id)
+        .single()
       
-      // Load existing content or create default
-      if (data.content?.design_html) {
-        setEditorContent(data.content.design_html)
-      } else if (data.content?.html) {
-        setEditorContent(data.content.html)
-      } else {
-        // Create simple default page
-        setEditorContent(`
-          <div style="text-align: center; padding: 60px 20px;">
-            <h1 style="font-size: 48px; margin-bottom: 20px;">${data.title}</h1>
-            <p style="font-size: 20px; color: #666; margin-bottom: 30px;">Click anywhere to edit this text</p>
-            <button style="background-color: ${design.primaryColor}; color: white; padding: 12px 24px; border-radius: 8px; border: none; cursor: pointer;">
-              Get Started
-            </button>
-          </div>
-        `)
+      if (error) throw error
+      
+      if (data) {
+        setFunnel(data)
+        
+        // Load existing content in priority order
+        let htmlContent = ''
+        
+        // Priority 1: design_html (from Simple Editor saves)
+        if (data.content?.design_html && data.content.design_html.trim() !== '') {
+          console.log('Loading design_html')
+          htmlContent = data.content.design_html
+        }
+        // Priority 2: html (from AI generation)
+        else if (data.content?.html && data.content.html.trim() !== '') {
+          console.log('Loading AI-generated HTML')
+          htmlContent = data.content.html
+        }
+        // Priority 3: Create default from title
+        else {
+          console.log('Creating default content')
+          htmlContent = `
+            <div style="text-align: center; padding: 60px 20px;">
+              <h1 style="font-size: 48px; margin-bottom: 20px;">${data.title}</h1>
+              <p style="font-size: 20px; color: #666; margin-bottom: 30px;">Click anywhere to edit this text</p>
+              <button style="background-color: ${design.primaryColor}; color: white; padding: 12px 24px; border-radius: 8px; border: none; cursor: pointer;">
+                Get Started
+              </button>
+            </div>
+          `
+        }
+        
+        // Set the HTML content in the editor
+        if (editorRef.current) {
+          editorRef.current.innerHTML = htmlContent
+          setContentLoaded(true)
+        }
+        
+        // Load design settings
+        if (data.content?.design) {
+          setDesign(data.content.design)
+        }
       }
-      if (data.content?.design) {
-        setDesign(data.content.design)
-      }
-    }
-    setLoading(false)
-  }
-
-  // Function to set editor content without triggering reflow
-  function setEditorContent(html) {
-    if (editorRef.current) {
-      editorRef.current.innerHTML = html
+    } catch (err) {
+      console.error('Error fetching funnel:', err)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -68,7 +85,7 @@ export default function SimpleEditor() {
     editorRef.current?.focus()
   }
 
-  function handleImageUpload() {
+  async function handleImageUpload() {
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = 'image/*'
@@ -137,12 +154,11 @@ export default function SimpleEditor() {
     setSaving(false)
   }
 
-  // Handle keyboard shortcuts and prevent unwanted behaviors
+  // Handle keyboard shortcuts
   useEffect(() => {
     if (!editorRef.current) return
     
     const handleKeyDown = (e) => {
-      // Prevent default for certain shortcuts to avoid page refresh
       if (e.ctrlKey && (e.key === 's' || e.key === 'S')) {
         e.preventDefault()
         handleSave()
@@ -157,19 +173,9 @@ export default function SimpleEditor() {
     }
   }, [id, design])
 
-  // Focus and set cursor position after loading
-  useEffect(() => {
-    if (!loading && editorRef.current && isInitialLoad) {
-      // Save scroll position
-      const scrollY = window.scrollY
-      editorRef.current.focus()
-      // Restore scroll position
-      window.scrollTo(0, scrollY)
-      setIsInitialLoad(false)
-    }
-  }, [loading, isInitialLoad])
-
   if (loading) return <div className="p-8 text-center text-purple-300">Loading editor...</div>
+
+  if (!funnel) return <div className="p-8 text-center text-red-400">Funnel not found</div>
 
   return (
     <div className="flex flex-col h-screen bg-gradient-to-br from-purple-50 via-white to-purple-50 overflow-hidden">
@@ -199,13 +205,13 @@ export default function SimpleEditor() {
         </div>
 
         {/* Text Color */}
-        <div className="flex items-center gap-1 border-r border-purple-200 pr-2 relative">
-          <button className="p-1.5 hover:bg-purple-100 rounded flex items-center gap-1 transition" title="Text Color" onClick={() => {
+        <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
+          <button onClick={() => {
             const color = prompt('Enter color code (e.g., #7c3aed, red, blue):', design.primaryColor)
             if (color) {
               execCommand('foreColor', color)
             }
-          }}>
+          }} className="p-1.5 hover:bg-purple-100 rounded flex items-center gap-1 transition" title="Text Color">
             <Palette className="w-4 h-4 text-purple-600" />
             <div className="w-3 h-3 rounded-full" style={{ backgroundColor: design.primaryColor }}></div>
           </button>
@@ -281,7 +287,7 @@ export default function SimpleEditor() {
         </div>
       </div>
 
-      {/* Editable Canvas - Fixed scrolling */}
+      {/* Editable Canvas */}
       <div 
         className="flex-1 overflow-auto p-8"
         style={{ backgroundColor: design.backgroundColor }}
@@ -299,14 +305,6 @@ export default function SimpleEditor() {
             suppressContentEditableWarning
             className="bg-white shadow-xl rounded-xl p-8 min-h-[60vh] focus:outline-none prose prose-lg max-w-none border border-purple-100"
             style={{ fontFamily: design.fontFamily }}
-            onInput={() => {
-              // Just update on input, no state change needed to avoid re-render
-            }}
-            onBlur={(e) => {
-              // Update content on blur (optional)
-              const currentHtml = e.currentTarget.innerHTML
-              // You could auto-save here if needed
-            }}
           />
         </div>
       </div>
