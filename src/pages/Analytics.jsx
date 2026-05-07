@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { 
-  BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  LineChart, Line
+  LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts'
 import { 
   TrendingUp, TrendingDown, Users, 
-  Target, Calendar, Download, Eye, MousePointerClick
+  Target, Calendar, Download
 } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import ThemeCard from '../components/ui/ThemeCard'
@@ -21,7 +20,6 @@ export default function Analytics() {
     totalLeads: 0,
     totalFunnels: 0,
     totalCourses: 0,
-    totalViews: 0,
     conversionRate: 0,
     leadsChange: 0
   })
@@ -38,7 +36,6 @@ export default function Analytics() {
   async function fetchAnalyticsData() {
     setLoading(true)
     
-    // Calculate date range
     const now = new Date()
     let startDate = new Date()
     let previousStartDate = new Date()
@@ -57,7 +54,7 @@ export default function Analytics() {
     const startDateStr = startDate.toISOString()
     const previousStartDateStr = previousStartDate.toISOString()
 
-    // Fetch funnels
+    // Fetch all funnels
     const { data: funnels } = await supabase
       .from('funnels')
       .select('id, title, slug, created_at')
@@ -69,7 +66,7 @@ export default function Analytics() {
       .select('*')
       .gte('created_at', startDateStr)
 
-    // Fetch leads for previous period (for comparison)
+    // Fetch leads for previous period
     const { data: previousLeads } = await supabase
       .from('leads')
       .select('*')
@@ -81,16 +78,14 @@ export default function Analytics() {
       .from('courses')
       .select('*', { count: 'exact', head: true })
 
-    // Calculate REAL stats
+    // Calculate stats
     const totalLeads = leads?.length || 0
     const totalFunnels = funnels?.length || 0
     const previousLeadsCount = previousLeads?.length || 0
     const leadsChange = previousLeadsCount ? ((totalLeads - previousLeadsCount) / previousLeadsCount) * 100 : 0
-
-    // Calculate conversion rate (leads / funnels)
     const conversionRate = totalFunnels > 0 ? (totalLeads / totalFunnels) * 10 : 0
 
-    // Lead acquisition data by day
+    // Lead acquisition by day
     const leadsByDay = {}
     leads?.forEach(lead => {
       const day = new Date(lead.created_at).toLocaleDateString()
@@ -103,7 +98,7 @@ export default function Analytics() {
 
     setLeadData(sortedLeadData)
 
-    // Lead status distribution (REAL data from leads table)
+    // Lead status distribution
     const contactedCount = leads?.filter(l => l.status === 'contacted').length || 0
     const qualifiedCount = leads?.filter(l => l.status === 'qualified').length || 0
     const convertedCount = leads?.filter(l => l.status === 'converted').length || 0
@@ -116,7 +111,7 @@ export default function Analytics() {
       { stage: 'Converted', value: convertedCount, fill: '#e9d5ff' }
     ].filter(item => item.value > 0))
 
-    // Lead source data (from utm_source)
+    // Lead sources
     const sourceMap = {}
     leads?.forEach(lead => {
       const source = lead.utm_source || 'Direct'
@@ -124,7 +119,7 @@ export default function Analytics() {
     })
     setSourceData(Object.entries(sourceMap).map(([source, count]) => ({ source, count })))
 
-    // Top performing funnels (by lead count)
+    // Top funnels
     const funnelLeadCount = {}
     leads?.forEach(lead => {
       if (lead.funnel_id) {
@@ -146,7 +141,6 @@ export default function Analytics() {
       totalLeads,
       totalFunnels,
       totalCourses: coursesCount || 0,
-      totalViews: totalLeads * 3, // Estimate based on leads
       conversionRate: Math.min(conversionRate, 100),
       leadsChange
     })
@@ -180,7 +174,16 @@ export default function Analytics() {
 
   const COLORS = ['#7c3aed', '#a855f7', '#c084fc', '#e9d5ff']
 
-  if (loading) return <div className="p-8 text-center text-purple-300">Loading analytics...</div>
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+          <p className="text-purple-600">Loading analytics...</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -207,7 +210,7 @@ export default function Analytics() {
         </div>
       </div>
 
-      {/* Stats Cards - NO FAKE REVENUE */}
+      {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <ThemeCard>
           <div>
@@ -263,6 +266,7 @@ export default function Analytics() {
         )}
       </ThemeCard>
 
+      {/* Charts Row 2 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Lead Status Distribution */}
         <ThemeCard>
@@ -328,9 +332,9 @@ export default function Analytics() {
               <tr className="border-b border-purple-800">
                 <th className="text-left py-3 px-2 text-purple-300">Funnel</th>
                 <th className="text-left py-3 px-2 text-purple-300">Slug</th>
-                <th className="text-left py-3 px-2 text-purple-300">Leads Captured</th>
+                <th className="text-left py-3 px-2 text-purple-300">Leads</th>
                 <th className="text-left py-3 px-2 text-purple-300">Created</th>
-               </table>
+              </tr>
             </thead>
             <tbody>
               {topFunnels.length > 0 ? (
@@ -352,7 +356,7 @@ export default function Analytics() {
         </div>
       </ThemeCard>
 
-      {/* Note about revenue */}
+      {/* Note */}
       <div className="bg-purple-900/20 border border-purple-800/50 rounded-lg p-4 text-center">
         <p className="text-purple-300 text-sm">
           📊 Revenue tracking will appear here once you connect Stripe/Razorpay.
