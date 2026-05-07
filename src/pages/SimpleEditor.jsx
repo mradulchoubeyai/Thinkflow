@@ -140,18 +140,36 @@ export default function SimpleEditor() {
     
     console.log('Saving HTML length:', currentHtml.length)
     
+    // First get the current funnel data to preserve existing fields
+    const { data: currentFunnel, error: fetchError } = await supabase
+      .from('funnels')
+      .select('content')
+      .eq('id', id)
+      .single()
+    
+    if (fetchError) {
+      console.error('Fetch error:', fetchError)
+      alert('Error fetching current data: ' + fetchError.message)
+      setSaving(false)
+      return
+    }
+    
+    // Merge the existing content with the new design_html
+    const existingContent = currentFunnel?.content || {}
+    
+    const updatedContent = {
+      ...existingContent,
+      design_html: currentHtml,
+      design: {
+        primaryColor: design.primaryColor,
+        backgroundColor: design.backgroundColor,
+        fontFamily: design.fontFamily
+      }
+    }
+    
     const { error } = await supabase
       .from('funnels')
-      .update({
-        content: {
-          design_html: currentHtml,
-          design: {
-            primaryColor: design.primaryColor,
-            backgroundColor: design.backgroundColor,
-            fontFamily: design.fontFamily
-          }
-        }
-      })
+      .update({ content: updatedContent })
       .eq('id', id)
     
     if (error) {
