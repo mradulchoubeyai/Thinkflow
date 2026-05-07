@@ -10,14 +10,13 @@ export default function SimpleEditor() {
   const [funnel, setFunnel] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [htmlContent, setHtmlContent] = useState('')
-  const [showColorPicker, setShowColorPicker] = useState(false)
   const [design, setDesign] = useState({
     primaryColor: '#7c3aed',
     backgroundColor: '#ffffff',
     fontFamily: 'Inter'
   })
   const editorRef = useRef(null)
+  const [isInitialLoad, setIsInitialLoad] = useState(true)
 
   useEffect(() => {
     fetchFunnel()
@@ -32,14 +31,15 @@ export default function SimpleEditor() {
     
     if (data) {
       setFunnel(data)
+      
       // Load existing content or create default
       if (data.content?.design_html) {
-        setHtmlContent(data.content.design_html)
+        setEditorContent(data.content.design_html)
       } else if (data.content?.html) {
-        setHtmlContent(data.content.html)
+        setEditorContent(data.content.html)
       } else {
         // Create simple default page
-        setHtmlContent(`
+        setEditorContent(`
           <div style="text-align: center; padding: 60px 20px;">
             <h1 style="font-size: 48px; margin-bottom: 20px;">${data.title}</h1>
             <p style="font-size: 20px; color: #666; margin-bottom: 30px;">Click anywhere to edit this text</p>
@@ -56,6 +56,13 @@ export default function SimpleEditor() {
     setLoading(false)
   }
 
+  // Function to set editor content without triggering reflow
+  function setEditorContent(html) {
+    if (editorRef.current) {
+      editorRef.current.innerHTML = html
+    }
+  }
+
   function execCommand(command, value = null) {
     document.execCommand(command, false, value)
     editorRef.current?.focus()
@@ -69,7 +76,6 @@ export default function SimpleEditor() {
       const file = e.target.files[0]
       if (!file) return
       
-      // Upload to Supabase Storage
       const fileName = `${Date.now()}_${file.name}`
       const { data, error } = await supabase.storage
         .from('funnel-images')
@@ -84,8 +90,8 @@ export default function SimpleEditor() {
         .from('funnel-images')
         .getPublicUrl(fileName)
       
-      // Insert image at cursor position
       document.execCommand('insertImage', false, publicUrl)
+      editorRef.current?.focus()
     }
     input.click()
   }
@@ -94,18 +100,19 @@ export default function SimpleEditor() {
     const url = prompt('Enter URL:', 'https://')
     if (url) {
       document.execCommand('createLink', false, url)
+      editorRef.current?.focus()
     }
   }
 
   function handleRemoveFormat() {
     document.execCommand('removeFormat', false, null)
+    editorRef.current?.focus()
   }
 
   async function handleSave() {
     setSaving(true)
-    const currentHtml = editorRef.current?.innerHTML || htmlContent
+    const currentHtml = editorRef.current?.innerHTML || ''
     
-    // Clean up any weird formatting
     const cleanedHtml = currentHtml.replace(/<font[^>]*>/g, '').replace(/<\/font>/g, '')
     
     const { error } = await supabase
@@ -113,7 +120,11 @@ export default function SimpleEditor() {
       .update({
         content: {
           design_html: cleanedHtml,
-          design: design
+          design: {
+            primaryColor: design.primaryColor,
+            backgroundColor: design.backgroundColor,
+            fontFamily: design.fontFamily
+          }
         }
       })
       .eq('id', id)
@@ -126,19 +137,44 @@ export default function SimpleEditor() {
     setSaving(false)
   }
 
-  // Apply theme colors to the editor content
+  // Handle keyboard shortcuts and prevent unwanted behaviors
   useEffect(() => {
-    if (editorRef.current) {
-      document.execCommand('styleWithCSS', false, true)
+    if (!editorRef.current) return
+    
+    const handleKeyDown = (e) => {
+      // Prevent default for certain shortcuts to avoid page refresh
+      if (e.ctrlKey && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault()
+        handleSave()
+      }
     }
-  }, [])
+    
+    const editor = editorRef.current
+    editor.addEventListener('keydown', handleKeyDown)
+    
+    return () => {
+      editor.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [id, design])
+
+  // Focus and set cursor position after loading
+  useEffect(() => {
+    if (!loading && editorRef.current && isInitialLoad) {
+      // Save scroll position
+      const scrollY = window.scrollY
+      editorRef.current.focus()
+      // Restore scroll position
+      window.scrollTo(0, scrollY)
+      setIsInitialLoad(false)
+    }
+  }, [loading, isInitialLoad])
 
   if (loading) return <div className="p-8 text-center text-purple-300">Loading editor...</div>
 
   return (
-    <div className="flex flex-col h-screen bg-gradient-to-br from-purple-50 via-white to-purple-50">
+    <div className="flex flex-col h-screen bg-gradient-to-br from-purple-50 via-white to-purple-50 overflow-hidden">
       {/* Top Toolbar */}
-      <div className="bg-white/80 backdrop-blur-sm border-b border-purple-200 shadow-sm p-2 flex flex-wrap items-center gap-1 sticky top-0 z-10">
+      <div className="bg-white/80 backdrop-blur-sm border-b border-purple-200 shadow-sm p-2 flex flex-wrap items-center gap-1 sticky top-0 z-10 flex-shrink-0">
         {/* Undo/Redo */}
         <div className="flex items-center gap-1 border-r border-purple-200 pr-2">
           <button onClick={() => execCommand('undo')} className="p-1.5 hover:bg-purple-100 rounded transition" title="Undo">
@@ -164,24 +200,15 @@ export default function SimpleEditor() {
 
         {/* Text Color */}
         <div className="flex items-center gap-1 border-r border-purple-200 pr-2 relative">
-          <button onClick={() => setShowColorPicker(!showColorPicker)} className="p-1.5 hover:bg-purple-100 rounded flex items-center gap-1 transition" title="Text Color">
+          <button className="p-1.5 hover:bg-purple-100 rounded flex items-center gap-1 transition" title="Text Color" onClick={() => {
+            const color = prompt('Enter color code (e.g., #7c3aed, red, blue):', design.primaryColor)
+            if (color) {
+              execCommand('foreColor', color)
+            }
+          }}>
             <Palette className="w-4 h-4 text-purple-600" />
             <div className="w-3 h-3 rounded-full" style={{ backgroundColor: design.primaryColor }}></div>
           </button>
-          {showColorPicker && (
-            <div className="absolute top-full left-0 mt-1 bg-white border border-purple-200 rounded shadow-lg p-2 z-20">
-              <input
-                type="color"
-                value={design.primaryColor}
-                onChange={(e) => {
-                  setDesign({...design, primaryColor: e.target.value})
-                  execCommand('foreColor', e.target.value)
-                  setShowColorPicker(false)
-                }}
-                className="w-32 h-8 cursor-pointer"
-              />
-            </div>
-          )}
         </div>
 
         {/* Alignment */}
@@ -254,26 +281,32 @@ export default function SimpleEditor() {
         </div>
       </div>
 
-      {/* Editable Canvas */}
+      {/* Editable Canvas - Fixed scrolling */}
       <div 
-        className="flex-1 overflow-y-auto p-8"
+        className="flex-1 overflow-auto p-8"
         style={{ backgroundColor: design.backgroundColor }}
       >
-        <div className="max-w-5xl mx-auto">
+        <div className="max-w-5xl mx-auto py-4">
           {/* Instruction banner */}
           <div className="bg-purple-100 border border-purple-300 rounded-lg p-3 mb-4 text-sm text-purple-800 flex items-center gap-2">
             <Type className="w-4 h-4" />
-            <span>💡 Tip: Click anywhere to edit text. Select text to format using the toolbar above.</span>
+            <span>💡 Tip: Click anywhere to edit text. Select text to format using the toolbar above. Press Ctrl+S to save.</span>
           </div>
           
           <div 
             ref={editorRef}
             contentEditable
             suppressContentEditableWarning
-            className="bg-white shadow-xl rounded-xl p-8 min-h-[70vh] focus:outline-none prose prose-lg max-w-none border border-purple-100"
+            className="bg-white shadow-xl rounded-xl p-8 min-h-[60vh] focus:outline-none prose prose-lg max-w-none border border-purple-100"
             style={{ fontFamily: design.fontFamily }}
-            dangerouslySetInnerHTML={{ __html: htmlContent }}
-            onInput={(e) => setHtmlContent(e.currentTarget.innerHTML)}
+            onInput={() => {
+              // Just update on input, no state change needed to avoid re-render
+            }}
+            onBlur={(e) => {
+              // Update content on blur (optional)
+              const currentHtml = e.currentTarget.innerHTML
+              // You could auto-save here if needed
+            }}
           />
         </div>
       </div>
