@@ -131,7 +131,7 @@ export default function Pricing() {
                 
                 <Link to={typeof plan.price[billingCycle] === 'number' ? `/checkout/${plan.id}?cycle=${billingCycle}` : '/contact'}>
                   <Button className={`w-full ${isPopular ? 'bg-purple-600 hover:bg-purple-700' : 'bg-purple-800/50 hover:bg-purple-800'} text-white`}>
-                    {typeof plan.price[billingCycle] === 'number' ? 'Get Started' : 'Contact Sales'}
+                    Get Started
                   </Button>
                 </Link>
                 
