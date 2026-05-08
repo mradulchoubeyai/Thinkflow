@@ -23,9 +23,11 @@ export default async function handler(req, res) {
   try {
     const { amount, currency, receipt, notes } = req.body
 
-    // Validate amount (minimum 100 paise = ₹1)
-    if (!amount || amount < 100) {
-      return res.status(400).json({ error: 'Amount must be at least ₹1' })
+    console.log('Creating order with amount:', amount)
+
+    // Validate amount
+    if (!amount || amount < 100) { // 100 paise = ₹1
+      return res.status(400).json({ error: 'Amount must be at least ₹1 (100 paise)' })
     }
 
     const options = {
@@ -36,6 +38,8 @@ export default async function handler(req, res) {
     }
 
     const order = await razorpay.orders.create(options)
+
+    console.log('Order created:', order.id)
 
     res.status(200).json({
       id: order.id,

@@ -7,7 +7,7 @@ const plans = [
   {
     id: 'price_starter',
     name: 'Starter',
-    price: { monthly: 999, yearly: 799 },
+    price: { monthly: 1, yearly: 799 },
     razorpayPlanId: { monthly: 'plan_starter_monthly', yearly: 'plan_starter_yearly' },
     description: 'Perfect for beginners',
     icon: Zap,

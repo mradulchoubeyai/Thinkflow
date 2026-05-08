@@ -33,8 +33,6 @@ export default async function handler(req, res) {
     const isValid = expectedSignature === razorpay_signature
 
     if (isValid) {
-      // Payment is verified - update your database here
-      // You can update user subscription status, etc.
       res.status(200).json({ 
         success: true, 
         message: 'Payment verified successfully',

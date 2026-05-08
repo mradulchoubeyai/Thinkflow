@@ -9,7 +9,7 @@ import { loadRazorpayScript, formatCurrency } from '../lib/razorpay'
 const planDetails = {
   price_starter: { 
     name: 'Starter', 
-    monthly: 999, 
+    monthly: 1, 
     yearly: 799, 
     features: ['1,000 leads', '5 funnels', 'Email campaigns', 'WhatsApp templates', 'Basic analytics'] 
   },
