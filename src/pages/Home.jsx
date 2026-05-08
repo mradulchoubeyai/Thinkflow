@@ -1,8 +1,15 @@
-// src/pages/Home.jsx - Complete Purple Gradient Theme
+// src/pages/Home.jsx - Complete Purple Gradient Theme with Scroll Functionality
 import { Link } from 'react-router-dom'
 import { Button } from '../components/ui/button'
 
 export default function Home() {
+  const scrollToSection = (sectionId) => {
+    const element = document.getElementById(sectionId)
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' })
+    }
+  }
+
   const features = [
     { icon: '🚀', title: 'AI Funnel Builder', description: 'Generate complete websites from a single sentence. No coding needed.' },
     { icon: '📊', title: 'Smart CRM', description: 'Track leads, manage contacts, and automate follow-ups.' },
@@ -44,9 +51,15 @@ export default function Home() {
       <nav className="relative z-10 max-w-7xl mx-auto px-6 py-5 flex justify-between items-center">
         <Link to="/" className="text-2xl font-bold text-white tracking-tight">Thinkora</Link>
         <div className="hidden md:flex items-center space-x-8">
-          <Link to="/features" className="text-gray-300 hover:text-white transition text-sm font-medium">Features</Link>
-          <Link to="/about" className="text-gray-300 hover:text-white transition text-sm font-medium">About</Link>
-          <Link to="/blog" className="text-gray-300 hover:text-white transition text-sm font-medium">Blog</Link>
+          <button onClick={() => scrollToSection('features')} className="text-gray-300 hover:text-white transition text-sm font-medium cursor-pointer">
+            Features
+          </button>
+          <button onClick={() => scrollToSection('about')} className="text-gray-300 hover:text-white transition text-sm font-medium cursor-pointer">
+            About
+          </button>
+          <button onClick={() => scrollToSection('blog')} className="text-gray-300 hover:text-white transition text-sm font-medium cursor-pointer">
+            Blog
+          </button>
           <Link to="/pricing" className="text-gray-300 hover:text-white transition text-sm font-medium">Pricing</Link>
           <div className="w-px h-5 bg-gray-600" />
           <Link to="/login" className="text-gray-300 hover:text-white transition text-sm font-medium">Log In</Link>
@@ -67,17 +80,23 @@ export default function Home() {
           </span>
         </h1>
         <p className="text-lg md:text-xl text-gray-300 mt-6 max-w-2xl mx-auto">Not magic. Just Thinkora.</p>
-        <div className="mt-10">
+        <div className="mt-10 flex gap-4">
           <Link to="/signup">
             <Button className="bg-white text-purple-900 hover:bg-gray-100 px-8 py-3 rounded-xl text-base font-semibold shadow-lg">
               Get Started
             </Button>
           </Link>
+          <button 
+            onClick={() => scrollToSection('pricing')}
+            className="border border-purple-500 text-purple-300 hover:bg-purple-800/50 px-8 py-3 rounded-xl text-base font-semibold transition"
+          >
+            View Pricing
+          </button>
         </div>
       </div>
 
       {/* Features Section */}
-      <div className="relative z-10 py-20">
+      <div id="features" className="relative z-10 py-20 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-white">Everything You Need to Grow</h2>
@@ -95,6 +114,70 @@ export default function Home() {
         </div>
       </div>
 
+      {/* About Section */}
+      <div id="about" className="relative z-10 py-20 bg-purple-950/20 scroll-mt-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-white">About Thinkora</h2>
+            <p className="text-gray-300 mt-4 max-w-2xl mx-auto">We're on a mission to empower entrepreneurs</p>
+          </div>
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            <div>
+              <p className="text-gray-300 leading-relaxed mb-4">
+                Thinkora was founded with a simple belief: entrepreneurs shouldn't need to juggle multiple tools to run their business.
+              </p>
+              <p className="text-gray-300 leading-relaxed mb-4">
+                We've built an all-in-one platform that combines funnel building, lead management, email marketing, WhatsApp automation, course creation, and team collaboration - all under one roof.
+              </p>
+              <p className="text-gray-300 leading-relaxed">
+                Our AI-powered funnel builder helps you create stunning websites in seconds, while our intuitive CRM keeps your leads organized and nurtured.
+              </p>
+            </div>
+            <div className="bg-purple-900/30 rounded-xl border border-purple-800/50 p-8 text-center">
+              <div className="text-6xl mb-4">🚀</div>
+              <p className="text-white font-semibold text-lg">Trusted by 1,000+ entrepreneurs</p>
+              <p className="text-purple-300 text-sm mt-2">Growing businesses across India</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Blog Section */}
+      <div id="blog" className="relative z-10 py-20 scroll-mt-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-white">Latest from Our Blog</h2>
+            <p className="text-gray-300 mt-4 max-w-2xl mx-auto">Insights, tips, and strategies to grow your business</p>
+          </div>
+          <div className="grid md:grid-cols-3 gap-8">
+            <div className="bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 overflow-hidden hover:transform hover:-translate-y-1 transition">
+              <div className="p-6">
+                <div className="text-3xl mb-3">📝</div>
+                <h3 className="text-xl font-semibold text-white mb-2">How to Build High-Converting Funnels</h3>
+                <p className="text-gray-400 text-sm mb-4">Learn the secrets of creating funnels that convert visitors into paying customers.</p>
+                <button className="text-purple-400 hover:text-purple-300 text-sm font-medium">Read More →</button>
+              </div>
+            </div>
+            <div className="bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 overflow-hidden hover:transform hover:-translate-y-1 transition">
+              <div className="p-6">
+                <div className="text-3xl mb-3">🤖</div>
+                <h3 className="text-xl font-semibold text-white mb-2">AI in Marketing: A Game Changer</h3>
+                <p className="text-gray-400 text-sm mb-4">Discover how artificial intelligence is revolutionizing digital marketing.</p>
+                <button className="text-purple-400 hover:text-purple-300 text-sm font-medium">Read More →</button>
+              </div>
+            </div>
+            <div className="bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 overflow-hidden hover:transform hover:-translate-y-1 transition">
+              <div className="p-6">
+                <div className="text-3xl mb-3">📈</div>
+                <h3 className="text-xl font-semibold text-white mb-2">Lead Generation Strategies That Work</h3>
+                <p className="text-gray-400 text-sm mb-4">Proven tactics to attract, capture, and nurture more leads for your business.</p>
+                <button className="text-purple-400 hover:text-purple-300 text-sm font-medium">Read More →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Quote Section */}
       <div className="relative z-10 bg-purple-950/30 py-12">
         <div className="max-w-4xl mx-auto px-4 text-center">
@@ -106,7 +189,7 @@ export default function Home() {
       </div>
 
       {/* Pricing Section */}
-      <div className="relative z-10 py-20">
+      <div id="pricing" className="relative z-10 py-20 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-white">Simple, Transparent Pricing</h2>
@@ -164,15 +247,15 @@ export default function Home() {
             <div>
               <h3 className="font-semibold text-white mb-3">Product</h3>
               <ul className="space-y-2 text-sm text-gray-400">
-                <li><Link to="/features" className="hover:text-white">Features</Link></li>
+                <li><button onClick={() => scrollToSection('features')} className="hover:text-white">Features</button></li>
                 <li><Link to="/pricing" className="hover:text-white">Pricing</Link></li>
               </ul>
             </div>
             <div>
               <h3 className="font-semibold text-white mb-3">Company</h3>
               <ul className="space-y-2 text-sm text-gray-400">
-                <li><Link to="/about" className="hover:text-white">About</Link></li>
-                <li><Link to="/blog" className="hover:text-white">Blog</Link></li>
+                <li><button onClick={() => scrollToSection('about')} className="hover:text-white">About</button></li>
+                <li><button onClick={() => scrollToSection('blog')} className="hover:text-white">Blog</button></li>
               </ul>
             </div>
             <div>
