@@ -34,6 +34,54 @@ export default function EmailCampaigns() {
     setLoading(false)
   }
 
+  // Check email credits before sending
+  async function checkEmailCredits() {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return false
+    
+    // Get user's plan
+    const { data: subData } = await supabase
+      .from('subscriptions')
+      .select('plan_name')
+      .eq('user_id', user.id)
+      .eq('status', 'active')
+      .maybeSingle()
+    
+    const planName = subData?.plan_name || 'free'
+    const planLimits = {
+      free: 50,
+      starter: 250,
+      professional: 1000,
+      enterprise: Infinity
+    }
+    const limit = planLimits[planName]
+    
+    // Get current month's email usage
+    const startOfMonth = new Date()
+    startOfMonth.setDate(1)
+    startOfMonth.setHours(0, 0, 0, 0)
+    
+    const { count } = await supabase
+      .from('email_logs')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .gte('created_at', startOfMonth.toISOString())
+    
+    const remaining = limit - (count || 0)
+    
+    if (remaining <= 0) {
+      alert(`You've used all your email credits for this month (${limit}/${limit}). Upgrade to Professional for more credits.`)
+      return false
+    }
+    
+    if (selectedLeadIds.length > remaining) {
+      alert(`You only have ${remaining} email credits left this month. Please select fewer leads or upgrade.`)
+      return false
+    }
+    
+    return true
+  }
+
   async function handleSendCampaign() {
     if (!name) {
       alert('Please enter campaign name')
@@ -43,6 +91,10 @@ export default function EmailCampaigns() {
       alert('Please select at least one lead')
       return
     }
+
+    // Check email credits first
+    const hasCredits = await checkEmailCredits()
+    if (!hasCredits) return
 
     setSending(true)
 

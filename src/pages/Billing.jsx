@@ -6,6 +6,12 @@ import { Button } from '../components/ui/button'
 import ThemeCard from '../components/ui/ThemeCard'
 import { CreditCard, Calendar, Download, RefreshCw, AlertCircle, CheckCircle, XCircle, History } from 'lucide-react'
 
+const plans = [
+  { id: 'free', name: 'Free', monthly: 0, yearly: 0 },
+  { id: 'starter', name: 'Starter', monthly: 199, yearly: 1990 },
+  { id: 'professional', name: 'Professional', monthly: 699, yearly: 6990 },
+]
+
 export default function Billing() {
   const { user } = useAuth()
   const [loading, setLoading] = useState(false)
@@ -56,6 +62,40 @@ export default function Billing() {
     }
     
     setLoading(false)
+  }
+
+  async function handlePlanChange(newPlanId, billingCycle) {
+    const newPlan = plans.find(p => p.id === newPlanId)
+    const amount = billingCycle === 'monthly' ? newPlan.monthly : newPlan.yearly
+    
+    // If downgrading to Free
+    if (newPlanId === 'free') {
+      if (confirm(`Are you sure you want to downgrade to the Free plan? You will lose access to premium features.`)) {
+        setLoading(true)
+        const { error } = await supabase
+          .from('subscriptions')
+          .update({ 
+            plan_name: 'free', 
+            amount: 0,
+            billing_cycle: 'monthly',
+            status: 'active',
+            updated_at: new Date().toISOString()
+          })
+          .eq('user_id', user?.id)
+        
+        if (error) {
+          setError('Error downgrading: ' + error.message)
+        } else {
+          alert('Downgraded to Free plan successfully')
+          fetchBillingData()
+        }
+        setLoading(false)
+      }
+      return
+    }
+    
+    // Redirect to checkout for paid plans
+    window.location.href = `/checkout/${newPlanId}?cycle=${billingCycle}&upgrade=true`
   }
 
   const formatDate = (dateString) => {
@@ -124,13 +164,44 @@ export default function Billing() {
               </div>
             )}
             
+            {/* Change Plan Section */}
+            {subscription.plan_name !== 'enterprise' && (
+              <div className="mt-4 pt-4 border-t border-purple-800/50">
+                <p className="text-purple-300 text-sm mb-2">Change Plan</p>
+                <div className="flex flex-wrap gap-3">
+                  {subscription.plan_name !== 'starter' && (
+                    <button
+                      onClick={() => handlePlanChange('starter', 'monthly')}
+                      className="px-3 py-1 bg-gray-800 rounded text-sm text-gray-300 hover:bg-gray-700"
+                    >
+                      Starter (₹199/mo)
+                    </button>
+                  )}
+                  {subscription.plan_name !== 'professional' && (
+                    <button
+                      onClick={() => handlePlanChange('professional', 'monthly')}
+                      className="px-3 py-1 bg-purple-600 rounded text-sm text-white hover:bg-purple-700"
+                    >
+                      Professional (₹699/mo)
+                    </button>
+                  )}
+                  {subscription.plan_name !== 'free' && (
+                    <button
+                      onClick={() => handlePlanChange('free', 'monthly')}
+                      className="px-3 py-1 bg-red-900/50 rounded text-sm text-red-300 hover:bg-red-800/50"
+                    >
+                      Downgrade to Free
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap gap-3 pt-2">
               {subscription.plan_name !== 'free' && (
-                <>
-                  <Link to="/pricing">
-                    <Button className="bg-purple-600 text-white">Upgrade Plan</Button>
-                  </Link>
-                </>
+                <Link to="/pricing">
+                  <Button className="bg-purple-600 text-white">View All Plans</Button>
+                </Link>
               )}
             </div>
           </div>
@@ -151,7 +222,7 @@ export default function Billing() {
           <h2 className="text-lg font-semibold text-white">Subscription History</h2>
         </div>
         
-        {subscriptionHistory.length > 1 ? (
+        {subscriptionHistory.length > 0 ? (
           <div className="space-y-3">
             {subscriptionHistory.map((sub) => (
               <div key={sub.id} className="flex justify-between items-center p-3 bg-purple-900/20 rounded-lg">

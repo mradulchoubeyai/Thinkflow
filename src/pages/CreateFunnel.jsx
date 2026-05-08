@@ -75,6 +75,34 @@ export default function CreateFunnel() {
       return
     }
 
+    // Check funnel limit before creating
+    const { data: subData } = await supabase
+      .from('subscriptions')
+      .select('plan_name')
+      .eq('user_id', user.id)
+      .eq('status', 'active')
+      .maybeSingle()
+    
+    const planName = subData?.plan_name || 'free'
+    const limits = {
+      free: 1,
+      starter: 5,
+      professional: 50,
+      enterprise: Infinity
+    }
+    const limit = limits[planName]
+    
+    const { count } = await supabase
+      .from('funnels')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+    
+    if ((count || 0) >= limit) {
+      alert(`You've reached your funnel limit (${limit}). Upgrade to create more funnels.`)
+      setLoading(false)
+      return
+    }
+
     const { error } = await supabase.from('funnels').insert({
       title,
       slug,

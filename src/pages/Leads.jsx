@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
+import { Link } from 'react-router-dom'
 import ThemeCard from '../components/ui/ThemeCard'
 import SubscriptionGuard from '../components/SubscriptionGuard'
 
@@ -10,6 +11,8 @@ export default function Leads() {
   const [selectedLead, setSelectedLead] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [leadLimit, setLeadLimit] = useState(null)
+  const [leadUsage, setLeadUsage] = useState(0)
   
   // WhatsApp states
   const [templates, setTemplates] = useState([])
@@ -20,6 +23,7 @@ export default function Leads() {
   useEffect(() => {
     fetchLeads()
     fetchTemplates()
+    fetchLeadLimit()
   }, [])
 
   async function fetchLeads() {
@@ -27,7 +31,10 @@ export default function Leads() {
       .from('leads')
       .select('*, funnels(title)')
       .order('created_at', { ascending: false })
-    if (!error) setLeads(data)
+    if (!error) {
+      setLeads(data)
+      setLeadUsage(data?.length || 0)
+    }
     setLoading(false)
   }
 
@@ -37,6 +44,66 @@ export default function Leads() {
       .select('id, name, content')
       .order('created_at', { ascending: false })
     if (!error) setTemplates(data)
+  }
+
+  async function fetchLeadLimit() {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+    
+    const { data: subData } = await supabase
+      .from('subscriptions')
+      .select('plan_name')
+      .eq('user_id', user.id)
+      .eq('status', 'active')
+      .maybeSingle()
+    
+    const planName = subData?.plan_name || 'free'
+    const limits = {
+      free: 100,
+      starter: 500,
+      professional: 2000,
+      enterprise: Infinity
+    }
+    setLeadLimit(limits[planName])
+  }
+
+  async function checkLeadLimit() {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return false
+    
+    const { data: subData } = await supabase
+      .from('subscriptions')
+      .select('plan_name')
+      .eq('user_id', user.id)
+      .eq('status', 'active')
+      .maybeSingle()
+    
+    const planName = subData?.plan_name || 'free'
+    const limits = {
+      free: 100,
+      starter: 500,
+      professional: 2000,
+      enterprise: Infinity
+    }
+    const limit = limits[planName]
+    
+    const { count } = await supabase
+      .from('leads')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+    
+    if ((count || 0) >= limit) {
+      alert(`You've reached your lead limit (${limit}). Upgrade to capture more leads.`)
+      return false
+    }
+    
+    // Show warning if approaching limit
+    const remaining = limit - (count || 0)
+    if (remaining <= 10 && limit !== Infinity) {
+      alert(`Warning: You only have ${remaining} lead credits left. Upgrade to get more.`)
+    }
+    
+    return true
   }
 
   async function updateLeadStatus(id, newStatus) {
@@ -129,6 +196,11 @@ export default function Leads() {
     return matchesSearch && matchesStatus
   })
 
+  const getUsagePercentage = () => {
+    if (!leadLimit || leadLimit === Infinity) return 0
+    return Math.min((leadUsage / leadLimit) * 100, 100)
+  }
+
   if (loading) return <div className="p-8 text-center text-purple-300">Loading leads...</div>
 
   return (
@@ -143,6 +215,32 @@ export default function Leads() {
             Export CSV
           </Button>
         </div>
+
+        {/* Lead Usage Indicator */}
+        {leadLimit && leadLimit !== Infinity && (
+          <div className="mb-6 p-4 bg-purple-900/30 rounded-xl border border-purple-800/50">
+            <div className="flex justify-between text-sm text-purple-300 mb-2">
+              <span>Lead Usage</span>
+              <span>{leadUsage} / {leadLimit}</span>
+            </div>
+            <div className="w-full bg-gray-700 rounded-full h-2">
+              <div 
+                className="bg-purple-600 h-2 rounded-full transition-all"
+                style={{ width: `${getUsagePercentage()}%` }}
+              />
+            </div>
+            {leadUsage >= leadLimit && (
+              <p className="text-yellow-400 text-sm mt-2">
+                Lead limit reached. <Link to="/pricing" className="underline">Upgrade</Link> to capture more leads.
+              </p>
+            )}
+            {leadUsage >= leadLimit * 0.8 && leadUsage < leadLimit && (
+              <p className="text-yellow-400 text-xs mt-2">
+                You're approaching your lead limit. <Link to="/pricing" className="underline">Upgrade</Link> for more.
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Search and Filter */}
         <div className="flex gap-4 mb-6">
@@ -179,7 +277,7 @@ export default function Leads() {
                 <th className="text-left p-3 text-sm font-semibold text-purple-300">Tags</th>
                 <th className="text-left p-3 text-sm font-semibold text-purple-300">Date</th>
                 <th className="text-left p-3 text-sm font-semibold text-purple-300">Actions</th>
-              </tr>
+               </tr>
             </thead>
             <tbody>
               {filteredLeads.map((lead) => (
