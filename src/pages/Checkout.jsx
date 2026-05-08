@@ -4,19 +4,32 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { Button } from '../components/ui/button'
 import { CreditCard, Zap, Shield, CheckCircle, Banknote, Smartphone, Landmark, Loader2 } from 'lucide-react'
-import { loadRazorpayScript, formatCurrency } from '../lib/razorpay'
+
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]')) {
+      resolve(true)
+      return
+    }
+    const script = document.createElement('script')
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    script.onload = () => resolve(true)
+    script.onerror = () => resolve(false)
+    document.body.appendChild(script)
+  })
+}
 
 const planDetails = {
   price_starter: { 
     name: 'Starter', 
     monthly: 1, 
-    yearly: 799, 
+    yearly: 1, 
     features: ['1,000 leads', '5 funnels', 'Email campaigns', 'WhatsApp templates', 'Basic analytics'] 
   },
   price_professional: { 
     name: 'Professional', 
-    monthly: 2499, 
-    yearly: 1999, 
+    monthly: 1, 
+    yearly: 1, 
     features: ['10,000 leads', 'Unlimited funnels', 'AI generation', 'Course creation', 'Priority support', 'API access'] 
   },
 }
@@ -45,7 +58,6 @@ export default function Checkout() {
     setLoading(true)
     setError('')
 
-    // Load Razorpay script
     const isScriptLoaded = await loadRazorpayScript()
     if (!isScriptLoaded) {
       setError('Failed to load payment gateway. Please refresh and try again.')
@@ -53,18 +65,17 @@ export default function Checkout() {
       return
     }
 
-    const amount = (billingCycle === 'monthly' ? plan.monthly : plan.yearly) * 100 // Convert to paise
+    const amountInRupees = billingCycle === 'monthly' ? plan.monthly : plan.yearly
+    const amountInPaise = amountInRupees * 100
     const planName = plan.name
 
     try {
-      // Create order via backend
       const response = await fetch('/api/create-razorpay-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amount: amount,
+          amount: amountInPaise,
           currency: 'INR',
-          receipt: `order_${Date.now()}`,
           notes: {
             plan_name: planName,
             billing_cycle: billingCycle,
@@ -76,7 +87,7 @@ export default function Checkout() {
 
       const order = await response.json()
 
-      if (!order.id) {
+      if (!response.ok) {
         throw new Error(order.error || 'Failed to create order')
       }
 
@@ -86,10 +97,8 @@ export default function Checkout() {
         currency: order.currency,
         name: 'Thinkora',
         description: `${planName} Plan - ${billingCycle} subscription`,
-        image: '/thinkora-logo.png',
         order_id: order.id,
         handler: async function (response) {
-          // Verify payment with backend
           const verifyResponse = await fetch('/api/verify-razorpay-payment', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -103,8 +112,7 @@ export default function Checkout() {
           const verification = await verifyResponse.json()
           
           if (verification.success) {
-            // Payment verified - redirect to success page
-            window.location.href = `/payment-success?payment_id=${response.razorpay_payment_id}&order_id=${response.razorpay_order_id}&amount=${amount/100}&plan=${planName}&cycle=${billingCycle}`
+            window.location.href = `/payment-success?payment_id=${response.razorpay_payment_id}&order_id=${response.razorpay_order_id}&amount=${amountInRupees}&plan=${planName}`
           } else {
             setError('Payment verification failed. Please contact support.')
             setLoading(false)
@@ -113,12 +121,6 @@ export default function Checkout() {
         prefill: {
           name: user.user_metadata?.full_name || '',
           email: user.email,
-          contact: ''
-        },
-        notes: {
-          plan_name: planName,
-          billing_cycle: billingCycle,
-          user_id: user.id
         },
         theme: {
           color: '#7c3aed'
@@ -142,13 +144,12 @@ export default function Checkout() {
   if (!plan) return null
 
   const amount = billingCycle === 'monthly' ? plan.monthly : plan.yearly
-  const formattedAmount = formatCurrency(amount)
+  const formattedAmount = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0 }).format(amount)
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900 py-12">
       <div className="max-w-4xl mx-auto px-4">
         <div className="grid md:grid-cols-2 gap-8">
-          {/* Order Summary */}
           <div className="bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 p-6">
             <h2 className="text-xl font-bold text-white mb-4">Order Summary</h2>
             
@@ -180,7 +181,6 @@ export default function Checkout() {
             </div>
           </div>
           
-          {/* Payment Form */}
           <div className="bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 p-6">
             <h2 className="text-xl font-bold text-white mb-4">Payment Details</h2>
             
@@ -212,23 +212,12 @@ export default function Checkout() {
                 </div>
               </div>
 
-              {/* Payment Methods Accepted */}
               <div className="bg-purple-900/20 rounded-lg p-4">
-                <p className="text-purple-300 text-sm mb-3">We accept:</p>
-                <div className="flex flex-wrap gap-3">
-                  <div className="flex items-center gap-1 text-purple-300 text-xs">
-                    <CreditCard className="w-3 h-3" /> Cards
-                  </div>
-                  <div className="flex items-center gap-1 text-purple-300 text-xs">
-                    <Banknote className="w-3 h-3" /> NetBanking
-                  </div>
-                  <div className="flex items-center gap-1 text-purple-300 text-xs">
-                    <Smartphone className="w-3 h-3" /> UPI
-                  </div>
-                  <div className="flex items-center gap-1 text-purple-300 text-xs">
-                    <Landmark className="w-3 h-3" /> Wallets
-                  </div>
+                <p className="text-purple-300 text-sm mb-3">Test Card:</p>
+                <div className="bg-gray-800 p-2 rounded font-mono text-sm text-white">
+                  4111 1111 1111 1111
                 </div>
+                <p className="text-xs text-purple-400 mt-2">Any future expiry, any CVV</p>
               </div>
               
               <Button
@@ -250,10 +239,7 @@ export default function Checkout() {
               </Button>
               
               <p className="text-xs text-purple-400 text-center">
-                By completing this purchase, you agree to our Terms of Service and Privacy Policy.
-                <br />
                 Your subscription will automatically renew unless cancelled.
-                You can cancel anytime from your billing settings.
               </p>
             </div>
           </div>

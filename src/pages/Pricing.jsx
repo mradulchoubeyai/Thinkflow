@@ -7,8 +7,7 @@ const plans = [
   {
     id: 'price_starter',
     name: 'Starter',
-    price: { monthly: 1, yearly: 799 },
-    razorpayPlanId: { monthly: 'plan_starter_monthly', yearly: 'plan_starter_yearly' },
+    price: { monthly: 1, yearly: 1 },
     description: 'Perfect for beginners',
     icon: Zap,
     features: [
@@ -24,8 +23,7 @@ const plans = [
   {
     id: 'price_professional',
     name: 'Professional',
-    price: { monthly: 2499, yearly: 1999 },
-    razorpayPlanId: { monthly: 'plan_professional_monthly', yearly: 'plan_professional_yearly' },
+    price: { monthly: 1, yearly: 1 },
     description: 'Most popular for growing businesses',
     icon: Rocket,
     features: [
@@ -62,117 +60,18 @@ const plans = [
 
 export default function Pricing() {
   const [billingCycle, setBillingCycle] = useState('monthly')
-  const [loading, setLoading] = useState(false)
-
-  // Load Razorpay script dynamically
-  const loadRazorpayScript = () => {
-    return new Promise((resolve) => {
-      const script = document.createElement('script')
-      script.src = 'https://checkout.razorpay.com/v1/checkout.js'
-      script.onload = () => resolve(true)
-      script.onerror = () => resolve(false)
-      document.body.appendChild(script)
-    })
-  }
-
-  const handlePayment = async (plan) => {
-    if (typeof plan.price[billingCycle] !== 'number') {
-      // Custom plan - redirect to contact
-      window.location.href = '/contact'
-      return
-    }
-
-    setLoading(true)
-
-    // Load Razorpay script if not already loaded
-    const isScriptLoaded = await loadRazorpayScript()
-    if (!isScriptLoaded) {
-      alert('Failed to load payment gateway. Please refresh and try again.')
-      setLoading(false)
-      return
-    }
-
-    const amount = plan.price[billingCycle]
-    const planName = plan.name
-    const planId = plan.razorpayPlanId?.[billingCycle]
-
-    // Create order via backend
-    try {
-      const response = await fetch('/api/create-razorpay-order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amount: amount,
-          currency: 'INR',
-          planId: planId,
-          planName: planName,
-          billingCycle: billingCycle
-        })
-      })
-
-      const order = await response.json()
-
-      if (!order.id) {
-        throw new Error('Failed to create order')
-      }
-
-      const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-        amount: order.amount,
-        currency: order.currency,
-        name: 'Thinkora',
-        description: `${planName} Plan - ${billingCycle} subscription`,
-        image: '/logo.png',
-        order_id: order.id,
-        handler: function (response) {
-          // Payment successful - redirect to success page
-          window.location.href = `/payment-success?payment_id=${response.razorpay_payment_id}&order_id=${response.razorpay_order_id}`
-        },
-        prefill: {
-          name: '',
-          email: '',
-          contact: ''
-        },
-        notes: {
-          plan_name: planName,
-          billing_cycle: billingCycle
-        },
-        theme: {
-          color: '#7c3aed'
-        },
-        modal: {
-          ondismiss: function() {
-            setLoading(false)
-          }
-        }
-      }
-
-      const razorpay = new window.Razorpay(options)
-      razorpay.open()
-    } catch (error) {
-      console.error('Payment error:', error)
-      alert('Something went wrong. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900 py-16">
-      {/* Load Razorpay script meta tag */}
-      <script src="https://checkout.razorpay.com/v1/checkout.js" defer />
-      
       <div className="max-w-7xl mx-auto px-4">
-        {/* Header */}
         <div className="text-center mb-12">
           <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
             Simple, Transparent Pricing
           </h1>
           <p className="text-purple-300 text-lg max-w-2xl mx-auto">
-            Choose the plan that fits your business. No hidden fees. Upgrade or downgrade anytime.
+            Choose the plan that fits your business. Test with ₹1!
           </p>
           
-          {/* Billing Toggle */}
           <div className="inline-flex bg-purple-900/30 rounded-lg p-1 mt-8">
             <button
               onClick={() => setBillingCycle('monthly')}
@@ -193,7 +92,6 @@ export default function Pricing() {
           </div>
         </div>
 
-        {/* Pricing Cards */}
         <div className="grid md:grid-cols-3 gap-8">
           {plans.map((plan, idx) => {
             const Icon = plan.icon
@@ -231,13 +129,11 @@ export default function Pricing() {
                   )}
                 </div>
                 
-                <Button 
-                  onClick={() => handlePayment(plan)}
-                  disabled={loading}
-                  className={`w-full ${isPopular ? 'bg-purple-600 hover:bg-purple-700' : 'bg-purple-800/50 hover:bg-purple-800'} text-white`}
-                >
-                  {loading ? 'Processing...' : (typeof plan.price[billingCycle] === 'number' ? 'Get Started' : 'Contact Sales')}
-                </Button>
+                <Link to={typeof plan.price[billingCycle] === 'number' ? `/checkout/${plan.id}?cycle=${billingCycle}` : '/contact'}>
+                  <Button className={`w-full ${isPopular ? 'bg-purple-600 hover:bg-purple-700' : 'bg-purple-800/50 hover:bg-purple-800'} text-white`}>
+                    {typeof plan.price[billingCycle] === 'number' ? 'Get Started' : 'Contact Sales'}
+                  </Button>
+                </Link>
                 
                 <div className="mt-6 pt-6 border-t border-purple-800/50">
                   <p className="text-white text-sm font-medium mb-3">What's included:</p>
@@ -255,18 +151,14 @@ export default function Pricing() {
           })}
         </div>
 
-        {/* FAQ Section */}
         <div className="mt-16 text-center">
           <div className="bg-purple-900/20 rounded-lg p-6 max-w-2xl mx-auto">
             <p className="text-purple-300 text-sm">
-              💳 All payments are processed securely via Razorpay. 
+              💳 Test payment: Use card number <span className="font-mono bg-purple-800 px-2 py-1 rounded">4111 1111 1111 1111</span>
               <br />
-              You can pay using Credit/Debit Cards, NetBanking, UPI, or Wallets.
+              Any future expiry, any CVV. Amount is ₹1 for testing.
             </p>
           </div>
-          <p className="text-purple-300 text-sm mt-4">
-            Need a custom plan? <Link to="/contact" className="text-purple-400 underline">Contact our sales team</Link>
-          </p>
         </div>
       </div>
     </div>

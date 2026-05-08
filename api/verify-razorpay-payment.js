@@ -2,7 +2,6 @@
 import crypto from 'crypto'
 
 export default async function handler(req, res) {
-  // Enable CORS
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
@@ -33,8 +32,8 @@ export default async function handler(req, res) {
     const isValid = expectedSignature === razorpay_signature
 
     if (isValid) {
-      res.status(200).json({ 
-        success: true, 
+      res.status(200).json({
+        success: true,
         message: 'Payment verified successfully',
         payment_id: razorpay_payment_id,
         order_id: razorpay_order_id
