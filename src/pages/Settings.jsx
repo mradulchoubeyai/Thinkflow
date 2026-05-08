@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
+import { Link } from 'react-router-dom'
 import { Button } from '../components/ui/button'
 import ThemeCard from '../components/ui/ThemeCard'
 import { 
@@ -18,7 +19,11 @@ import {
   EyeOff,
   Save,
   Trash2,
-  AlertCircle
+  AlertCircle,
+  History,
+  Calendar,
+  Download,
+  Crown
 } from 'lucide-react'
 
 export default function Settings() {
@@ -44,6 +49,11 @@ export default function Settings() {
   const [showNewKey, setShowNewKey] = useState(null)
   const [copied, setCopied] = useState(false)
   
+  // Billing state
+  const [subscription, setSubscription] = useState(null)
+  const [invoices, setInvoices] = useState([])
+  const [subscriptionHistory, setSubscriptionHistory] = useState([])
+
   // Notifications state
   const [notifications, setNotifications] = useState({
     marketing: true,
@@ -58,7 +68,38 @@ export default function Settings() {
       setEmail(user.email || '')
     }
     fetchApiKeys()
+    fetchBillingData()
   }, [user])
+
+  async function fetchBillingData() {
+    // Fetch current subscription
+    const { data: subData } = await supabase
+      .from('subscriptions')
+      .select('*')
+      .eq('user_id', user?.id)
+      .eq('status', 'active')
+      .maybeSingle()
+    
+    if (subData) setSubscription(subData)
+    
+    // Fetch invoices
+    const { data: invData } = await supabase
+      .from('invoices')
+      .select('*')
+      .eq('user_id', user?.id)
+      .order('created_at', { ascending: false })
+    
+    if (invData) setInvoices(invData)
+    
+    // Fetch subscription history
+    const { data: historyData } = await supabase
+      .from('subscriptions')
+      .select('*')
+      .eq('user_id', user?.id)
+      .order('created_at', { ascending: false })
+    
+    if (historyData) setSubscriptionHistory(historyData)
+  }
 
   async function fetchApiKeys() {
     const { data, error } = await supabase
@@ -122,7 +163,6 @@ export default function Settings() {
     setLoading(true)
     setMessage({ type: '', text: '' })
     
-    // Get current user
     const { data: { user: currentUser } } = await supabase.auth.getUser()
     
     if (!currentUser) {
@@ -171,28 +211,45 @@ export default function Settings() {
     setTimeout(() => setCopied(false), 2000)
   }
 
-  // Simplified tabs - removed API Keys for non-developers (can be added back)
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A'
+    return new Date(dateString).toLocaleDateString('en-IN', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    })
+  }
+
+  const getPlanBadge = (planName) => {
+    const colors = {
+      free: 'bg-gray-600',
+      starter: 'bg-blue-600',
+      professional: 'bg-purple-600',
+      enterprise: 'bg-amber-600'
+    }
+    return colors[planName?.toLowerCase()] || 'bg-gray-600'
+  }
+
   const tabs = [
     { id: 'profile', label: 'Profile', icon: User },
     { id: 'security', label: 'Security', icon: Lock },
+    { id: 'billing', label: 'Billing', icon: CreditCard },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'danger', label: 'Danger Zone', icon: Shield },
   ]
 
-  // Optional: Add API Keys tab for developers
-  const showApiTab = true // Set to false to hide API Keys
+  const showApiTab = true
   if (showApiTab) {
-    tabs.splice(2, 0, { id: 'api', label: 'API Keys', icon: Key })
+    tabs.splice(3, 0, { id: 'api', label: 'API Keys', icon: Key })
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-5xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-white">Settings</h1>
-        <p className="text-purple-300 mt-1">Manage your account preferences</p>
+        <p className="text-purple-300 mt-1">Manage your account and billing</p>
       </div>
 
-      {/* Message Alert */}
       {message.text && (
         <div className={`mb-4 p-3 rounded-lg ${
           message.type === 'success' ? 'bg-green-900/30 border border-green-700 text-green-300' : 'bg-red-900/30 border border-red-700 text-red-300'
@@ -237,7 +294,6 @@ export default function Settings() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     className="w-full bg-gray-800 border border-purple-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                    placeholder="Your full name"
                   />
                 </div>
                 <div>
@@ -319,6 +375,103 @@ export default function Settings() {
             </ThemeCard>
           )}
 
+          {/* Billing Tab */}
+          {activeTab === 'billing' && (
+            <div className="space-y-4">
+              {/* Current Plan */}
+              <ThemeCard>
+                <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                  <Crown className="w-5 h-5 text-purple-400" />
+                  Current Plan
+                </h2>
+                {subscription ? (
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${getPlanBadge(subscription.plan_name)} text-white mb-2`}>
+                          {subscription.plan_name?.charAt(0).toUpperCase() + subscription.plan_name?.slice(1)}
+                        </span>
+                        <p className="text-white text-sm capitalize">{subscription.billing_cycle} billing</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-white font-bold">₹{subscription.amount}/{subscription.billing_cycle === 'monthly' ? 'month' : 'year'}</p>
+                        <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full mt-1 bg-green-900/50 text-green-300">
+                          <Check className="w-3 h-3" /> Active
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-3 pt-2">
+                      <Link to="/pricing">
+                        <Button className="bg-purple-600 text-white">Upgrade Plan</Button>
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-4">
+                    <p className="text-purple-300 mb-3">You are on the Free plan</p>
+                    <Link to="/pricing">
+                      <Button className="bg-purple-600 text-white">View Plans</Button>
+                    </Link>
+                  </div>
+                )}
+              </ThemeCard>
+
+              {/* Transaction History */}
+              <ThemeCard>
+                <div className="flex items-center gap-2 mb-4">
+                  <History className="w-5 h-5 text-purple-400" />
+                  <h2 className="text-lg font-semibold text-white">Transaction History</h2>
+                </div>
+                {invoices.length > 0 ? (
+                  <div className="space-y-2">
+                    {invoices.map((invoice) => (
+                      <div key={invoice.id} className="flex justify-between items-center p-3 bg-purple-900/20 rounded-lg">
+                        <div>
+                          <p className="text-white">{formatDate(invoice.created_at)}</p>
+                          <p className="text-xs text-purple-400 capitalize">{invoice.status}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-white font-medium">₹{invoice.amount}</p>
+                          {invoice.invoice_url && (
+                            <a href={invoice.invoice_url} target="_blank" rel="noopener noreferrer" className="text-xs text-purple-400 hover:text-purple-300 flex items-center gap-1">
+                              <Download className="w-3 h-3" /> PDF
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-center text-purple-300 py-6">No transactions yet</p>
+                )}
+              </ThemeCard>
+
+              {/* Subscription History */}
+              {subscriptionHistory.length > 1 && (
+                <ThemeCard>
+                  <div className="flex items-center gap-2 mb-4">
+                    <Calendar className="w-5 h-5 text-purple-400" />
+                    <h2 className="text-lg font-semibold text-white">Subscription History</h2>
+                  </div>
+                  <div className="space-y-2">
+                    {subscriptionHistory.filter(s => s.plan_name !== 'free').map((sub) => (
+                      <div key={sub.id} className="flex justify-between items-center p-3 bg-purple-900/20 rounded-lg">
+                        <div>
+                          <p className="text-white font-medium capitalize">{sub.plan_name} Plan</p>
+                          <p className="text-xs text-purple-400">{formatDate(sub.created_at)}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-white font-medium">₹{sub.amount}/{sub.billing_cycle === 'monthly' ? 'month' : 'year'}</p>
+                          <span className="text-xs text-yellow-400">{sub.status}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ThemeCard>
+              )}
+            </div>
+          )}
+
           {/* API Keys Tab */}
           {activeTab === 'api' && (
             <ThemeCard>
@@ -343,10 +496,7 @@ export default function Settings() {
                   <p className="text-green-300 text-sm mb-2">Your new API key:</p>
                   <code className="block bg-gray-900 p-2 rounded text-sm font-mono break-all">{showNewKey}</code>
                   <p className="text-yellow-400 text-xs mt-2">⚠️ Copy this key now. It won't be shown again!</p>
-                  <button
-                    onClick={() => copyToClipboard(showNewKey)}
-                    className="mt-2 text-sm text-purple-300 hover:text-purple-200"
-                  >
+                  <button onClick={() => copyToClipboard(showNewKey)} className="mt-2 text-sm text-purple-300 hover:text-purple-200">
                     {copied ? '✓ Copied!' : '📋 Copy to clipboard'}
                   </button>
                   <Button onClick={() => setShowNewKey(null)} size="sm" className="mt-2 bg-purple-600 text-white">Close</Button>
@@ -364,17 +514,10 @@ export default function Settings() {
                         <p className="text-xs text-purple-400">Created: {new Date(key.created_at).toLocaleDateString()}</p>
                       </div>
                       <div className="flex gap-2">
-                        <button
-                          onClick={() => copyToClipboard(key.key)}
-                          className="p-1 hover:bg-purple-700 rounded transition"
-                          title="Copy key"
-                        >
+                        <button onClick={() => copyToClipboard(key.key)} className="p-1 hover:bg-purple-700 rounded transition" title="Copy key">
                           <Copy className="w-4 h-4 text-purple-400" />
                         </button>
-                        <button
-                          onClick={() => deleteApiKey(key.id)}
-                          className="p-1 hover:bg-red-700 rounded transition"
-                        >
+                        <button onClick={() => deleteApiKey(key.id)} className="p-1 hover:bg-red-700 rounded transition">
                           <Trash2 className="w-4 h-4 text-red-400" />
                         </button>
                       </div>
@@ -391,54 +534,20 @@ export default function Settings() {
             <ThemeCard>
               <h2 className="text-lg font-semibold text-white mb-4">Notification Preferences</h2>
               <div className="space-y-3">
-                <label className="flex items-center justify-between p-3 bg-purple-900/20 rounded-lg cursor-pointer hover:bg-purple-900/30 transition">
-                  <div>
-                    <span className="text-white">Marketing emails</span>
-                    <p className="text-xs text-purple-400">News, features, and product updates</p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={notifications.marketing}
-                    onChange={(e) => setNotifications({...notifications, marketing: e.target.checked})}
-                    className="w-5 h-5 rounded border-purple-600 bg-gray-800"
-                  />
-                </label>
-                <label className="flex items-center justify-between p-3 bg-purple-900/20 rounded-lg cursor-pointer hover:bg-purple-900/30 transition">
-                  <div>
-                    <span className="text-white">Security alerts</span>
-                    <p className="text-xs text-purple-400">Login alerts and security notifications</p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={notifications.security}
-                    onChange={(e) => setNotifications({...notifications, security: e.target.checked})}
-                    className="w-5 h-5 rounded border-purple-600 bg-gray-800"
-                  />
-                </label>
-                <label className="flex items-center justify-between p-3 bg-purple-900/20 rounded-lg cursor-pointer hover:bg-purple-900/30 transition">
-                  <div>
-                    <span className="text-white">Product updates</span>
-                    <p className="text-xs text-purple-400">New features and improvements</p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={notifications.updates}
-                    onChange={(e) => setNotifications({...notifications, updates: e.target.checked})}
-                    className="w-5 h-5 rounded border-purple-600 bg-gray-800"
-                  />
-                </label>
-                <label className="flex items-center justify-between p-3 bg-purple-900/20 rounded-lg cursor-pointer hover:bg-purple-900/30 transition">
-                  <div>
-                    <span className="text-white">Billing updates</span>
-                    <p className="text-xs text-purple-400">Invoices, payments, and subscription changes</p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={notifications.billing}
-                    onChange={(e) => setNotifications({...notifications, billing: e.target.checked})}
-                    className="w-5 h-5 rounded border-purple-600 bg-gray-800"
-                  />
-                </label>
+                {Object.entries(notifications).map(([key, value]) => (
+                  <label key={key} className="flex items-center justify-between p-3 bg-purple-900/20 rounded-lg cursor-pointer hover:bg-purple-900/30 transition">
+                    <div>
+                      <span className="text-white capitalize">{key} updates</span>
+                      <p className="text-xs text-purple-400">Receive notifications about {key}</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={value}
+                      onChange={(e) => setNotifications({...notifications, [key]: e.target.checked})}
+                      className="w-5 h-5 rounded border-purple-600 bg-gray-800"
+                    />
+                  </label>
+                ))}
               </div>
               <Button className="mt-4 bg-purple-600 text-white hover:bg-purple-700">
                 Save Preferences
@@ -472,11 +581,7 @@ export default function Settings() {
                 <div className="p-4 bg-purple-900/20 rounded-lg border border-purple-700">
                   <p className="text-white font-medium mb-2">Sign Out</p>
                   <p className="text-sm text-purple-300 mb-3">Sign out from your current session.</p>
-                  <Button
-                    onClick={signOut}
-                    variant="outline"
-                    className="border-purple-600 text-purple-300 hover:bg-purple-700"
-                  >
+                  <Button onClick={signOut} variant="outline" className="border-purple-600 text-purple-300 hover:bg-purple-700">
                     <LogOut className="w-4 h-4 mr-2" />
                     Sign Out
                   </Button>
