@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
 import { sendEmail, createCampaignEmail } from '../services/emailService'
 import ThemeCard from '../components/ui/ThemeCard'
+import SubscriptionGuard from '../components/SubscriptionGuard'
 
 export default function EmailCampaigns() {
   const [campaigns, setCampaigns] = useState([])
@@ -150,106 +151,108 @@ export default function EmailCampaigns() {
   if (loading) return <div className="p-8 text-center text-purple-300">Loading campaigns...</div>
 
   return (
-    <div className="max-w-6xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-white">Email Campaigns</h1>
-        <Button onClick={() => setShowForm(!showForm)} className="bg-purple-600 text-white hover:bg-purple-700">
-          {showForm ? 'Cancel' : 'New Campaign'}
-        </Button>
-      </div>
-
-      {showForm && (
-        <div className="mb-6 p-6 bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50">
-          <h2 className="font-semibold text-white mb-4">Create Campaign</h2>
-          <div className="space-y-4">
-            <input
-              type="text"
-              placeholder="Campaign Name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
-              required
-            />
-            
-            <select
-              value={selectedTemplate}
-              onChange={(e) => setSelectedTemplate(e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-            >
-              <option value="">Use custom content (no template)</option>
-              {templates.map(t => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
-            </select>
-
-            <input
-              type="text"
-              placeholder="Subject (or leave blank to use template)"
-              value={customSubject}
-              onChange={(e) => setCustomSubject(e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
-            />
-            
-            <textarea
-              placeholder="Email content (HTML supported)"
-              value={customContent}
-              onChange={(e) => setCustomContent(e.target.value)}
-              rows={6}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 font-mono text-sm"
-            />
-
-            <div className="border border-purple-700 rounded-lg p-3 bg-purple-900/20">
-              <p className="font-medium text-white mb-2">Select Leads ({selectedLeadIds.length} selected)</p>
-              <div className="max-h-48 overflow-y-auto space-y-1">
-                {leads.map(lead => (
-                  <label key={lead.id} className="flex items-center gap-2 p-1 hover:bg-purple-800/30 rounded transition text-gray-300">
-                    <input
-                      type="checkbox"
-                      checked={selectedLeadIds.includes(lead.id)}
-                      onChange={() => toggleLead(lead.id)}
-                      className="rounded border-purple-500 bg-gray-800"
-                    />
-                    <span className="text-sm">{lead.name || 'No name'} - {lead.email || 'No email'}</span>
-                  </label>
-                ))}
-                {leads.length === 0 && (
-                  <p className="text-gray-400 text-sm">No leads found. Create some leads first.</p>
-                )}
-              </div>
-            </div>
-
-            <Button onClick={handleSendCampaign} disabled={sending} className="bg-purple-600 text-white hover:bg-purple-700 w-full">
-              {sending ? 'Sending...' : 'Send Campaign'}
-            </Button>
-          </div>
+    <SubscriptionGuard feature="emailCredits">
+      <div className="max-w-6xl mx-auto">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold text-white">Email Campaigns</h1>
+          <Button onClick={() => setShowForm(!showForm)} className="bg-purple-600 text-white hover:bg-purple-700">
+            {showForm ? 'Cancel' : 'New Campaign'}
+          </Button>
         </div>
-      )}
 
-      <div className="space-y-3">
-        {campaigns.map((campaign) => (
-          <ThemeCard key={campaign.id}>
-            <div className="flex justify-between items-start">
-              <div>
-                <h3 className="font-semibold text-white">{campaign.name}</h3>
-                <p className="text-sm text-purple-300">Subject: {campaign.subject}</p>
-                <p className="text-xs text-gray-500 mt-1">
-                  Sent: {campaign.sent_at ? new Date(campaign.sent_at).toLocaleString() : 'Draft'}
-                </p>
+        {showForm && (
+          <div className="mb-6 p-6 bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50">
+            <h2 className="font-semibold text-white mb-4">Create Campaign</h2>
+            <div className="space-y-4">
+              <input
+                type="text"
+                placeholder="Campaign Name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                required
+              />
+              
+              <select
+                value={selectedTemplate}
+                onChange={(e) => setSelectedTemplate(e.target.value)}
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+              >
+                <option value="">Use custom content (no template)</option>
+                {templates.map(t => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </select>
+
+              <input
+                type="text"
+                placeholder="Subject (or leave blank to use template)"
+                value={customSubject}
+                onChange={(e) => setCustomSubject(e.target.value)}
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              />
+              
+              <textarea
+                placeholder="Email content (HTML supported)"
+                value={customContent}
+                onChange={(e) => setCustomContent(e.target.value)}
+                rows={6}
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 font-mono text-sm"
+              />
+
+              <div className="border border-purple-700 rounded-lg p-3 bg-purple-900/20">
+                <p className="font-medium text-white mb-2">Select Leads ({selectedLeadIds.length} selected)</p>
+                <div className="max-h-48 overflow-y-auto space-y-1">
+                  {leads.map(lead => (
+                    <label key={lead.id} className="flex items-center gap-2 p-1 hover:bg-purple-800/30 rounded transition text-gray-300">
+                      <input
+                        type="checkbox"
+                        checked={selectedLeadIds.includes(lead.id)}
+                        onChange={() => toggleLead(lead.id)}
+                        className="rounded border-purple-500 bg-gray-800"
+                      />
+                      <span className="text-sm">{lead.name || 'No name'} - {lead.email || 'No email'}</span>
+                    </label>
+                  ))}
+                  {leads.length === 0 && (
+                    <p className="text-gray-400 text-sm">No leads found. Create some leads first.</p>
+                  )}
+                </div>
               </div>
-              <span className={`px-2 py-1 rounded-full text-xs ${
-                campaign.status === 'sent' ? 'bg-green-900/50 text-green-300' : 'bg-gray-700 text-gray-400'
-              }`}>
-                {campaign.status}
-              </span>
+
+              <Button onClick={handleSendCampaign} disabled={sending} className="bg-purple-600 text-white hover:bg-purple-700 w-full">
+                {sending ? 'Sending...' : 'Send Campaign'}
+              </Button>
             </div>
-          </ThemeCard>
-        ))}
-        {campaigns.length === 0 && !showForm && (
-          <div className="text-center py-12 bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50">
-            <p className="text-purple-300">No campaigns yet. Create your first!</p>
           </div>
         )}
+
+        <div className="space-y-3">
+          {campaigns.map((campaign) => (
+            <ThemeCard key={campaign.id}>
+              <div className="flex justify-between items-start">
+                <div>
+                  <h3 className="font-semibold text-white">{campaign.name}</h3>
+                  <p className="text-sm text-purple-300">Subject: {campaign.subject}</p>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Sent: {campaign.sent_at ? new Date(campaign.sent_at).toLocaleString() : 'Draft'}
+                  </p>
+                </div>
+                <span className={`px-2 py-1 rounded-full text-xs ${
+                  campaign.status === 'sent' ? 'bg-green-900/50 text-green-300' : 'bg-gray-700 text-gray-400'
+                }`}>
+                  {campaign.status}
+                </span>
+              </div>
+            </ThemeCard>
+          ))}
+          {campaigns.length === 0 && !showForm && (
+            <div className="text-center py-12 bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50">
+              <p className="text-purple-300">No campaigns yet. Create your first!</p>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </SubscriptionGuard>
   )
 }

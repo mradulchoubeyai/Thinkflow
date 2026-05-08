@@ -1,75 +1,99 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Zap, Rocket, Star } from 'lucide-react'
+import { Check, Zap, Rocket, Star, Crown, Sparkles } from 'lucide-react'
 import { Button } from '../components/ui/button'
+import { useAuth } from '../context/AuthContext'
 
 const plans = [
   {
-    id: 'price_starter',
-    name: 'Starter',
-    price: { monthly: 999, yearly: 799 },
-    description: 'Perfect for beginners',
+    id: 'free',
+    name: 'Free',
+    price: { monthly: 0, yearly: 0 },
+    description: 'Perfect for getting started',
     icon: Zap,
     features: [
-      'Up to 1,000 leads',
-      '5 funnels',
-      'Email campaigns',
-      'WhatsApp templates',
-      'Basic analytics',
-      '24/7 email support'
+      '100 leads',
+      '1 funnel',
+      '50 email credits/month',
+      'Basic support'
     ],
-    popular: false
+    popular: false,
+    color: 'from-gray-600 to-gray-700'
   },
   {
-    id: 'price_professional',
+    id: 'starter',
+    name: 'Starter',
+    price: { monthly: 199, yearly: 1990 },
+    description: 'For growing businesses',
+    icon: Sparkles,
+    features: [
+      '500 leads',
+      '5 funnels',
+      '250 email credits/month',
+      'WhatsApp automation',
+      'Basic support'
+    ],
+    popular: false,
+    color: 'from-blue-600 to-blue-700'
+  },
+  {
+    id: 'professional',
     name: 'Professional',
-    price: { monthly: 2499, yearly: 1999 },
-    description: 'Most popular for growing businesses',
+    price: { monthly: 699, yearly: 6990 },
+    description: 'Most popular for scaling businesses',
     icon: Rocket,
     features: [
-      'Up to 10,000 leads',
-      'Unlimited funnels',
-      'AI generation',
-      'Course creation',
-      'Advanced analytics',
+      '2,000 leads',
+      '50 funnels',
+      '1,000 email credits/month',
+      'WhatsApp automation',
       'Priority support',
-      'API access',
-      'Team members (5 seats)'
+      'AI generation',
+      'Course creation'
     ],
-    popular: true
+    popular: true,
+    color: 'from-purple-600 to-purple-700'
   },
   {
-    id: 'price_enterprise',
+    id: 'enterprise',
     name: 'Enterprise',
     price: { monthly: 'Custom', yearly: 'Custom' },
     description: 'For large organizations',
-    icon: Star,
+    icon: Crown,
     features: [
       'Unlimited leads',
       'Unlimited funnels',
+      'Unlimited emails',
       'White-label domains',
       'Dedicated support',
       'Custom integrations',
-      'SLA guarantee',
-      'Unlimited team seats',
-      'Onboarding call'
+      'SLA guarantee'
     ],
-    popular: false
+    popular: false,
+    color: 'from-amber-600 to-amber-700'
   }
 ]
 
 export default function Pricing() {
+  const { user } = useAuth()
   const [billingCycle, setBillingCycle] = useState('monthly')
+
+  // Calculate yearly savings
+  const getYearlySavings = (monthly, yearly) => {
+    if (monthly === 0) return 0
+    const monthlyTotal = monthly * 12
+    return Math.round(((monthlyTotal - yearly) / monthlyTotal) * 100)
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900 py-16">
       <div className="max-w-7xl mx-auto px-4">
         <div className="text-center mb-12">
           <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
-            Simple, Transparent Pricing
+            Choose Your Plan
           </h1>
           <p className="text-purple-300 text-lg max-w-2xl mx-auto">
-            Choose the plan that fits your business. No hidden fees. Upgrade or downgrade anytime.
+            Select the perfect plan for your business needs. Upgrade or downgrade anytime.
           </p>
           
           <div className="inline-flex bg-purple-900/30 rounded-lg p-1 mt-8">
@@ -87,18 +111,21 @@ export default function Pricing() {
                 billingCycle === 'yearly' ? 'bg-purple-600 text-white' : 'text-purple-300'
               }`}
             >
-              Yearly <span className="text-green-400 text-xs ml-1">Save 20%</span>
+              Yearly <span className="text-green-400 text-xs ml-1">Save up to 20%</span>
             </button>
           </div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8">
+        <div className="grid md:grid-cols-4 gap-6">
           {plans.map((plan, idx) => {
             const Icon = plan.icon
             const isPopular = plan.popular
             const price = typeof plan.price[billingCycle] === 'number' 
-              ? `₹${plan.price[billingCycle]}` 
+              ? `₹${plan.price[billingCycle].toLocaleString()}` 
               : plan.price[billingCycle]
+            const yearlySavings = billingCycle === 'yearly' && plan.price.monthly > 0 
+              ? getYearlySavings(plan.price.monthly, plan.price.yearly)
+              : 0
             
             return (
               <div
@@ -114,8 +141,8 @@ export default function Pricing() {
                 )}
                 
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 bg-purple-600/20 rounded-lg">
-                    <Icon className="w-6 h-6 text-purple-400" />
+                  <div className={`p-2 bg-gradient-to-r ${plan.color} rounded-lg`}>
+                    <Icon className="w-6 h-6 text-white" />
                   </div>
                   <h3 className="text-xl font-bold text-white">{plan.name}</h3>
                 </div>
@@ -127,13 +154,30 @@ export default function Pricing() {
                   {typeof plan.price[billingCycle] === 'number' && (
                     <span className="text-purple-300">/{billingCycle === 'monthly' ? 'month' : 'year'}</span>
                   )}
+                  {yearlySavings > 0 && (
+                    <p className="text-green-400 text-xs mt-1">Save {yearlySavings}% annually</p>
+                  )}
                 </div>
                 
-                <Link to={typeof plan.price[billingCycle] === 'number' ? `/checkout/${plan.id}?cycle=${billingCycle}` : '/contact'}>
-                  <Button className={`w-full ${isPopular ? 'bg-purple-600 hover:bg-purple-700' : 'bg-purple-800/50 hover:bg-purple-800'} text-white`}>
-                    Get Started
-                  </Button>
-                </Link>
+                {plan.id !== 'free' && plan.id !== 'enterprise' ? (
+                  <Link to={user ? `/checkout/${plan.id}?cycle=${billingCycle}` : '/signup'}>
+                    <Button className={`w-full ${isPopular ? 'bg-purple-600 hover:bg-purple-700' : 'bg-purple-800/50 hover:bg-purple-800'} text-white`}>
+                      {user ? 'Get Started' : 'Sign Up'}
+                    </Button>
+                  </Link>
+                ) : plan.id === 'free' ? (
+                  <Link to="/signup">
+                    <Button className="w-full bg-green-600 hover:bg-green-700 text-white">
+                      Start Free
+                    </Button>
+                  </Link>
+                ) : (
+                  <Link to="/contact">
+                    <Button className="w-full bg-amber-600 hover:bg-amber-700 text-white">
+                      Contact Sales
+                    </Button>
+                  </Link>
+                )}
                 
                 <div className="mt-6 pt-6 border-t border-purple-800/50">
                   <p className="text-white text-sm font-medium mb-3">What's included:</p>
@@ -154,10 +198,9 @@ export default function Pricing() {
         <div className="mt-16 text-center">
           <div className="bg-purple-900/20 rounded-lg p-6 max-w-2xl mx-auto">
             <p className="text-purple-300 text-sm">
-              💳 Secure payments powered by Razorpay. All major credit/debit cards, UPI, NetBanking accepted.
-            </p>
-            <p className="text-xs text-purple-400 mt-2">
-              14-day money-back guarantee. Cancel anytime.
+              💳 All plans include a 14-day free trial. No commitment, cancel anytime.
+              <br />
+              Secure payments powered by Razorpay.
             </p>
           </div>
         </div>

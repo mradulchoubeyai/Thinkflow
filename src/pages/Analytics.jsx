@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import ThemeCard from '../components/ui/ThemeCard'
+import SubscriptionGuard from '../components/SubscriptionGuard'
 
 export default function Analytics() {
   const { user } = useAuth()
@@ -173,181 +174,183 @@ export default function Analytics() {
   if (loading) return <div className="p-8 text-center text-purple-300">Loading analytics...</div>
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Analytics Dashboard</h1>
-          <p className="text-purple-300 mt-1">Real data from your business</p>
+    <SubscriptionGuard feature="analytics">
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-white">Analytics Dashboard</h1>
+            <p className="text-purple-300 mt-1">Real data from your business</p>
+          </div>
+          <div className="flex gap-3">
+            <select
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value)}
+              className="bg-gray-800 border border-purple-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+            >
+              <option value="7d">Last 7 days</option>
+              <option value="30d">Last 30 days</option>
+              <option value="90d">Last 90 days</option>
+            </select>
+            <Button onClick={exportReport} variant="outline" className="border-purple-600 text-purple-300 hover:bg-purple-800">
+              <Download className="w-4 h-4 mr-2" />
+              Export Report
+            </Button>
+          </div>
         </div>
-        <div className="flex gap-3">
-          <select
-            value={dateRange}
-            onChange={(e) => setDateRange(e.target.value)}
-            className="bg-gray-800 border border-purple-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-          >
-            <option value="7d">Last 7 days</option>
-            <option value="30d">Last 30 days</option>
-            <option value="90d">Last 90 days</option>
-          </select>
-          <Button onClick={exportReport} variant="outline" className="border-purple-600 text-purple-300 hover:bg-purple-800">
-            <Download className="w-4 h-4 mr-2" />
-            Export Report
-          </Button>
-        </div>
-      </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <ThemeCard>
-          <div>
-            <p className="text-sm text-purple-300">Total Leads</p>
-            <p className="text-2xl font-bold text-white">{stats.totalLeads.toLocaleString()}</p>
-            {stats.leadsChange !== 0 && (
-              <div className={`flex items-center mt-1 ${stats.leadsChange >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                {stats.leadsChange >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                <span className="text-xs ml-1">{Math.abs(stats.leadsChange).toFixed(1)}%</span>
-              </div>
-            )}
-          </div>
-        </ThemeCard>
-
-        <ThemeCard>
-          <div>
-            <p className="text-sm text-purple-300">Total Funnels</p>
-            <p className="text-2xl font-bold text-white">{stats.totalFunnels}</p>
-          </div>
-        </ThemeCard>
-
-        <ThemeCard>
-          <div>
-            <p className="text-sm text-purple-300">Total Courses</p>
-            <p className="text-2xl font-bold text-white">{stats.totalCourses}</p>
-          </div>
-        </ThemeCard>
-
-        <ThemeCard>
-          <div>
-            <p className="text-sm text-purple-300">Conversion Rate</p>
-            <p className="text-2xl font-bold text-white">{stats.conversionRate.toFixed(1)}%</p>
-            <p className="text-xs text-purple-400 mt-1">Leads / Funnels</p>
-          </div>
-        </ThemeCard>
-      </div>
-
-      {/* Lead Acquisition Chart */}
-      <ThemeCard>
-        <h3 className="font-semibold text-white mb-4">Lead Acquisition Over Time</h3>
-        {leadData.length > 0 ? (
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={leadData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-              <XAxis dataKey="date" stroke="#9ca3af" />
-              <YAxis stroke="#9ca3af" />
-              <Tooltip contentStyle={{ backgroundColor: '#1f2937', borderColor: '#7c3aed' }} />
-              <Line type="monotone" dataKey="count" stroke="#7c3aed" strokeWidth={2} dot={{ fill: '#7c3aed' }} />
-            </LineChart>
-          </ResponsiveContainer>
-        ) : (
-          <div className="text-center py-12 text-purple-300">No lead data available for this period</div>
-        )}
-      </ThemeCard>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Lead Status Distribution */}
-        <ThemeCard>
-          <h3 className="font-semibold text-white mb-4">Lead Status Distribution</h3>
-          {funnelData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={funnelData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                  outerRadius={80}
-                  dataKey="value"
-                >
-                  {funnelData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={{ backgroundColor: '#1f2937', borderColor: '#7c3aed' }} />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="text-center py-12 text-purple-300">No lead data available</div>
-          )}
-        </ThemeCard>
-
-        {/* Lead Sources */}
-        <ThemeCard>
-          <h3 className="font-semibold text-white mb-4">Lead Sources</h3>
-          {sourceData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={sourceData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                  outerRadius={80}
-                  dataKey="count"
-                >
-                  {sourceData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={{ backgroundColor: '#1f2937', borderColor: '#7c3aed' }} />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="text-center py-12 text-purple-300">No source data available</div>
-          )}
-        </ThemeCard>
-      </div>
-
-      {/* Top Funnels Table */}
-      <ThemeCard>
-        <h3 className="font-semibold text-white mb-4">Top Performing Funnels</h3>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-purple-800">
-                <th className="text-left py-3 px-2 text-purple-300">Funnel</th>
-                <th className="text-left py-3 px-2 text-purple-300">Slug</th>
-                <th className="text-left py-3 px-2 text-purple-300">Leads</th>
-                <th className="text-left py-3 px-2 text-purple-300">Created</th>
-              </tr>
-            </thead>
-            <tbody>
-              {topFunnels.length > 0 ? (
-                topFunnels.map((funnel) => (
-                  <tr key={funnel.id} className="border-b border-purple-800/50 hover:bg-purple-900/20">
-                    <td className="py-3 px-2 text-white">{funnel.title}</td>
-                    <td className="py-3 px-2 text-gray-300">/{funnel.slug}</td>
-                    <td className="py-3 px-2 text-gray-300">{funnel.leads}</td>
-                    <td className="py-3 px-2 text-gray-300">{new Date(funnel.created_at).toLocaleDateString()}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="4" className="py-8 text-center text-purple-300">No funnels with leads yet</td>
-                </tr>
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <ThemeCard>
+            <div>
+              <p className="text-sm text-purple-300">Total Leads</p>
+              <p className="text-2xl font-bold text-white">{stats.totalLeads.toLocaleString()}</p>
+              {stats.leadsChange !== 0 && (
+                <div className={`flex items-center mt-1 ${stats.leadsChange >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                  {stats.leadsChange >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+                  <span className="text-xs ml-1">{Math.abs(stats.leadsChange).toFixed(1)}%</span>
+                </div>
               )}
-            </tbody>
-          </table>
-        </div>
-      </ThemeCard>
+            </div>
+          </ThemeCard>
 
-      {/* Note */}
-      <div className="bg-purple-900/20 border border-purple-800/50 rounded-lg p-4 text-center">
-        <p className="text-purple-300 text-sm">
-          📊 Revenue tracking will appear here once you connect Stripe/Razorpay.
-        </p>
+          <ThemeCard>
+            <div>
+              <p className="text-sm text-purple-300">Total Funnels</p>
+              <p className="text-2xl font-bold text-white">{stats.totalFunnels}</p>
+            </div>
+          </ThemeCard>
+
+          <ThemeCard>
+            <div>
+              <p className="text-sm text-purple-300">Total Courses</p>
+              <p className="text-2xl font-bold text-white">{stats.totalCourses}</p>
+            </div>
+          </ThemeCard>
+
+          <ThemeCard>
+            <div>
+              <p className="text-sm text-purple-300">Conversion Rate</p>
+              <p className="text-2xl font-bold text-white">{stats.conversionRate.toFixed(1)}%</p>
+              <p className="text-xs text-purple-400 mt-1">Leads / Funnels</p>
+            </div>
+          </ThemeCard>
+        </div>
+
+        {/* Lead Acquisition Chart */}
+        <ThemeCard>
+          <h3 className="font-semibold text-white mb-4">Lead Acquisition Over Time</h3>
+          {leadData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={leadData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                <XAxis dataKey="date" stroke="#9ca3af" />
+                <YAxis stroke="#9ca3af" />
+                <Tooltip contentStyle={{ backgroundColor: '#1f2937', borderColor: '#7c3aed' }} />
+                <Line type="monotone" dataKey="count" stroke="#7c3aed" strokeWidth={2} dot={{ fill: '#7c3aed' }} />
+              </LineChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="text-center py-12 text-purple-300">No lead data available for this period</div>
+          )}
+        </ThemeCard>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Lead Status Distribution */}
+          <ThemeCard>
+            <h3 className="font-semibold text-white mb-4">Lead Status Distribution</h3>
+            {funnelData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={funnelData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={80}
+                    dataKey="value"
+                  >
+                    {funnelData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={{ backgroundColor: '#1f2937', borderColor: '#7c3aed' }} />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="text-center py-12 text-purple-300">No lead data available</div>
+            )}
+          </ThemeCard>
+
+          {/* Lead Sources */}
+          <ThemeCard>
+            <h3 className="font-semibold text-white mb-4">Lead Sources</h3>
+            {sourceData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={300}>
+                <PieChart>
+                  <Pie
+                    data={sourceData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine={false}
+                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                    outerRadius={80}
+                    dataKey="count"
+                  >
+                    {sourceData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip contentStyle={{ backgroundColor: '#1f2937', borderColor: '#7c3aed' }} />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="text-center py-12 text-purple-300">No source data available</div>
+            )}
+          </ThemeCard>
+        </div>
+
+        {/* Top Funnels Table */}
+        <ThemeCard>
+          <h3 className="font-semibold text-white mb-4">Top Performing Funnels</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-purple-800">
+                  <th className="text-left py-3 px-2 text-purple-300">Funnel</th>
+                  <th className="text-left py-3 px-2 text-purple-300">Slug</th>
+                  <th className="text-left py-3 px-2 text-purple-300">Leads</th>
+                  <th className="text-left py-3 px-2 text-purple-300">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {topFunnels.length > 0 ? (
+                  topFunnels.map((funnel) => (
+                    <tr key={funnel.id} className="border-b border-purple-800/50 hover:bg-purple-900/20">
+                      <td className="py-3 px-2 text-white">{funnel.title}</td>
+                      <td className="py-3 px-2 text-gray-300">/{funnel.slug}</td>
+                      <td className="py-3 px-2 text-gray-300">{funnel.leads}</td>
+                      <td className="py-3 px-2 text-gray-300">{new Date(funnel.created_at).toLocaleDateString()}</td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="4" className="py-8 text-center text-purple-300">No funnels with leads yet</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </ThemeCard>
+
+        {/* Note */}
+        <div className="bg-purple-900/20 border border-purple-800/50 rounded-lg p-4 text-center">
+          <p className="text-purple-300 text-sm">
+            📊 Revenue tracking will appear here once you connect Stripe/Razorpay.
+          </p>
+        </div>
       </div>
-    </div>
+    </SubscriptionGuard>
   )
 }

@@ -4,14 +4,14 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { Button } from '../components/ui/button'
 import ThemeCard from '../components/ui/ThemeCard'
-import { CreditCard, Calendar, Download, RefreshCw, AlertCircle, CheckCircle, XCircle } from 'lucide-react'
+import { CreditCard, Calendar, Download, RefreshCw, AlertCircle, CheckCircle, XCircle, History } from 'lucide-react'
 
 export default function Billing() {
   const { user } = useAuth()
   const [loading, setLoading] = useState(false)
   const [subscription, setSubscription] = useState(null)
   const [invoices, setInvoices] = useState([])
-  const [paymentMethods, setPaymentMethods] = useState([])
+  const [subscriptionHistory, setSubscriptionHistory] = useState([])
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -21,11 +21,12 @@ export default function Billing() {
   async function fetchBillingData() {
     setLoading(true)
     
-    // Fetch subscription
+    // Fetch current subscription
     const { data: subData, error: subError } = await supabase
       .from('subscriptions')
       .select('*')
       .eq('user_id', user?.id)
+      .eq('status', 'active')
       .maybeSingle()
     
     if (!subError && subData) {
@@ -43,84 +44,18 @@ export default function Billing() {
       setInvoices(invData)
     }
     
-    // Fetch payment methods (from Razorpay via backend)
-    try {
-      const response = await fetch('/api/get-payment-methods', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user?.id })
-      })
-      const data = await response.json()
-      if (data.methods) {
-        setPaymentMethods(data.methods)
-      }
-    } catch (err) {
-      console.error('Failed to fetch payment methods:', err)
+    // Fetch subscription history (all past subscriptions)
+    const { data: historyData, error: historyError } = await supabase
+      .from('subscriptions')
+      .select('*')
+      .eq('user_id', user?.id)
+      .order('created_at', { ascending: false })
+    
+    if (!historyError && historyData) {
+      setSubscriptionHistory(historyData)
     }
     
     setLoading(false)
-  }
-
-  async function handleManageSubscription() {
-    setLoading(true)
-    setError('')
-    
-    try {
-      const response = await fetch('/api/create-portal-session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user?.id }),
-      })
-      
-      const data = await response.json()
-      if (data.url) {
-        window.location.href = data.url
-      } else {
-        setError(data.error || 'Failed to open billing portal')
-      }
-    } catch (err) {
-      setError('Something went wrong. Please try again.')
-    }
-    setLoading(false)
-  }
-
-  async function handleCancelSubscription() {
-    if (!confirm('Are you sure you want to cancel your subscription? You will lose access to premium features at the end of your billing period.')) {
-      return
-    }
-    
-    setLoading(true)
-    setError('')
-    
-    try {
-      const response = await fetch('/api/cancel-subscription', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          subscriptionId: subscription?.id,
-          razorpaySubscriptionId: subscription?.razorpay_subscription_id 
-        }),
-      })
-      
-      const data = await response.json()
-      if (data.success) {
-        await fetchBillingData()
-        alert('Subscription will be cancelled at the end of your billing period')
-      } else {
-        setError(data.error || 'Failed to cancel subscription')
-      }
-    } catch (err) {
-      setError('Something went wrong. Please try again.')
-    }
-    setLoading(false)
-  }
-
-  async function downloadInvoice(invoice) {
-    if (invoice.pdf_url) {
-      window.open(invoice.pdf_url, '_blank')
-    } else {
-      alert('PDF not available yet')
-    }
   }
 
   const formatDate = (dateString) => {
@@ -128,15 +63,27 @@ export default function Billing() {
     return new Date(dateString).toLocaleDateString('en-IN', {
       year: 'numeric',
       month: 'long',
-      day: 'numeric'
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
     })
   }
 
+  const getPlanBadge = (planName) => {
+    const colors = {
+      free: 'bg-gray-600',
+      starter: 'bg-blue-600',
+      professional: 'bg-purple-600',
+      enterprise: 'bg-amber-600'
+    }
+    return colors[planName?.toLowerCase()] || 'bg-gray-600'
+  }
+
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="max-w-5xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-white">Billing & Subscription</h1>
-        <p className="text-purple-300 mt-1">Manage your payment methods and subscription</p>
+        <p className="text-purple-300 mt-1">Manage your plan, payment methods, and view history</p>
       </div>
 
       {error && (
@@ -154,18 +101,17 @@ export default function Billing() {
           <div className="space-y-4">
             <div className="flex justify-between items-center">
               <div>
-                <p className="text-white font-medium">{subscription.plan_name || 'Professional'}</p>
-                <p className="text-sm text-purple-300 capitalize">{subscription.billing_cycle} billing</p>
+                <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${getPlanBadge(subscription.plan_name)} text-white mb-2`}>
+                  {subscription.plan_name?.charAt(0).toUpperCase() + subscription.plan_name?.slice(1)}
+                </span>
+                <p className="text-white text-sm capitalize">{subscription.billing_cycle} billing</p>
               </div>
               <div className="text-right">
                 <p className="text-white font-bold">₹{subscription.amount}/{subscription.billing_cycle === 'monthly' ? 'month' : 'year'}</p>
                 <span className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full mt-1 ${
-                  subscription.status === 'active' ? 'bg-green-900/50 text-green-300' : 
-                  subscription.status === 'cancelled' ? 'bg-yellow-900/50 text-yellow-300' : 
-                  'bg-red-900/50 text-red-300'
+                  subscription.status === 'active' ? 'bg-green-900/50 text-green-300' : 'bg-red-900/50 text-red-300'
                 }`}>
                   {subscription.status === 'active' && <CheckCircle className="w-3 h-3" />}
-                  {subscription.status === 'cancelled' && <XCircle className="w-3 h-3" />}
                   {subscription.status}
                 </span>
               </div>
@@ -174,20 +120,16 @@ export default function Billing() {
             {subscription.current_period_end && (
               <div className="flex items-center gap-2 text-sm text-purple-300">
                 <Calendar className="w-4 h-4" />
-                {subscription.status === 'cancelled' ? 'Expires on' : 'Next billing date'}: {formatDate(subscription.current_period_end)}
+                Next billing date: {formatDate(subscription.current_period_end)}
               </div>
             )}
             
             <div className="flex flex-wrap gap-3 pt-2">
-              {subscription.status === 'active' && (
+              {subscription.plan_name !== 'free' && (
                 <>
-                  <Button onClick={handleManageSubscription} disabled={loading} className="bg-purple-600 text-white">
-                    <RefreshCw className="w-4 h-4 mr-2" />
-                    Manage Subscription
-                  </Button>
-                  <Button onClick={handleCancelSubscription} disabled={loading} variant="outline" className="border-red-600 text-red-400 hover:bg-red-900/30">
-                    Cancel Subscription
-                  </Button>
+                  <Link to="/pricing">
+                    <Button className="bg-purple-600 text-white">Upgrade Plan</Button>
+                  </Link>
                 </>
               )}
             </div>
@@ -196,44 +138,49 @@ export default function Billing() {
           <div className="text-center py-6">
             <p className="text-purple-300 mb-4">You are on the Free plan</p>
             <Link to="/pricing">
-              <Button className="bg-purple-600 text-white">Upgrade to Pro</Button>
+              <Button className="bg-purple-600 text-white">View Plans</Button>
             </Link>
           </div>
         )}
       </ThemeCard>
 
-      {/* Payment Methods */}
-      <ThemeCard className="mb-6">
-        <h2 className="text-lg font-semibold text-white mb-4">Payment Methods</h2>
-        {paymentMethods.length > 0 ? (
-          paymentMethods.map((method, idx) => (
-            <div key={idx} className="flex items-center justify-between p-3 bg-purple-900/20 rounded-lg mb-2">
-              <div className="flex items-center gap-3">
-                <CreditCard className="w-8 h-8 text-purple-400" />
+      {/* Subscription History */}
+      <ThemeCard>
+        <div className="flex items-center gap-2 mb-4">
+          <History className="w-5 h-5 text-purple-400" />
+          <h2 className="text-lg font-semibold text-white">Subscription History</h2>
+        </div>
+        
+        {subscriptionHistory.length > 1 ? (
+          <div className="space-y-3">
+            {subscriptionHistory.map((sub) => (
+              <div key={sub.id} className="flex justify-between items-center p-3 bg-purple-900/20 rounded-lg">
                 <div>
-                  <p className="text-white font-medium">{method.type}</p>
-                  <p className="text-xs text-purple-400">•••• {method.last4}</p>
+                  <p className="text-white font-medium capitalize">{sub.plan_name} Plan</p>
+                  <p className="text-xs text-purple-400">{formatDate(sub.created_at)}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-white font-medium">₹{sub.amount}/{sub.billing_cycle === 'monthly' ? 'month' : 'year'}</p>
+                  <span className={`text-xs ${
+                    sub.status === 'active' ? 'text-green-400' : 
+                    sub.status === 'cancelled' ? 'text-red-400' : 'text-yellow-400'
+                  }`}>
+                    {sub.status}
+                  </span>
                 </div>
               </div>
-              <Button variant="outline" size="sm" className="border-purple-600 text-purple-300">
-                Remove
-              </Button>
-            </div>
-          ))
+            ))}
+          </div>
         ) : (
-          <div className="text-center py-6">
-            <p className="text-purple-300 mb-4">No payment methods saved</p>
+          <div className="text-center py-8">
+            <p className="text-purple-300">No subscription history yet</p>
+            <p className="text-xs text-purple-400 mt-1">Your first subscription will appear here</p>
           </div>
         )}
-        <Link to="/pricing">
-          <Button variant="outline" className="mt-3 w-full border-purple-600 text-purple-300">
-            + Add Payment Method
-          </Button>
-        </Link>
       </ThemeCard>
 
       {/* Invoice History */}
-      <ThemeCard>
+      <ThemeCard className="mt-6">
         <h2 className="text-lg font-semibold text-white mb-4">Invoice History</h2>
         {invoices.length > 0 ? (
           <div className="space-y-2">
@@ -245,12 +192,11 @@ export default function Billing() {
                 </div>
                 <div className="text-right">
                   <p className="text-white font-medium">₹{invoice.amount}</p>
-                  <button 
-                    onClick={() => downloadInvoice(invoice)}
-                    className="text-xs text-purple-400 hover:text-purple-300 flex items-center gap-1"
-                  >
-                    <Download className="w-3 h-3" /> PDF
-                  </button>
+                  {invoice.invoice_url && (
+                    <a href={invoice.invoice_url} target="_blank" rel="noopener noreferrer" className="text-xs text-purple-400 hover:text-purple-300 flex items-center gap-1">
+                      <Download className="w-3 h-3" /> PDF
+                    </a>
+                  )}
                 </div>
               </div>
             ))}

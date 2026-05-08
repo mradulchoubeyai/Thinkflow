@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
 import ThemeCard from '../components/ui/ThemeCard'
+import SubscriptionGuard from '../components/SubscriptionGuard'
 
 export default function Leads() {
   const [leads, setLeads] = useState([])
@@ -131,171 +132,173 @@ export default function Leads() {
   if (loading) return <div className="p-8 text-center text-purple-300">Loading leads...</div>
 
   return (
-    <div className="max-w-7xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-white">Leads</h1>
-        <Button 
-          onClick={() => alert('CSV export coming soon!')}
-          className="bg-purple-600 text-white hover:bg-purple-700"
-        >
-          Export CSV
-        </Button>
-      </div>
+    <SubscriptionGuard feature="leads">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold text-white">Leads</h1>
+          <Button 
+            onClick={() => alert('CSV export coming soon!')}
+            className="bg-purple-600 text-white hover:bg-purple-700"
+          >
+            Export CSV
+          </Button>
+        </div>
 
-      {/* Search and Filter */}
-      <div className="flex gap-4 mb-6">
-        <input
-          type="text"
-          placeholder="Search by name or email..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200 placeholder-gray-500"
-        />
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200"
-        >
-          <option value="all">All Status</option>
-          <option value="new">New</option>
-          <option value="contacted">Contacted</option>
-          <option value="qualified">Qualified</option>
-          <option value="lost">Lost</option>
-        </select>
-      </div>
+        {/* Search and Filter */}
+        <div className="flex gap-4 mb-6">
+          <input
+            type="text"
+            placeholder="Search by name or email..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200 placeholder-gray-500"
+          />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200"
+          >
+            <option value="all">All Status</option>
+            <option value="new">New</option>
+            <option value="contacted">Contacted</option>
+            <option value="qualified">Qualified</option>
+            <option value="lost">Lost</option>
+          </select>
+        </div>
 
-      {/* Leads Table */}
-      <div className="overflow-x-auto bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50">
-        <table className="min-w-full">
-          <thead>
-            <tr className="border-b border-purple-800/50 bg-purple-900/50">
-              <th className="text-left p-3 text-sm font-semibold text-purple-300">Name</th>
-              <th className="text-left p-3 text-sm font-semibold text-purple-300">Email</th>
-              <th className="text-left p-3 text-sm font-semibold text-purple-300">Phone</th>
-              <th className="text-left p-3 text-sm font-semibold text-purple-300">Funnel</th>
-              <th className="text-left p-3 text-sm font-semibold text-purple-300">Status</th>
-              <th className="text-left p-3 text-sm font-semibold text-purple-300">Tags</th>
-              <th className="text-left p-3 text-sm font-semibold text-purple-300">Date</th>
-              <th className="text-left p-3 text-sm font-semibold text-purple-300">Actions</th>
-             </tr>
-          </thead>
-          <tbody>
-            {filteredLeads.map((lead) => (
-              <tr key={lead.id} className="border-b border-purple-800/30 hover:bg-purple-900/20 transition">
-                <td className="p-3 text-gray-200">{lead.name}</td>
-                <td className="p-3 text-gray-300">{lead.email}</td>
-                <td className="p-3 text-gray-300">{lead.phone}</td>
-                <td className="p-3 text-gray-300">{lead.funnels?.title}</td>
-                <td className="p-3">
-                  <select
-                    value={lead.status}
-                    onChange={(e) => updateLeadStatus(lead.id, e.target.value)}
-                    className="bg-gray-800 border border-purple-700 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200"
-                  >
-                    <option value="new">New</option>
-                    <option value="contacted">Contacted</option>
-                    <option value="qualified">Qualified</option>
-                    <option value="lost">Lost</option>
-                  </select>
-                </td>
-                <td className="p-3">
-                  <input
-                    type="text"
-                    placeholder="Add tags"
-                    value={lead.tags?.join(', ') || ''}
-                    onChange={(e) => updateLeadTags(lead.id, e.target.value.split(',').map(t => t.trim()))}
-                    className="bg-gray-800 border border-purple-700 rounded-md px-2 py-1 text-sm w-32 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200 placeholder-gray-500"
-                  />
-                </td>
-                <td className="p-3 text-gray-300">{new Date(lead.created_at).toLocaleDateString()}</td>
-                <td className="p-3">
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => setSelectedLead(lead)}
-                    className="border-purple-600 text-purple-300 hover:bg-purple-800"
-                  >
-                    View
-                  </Button>
-                </td>
+        {/* Leads Table */}
+        <div className="overflow-x-auto bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50">
+          <table className="min-w-full">
+            <thead>
+              <tr className="border-b border-purple-800/50 bg-purple-900/50">
+                <th className="text-left p-3 text-sm font-semibold text-purple-300">Name</th>
+                <th className="text-left p-3 text-sm font-semibold text-purple-300">Email</th>
+                <th className="text-left p-3 text-sm font-semibold text-purple-300">Phone</th>
+                <th className="text-left p-3 text-sm font-semibold text-purple-300">Funnel</th>
+                <th className="text-left p-3 text-sm font-semibold text-purple-300">Status</th>
+                <th className="text-left p-3 text-sm font-semibold text-purple-300">Tags</th>
+                <th className="text-left p-3 text-sm font-semibold text-purple-300">Date</th>
+                <th className="text-left p-3 text-sm font-semibold text-purple-300">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {filteredLeads.map((lead) => (
+                <tr key={lead.id} className="border-b border-purple-800/30 hover:bg-purple-900/20 transition">
+                  <td className="p-3 text-gray-200">{lead.name}</td>
+                  <td className="p-3 text-gray-300">{lead.email}</td>
+                  <td className="p-3 text-gray-300">{lead.phone}</td>
+                  <td className="p-3 text-gray-300">{lead.funnels?.title}</td>
+                  <td className="p-3">
+                    <select
+                      value={lead.status}
+                      onChange={(e) => updateLeadStatus(lead.id, e.target.value)}
+                      className="bg-gray-800 border border-purple-700 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200"
+                    >
+                      <option value="new">New</option>
+                      <option value="contacted">Contacted</option>
+                      <option value="qualified">Qualified</option>
+                      <option value="lost">Lost</option>
+                    </select>
+                  </td>
+                  <td className="p-3">
+                    <input
+                      type="text"
+                      placeholder="Add tags"
+                      value={lead.tags?.join(', ') || ''}
+                      onChange={(e) => updateLeadTags(lead.id, e.target.value.split(',').map(t => t.trim()))}
+                      className="bg-gray-800 border border-purple-700 rounded-md px-2 py-1 text-sm w-32 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200 placeholder-gray-500"
+                    />
+                  </td>
+                  <td className="p-3 text-gray-300">{new Date(lead.created_at).toLocaleDateString()}</td>
+                  <td className="p-3">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => setSelectedLead(lead)}
+                      className="border-purple-600 text-purple-300 hover:bg-purple-800"
+                    >
+                      View
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-      {/* Lead Detail Modal */}
-      {selectedLead && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-          <ThemeCard className="max-w-md w-full max-h-[90vh] overflow-y-auto p-6">
-            <h2 className="text-xl font-bold text-white mb-4">Lead Details</h2>
-            <div className="space-y-2">
-              <p className="text-gray-300"><strong className="text-purple-300">Name:</strong> {selectedLead.name}</p>
-              <p className="text-gray-300"><strong className="text-purple-300">Email:</strong> {selectedLead.email}</p>
-              <p className="text-gray-300"><strong className="text-purple-300">Phone:</strong> {selectedLead.phone}</p>
-              <p className="text-gray-300"><strong className="text-purple-300">Funnel:</strong> {selectedLead.funnels?.title}</p>
-              <p className="text-gray-300"><strong className="text-purple-300">Status:</strong> {selectedLead.status}</p>
-              <p className="text-gray-300"><strong className="text-purple-300">Tags:</strong> {selectedLead.tags?.join(', ') || 'None'}</p>
-              <p className="text-gray-300"><strong className="text-purple-300">Notes:</strong></p>
-              <textarea
-                className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200 placeholder-gray-500"
-                rows="3"
-                placeholder="Add notes..."
-                value={selectedLead.notes || ''}
-                onChange={async (e) => {
-                  const { error } = await supabase
-                    .from('leads')
-                    .update({ notes: e.target.value })
-                    .eq('id', selectedLead.id)
-                  if (!error) {
-                    setSelectedLead({ ...selectedLead, notes: e.target.value })
-                    fetchLeads()
-                  }
-                }}
-              />
-              
-              {/* WhatsApp Section */}
-              <div className="mt-4 pt-4 border-t border-purple-800/50">
-                <label className="block text-sm font-medium text-purple-300 mb-2">Send WhatsApp</label>
-                <select
-                  value={selectedTemplate}
-                  onChange={(e) => setSelectedTemplate(e.target.value)}
-                  className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 mb-2 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200"
-                >
-                  <option value="">Select template...</option>
-                  {templates.map(t => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
+        {/* Lead Detail Modal */}
+        {selectedLead && (
+          <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+            <ThemeCard className="max-w-md w-full max-h-[90vh] overflow-y-auto p-6">
+              <h2 className="text-xl font-bold text-white mb-4">Lead Details</h2>
+              <div className="space-y-2">
+                <p className="text-gray-300"><strong className="text-purple-300">Name:</strong> {selectedLead.name}</p>
+                <p className="text-gray-300"><strong className="text-purple-300">Email:</strong> {selectedLead.email}</p>
+                <p className="text-gray-300"><strong className="text-purple-300">Phone:</strong> {selectedLead.phone}</p>
+                <p className="text-gray-300"><strong className="text-purple-300">Funnel:</strong> {selectedLead.funnels?.title}</p>
+                <p className="text-gray-300"><strong className="text-purple-300">Status:</strong> {selectedLead.status}</p>
+                <p className="text-gray-300"><strong className="text-purple-300">Tags:</strong> {selectedLead.tags?.join(', ') || 'None'}</p>
+                <p className="text-gray-300"><strong className="text-purple-300">Notes:</strong></p>
                 <textarea
-                  placeholder="Or type custom message..."
-                  value={customMessage}
-                  onChange={(e) => setCustomMessage(e.target.value)}
-                  rows={3}
-                  className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 mb-2 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200 placeholder-gray-500"
+                  className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200 placeholder-gray-500"
+                  rows="3"
+                  placeholder="Add notes..."
+                  value={selectedLead.notes || ''}
+                  onChange={async (e) => {
+                    const { error } = await supabase
+                      .from('leads')
+                      .update({ notes: e.target.value })
+                      .eq('id', selectedLead.id)
+                    if (!error) {
+                      setSelectedLead({ ...selectedLead, notes: e.target.value })
+                      fetchLeads()
+                    }
+                  }}
                 />
+                
+                {/* WhatsApp Section */}
+                <div className="mt-4 pt-4 border-t border-purple-800/50">
+                  <label className="block text-sm font-medium text-purple-300 mb-2">Send WhatsApp</label>
+                  <select
+                    value={selectedTemplate}
+                    onChange={(e) => setSelectedTemplate(e.target.value)}
+                    className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 mb-2 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200"
+                  >
+                    <option value="">Select template...</option>
+                    {templates.map(t => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </select>
+                  <textarea
+                    placeholder="Or type custom message..."
+                    value={customMessage}
+                    onChange={(e) => setCustomMessage(e.target.value)}
+                    rows={3}
+                    className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 mb-2 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200 placeholder-gray-500"
+                  />
+                  <Button 
+                    onClick={() => sendWhatsApp(selectedLead.id, selectedTemplate, customMessage)}
+                    disabled={sendingWhatsApp}
+                    size="sm"
+                    className="w-full bg-purple-600 text-white hover:bg-purple-700"
+                  >
+                    {sendingWhatsApp ? 'Sending...' : 'Send WhatsApp'}
+                  </Button>
+                </div>
+              </div>
+              <div className="mt-4 flex justify-end">
                 <Button 
-                  onClick={() => sendWhatsApp(selectedLead.id, selectedTemplate, customMessage)}
-                  disabled={sendingWhatsApp}
-                  size="sm"
-                  className="w-full bg-purple-600 text-white hover:bg-purple-700"
+                  onClick={() => setSelectedLead(null)}
+                  className="border-purple-600 text-purple-300 hover:bg-purple-800"
+                  variant="outline"
                 >
-                  {sendingWhatsApp ? 'Sending...' : 'Send WhatsApp'}
+                  Close
                 </Button>
               </div>
-            </div>
-            <div className="mt-4 flex justify-end">
-              <Button 
-                onClick={() => setSelectedLead(null)}
-                className="border-purple-600 text-purple-300 hover:bg-purple-800"
-                variant="outline"
-              >
-                Close
-              </Button>
-            </div>
-          </ThemeCard>
-        </div>
-      )}
-    </div>
+            </ThemeCard>
+          </div>
+        )}
+      </div>
+    </SubscriptionGuard>
   )
 }
