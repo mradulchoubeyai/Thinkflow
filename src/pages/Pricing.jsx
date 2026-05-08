@@ -7,7 +7,7 @@ const plans = [
   {
     id: 'price_starter',
     name: 'Starter',
-    price: { monthly: 1, yearly: 1 },
+    price: { monthly: 999, yearly: 799 },
     description: 'Perfect for beginners',
     icon: Zap,
     features: [
@@ -23,7 +23,7 @@ const plans = [
   {
     id: 'price_professional',
     name: 'Professional',
-    price: { monthly: 1, yearly: 1 },
+    price: { monthly: 2499, yearly: 1999 },
     description: 'Most popular for growing businesses',
     icon: Rocket,
     features: [
@@ -69,7 +69,7 @@ export default function Pricing() {
             Simple, Transparent Pricing
           </h1>
           <p className="text-purple-300 text-lg max-w-2xl mx-auto">
-            Choose the plan that fits your business. Test with ₹1!
+            Choose the plan that fits your business. No hidden fees. Upgrade or downgrade anytime.
           </p>
           
           <div className="inline-flex bg-purple-900/30 rounded-lg p-1 mt-8">
@@ -154,9 +154,10 @@ export default function Pricing() {
         <div className="mt-16 text-center">
           <div className="bg-purple-900/20 rounded-lg p-6 max-w-2xl mx-auto">
             <p className="text-purple-300 text-sm">
-              💳 Test payment: Use card number <span className="font-mono bg-purple-800 px-2 py-1 rounded">4111 1111 1111 1111</span>
-              <br />
-              Any future expiry, any CVV. Amount is ₹1 for testing.
+              💳 Secure payments powered by Razorpay. All major credit/debit cards, UPI, NetBanking accepted.
+            </p>
+            <p className="text-xs text-purple-400 mt-2">
+              14-day money-back guarantee. Cancel anytime.
             </p>
           </div>
         </div>

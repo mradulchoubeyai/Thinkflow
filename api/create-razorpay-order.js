@@ -1,13 +1,17 @@
 // api/create-razorpay-order.js
 import Razorpay from 'razorpay'
+import { createClient } from '@supabase/supabase-js'
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
   key_secret: process.env.RAZORPAY_KEY_SECRET,
 })
 
+const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+const supabase = createClient(supabaseUrl, supabaseServiceKey)
+
 export default async function handler(req, res) {
-  // Enable CORS
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
@@ -23,8 +27,6 @@ export default async function handler(req, res) {
   try {
     const { amount, currency, notes } = req.body
 
-    console.log('Creating order for amount:', amount)
-
     if (!amount || amount < 100) {
       return res.status(400).json({ error: 'Amount must be at least ₹1 (100 paise)' })
     }
@@ -39,7 +41,22 @@ export default async function handler(req, res) {
 
     const order = await razorpay.orders.create(options)
 
-    console.log('Order created:', order.id)
+    // Store order in database for webhook reference
+    const { error: dbError } = await supabase
+      .from('razorpay_orders')
+      .insert({
+        order_id: order.id,
+        user_id: notes.user_id,
+        amount: amount / 100,
+        plan_name: notes.plan_name,
+        billing_cycle: notes.billing_cycle,
+        status: 'created',
+        created_at: new Date().toISOString()
+      })
+
+    if (dbError) {
+      console.error('Failed to store order:', dbError)
+    }
 
     res.status(200).json({
       id: order.id,

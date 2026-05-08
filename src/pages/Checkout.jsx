@@ -22,14 +22,14 @@ const loadRazorpayScript = () => {
 const planDetails = {
   price_starter: { 
     name: 'Starter', 
-    monthly: 1, 
-    yearly: 1, 
+    monthly: 999, 
+    yearly: 799, 
     features: ['1,000 leads', '5 funnels', 'Email campaigns', 'WhatsApp templates', 'Basic analytics'] 
   },
   price_professional: { 
     name: 'Professional', 
-    monthly: 1, 
-    yearly: 1, 
+    monthly: 2499, 
+    yearly: 1999, 
     features: ['10,000 leads', 'Unlimited funnels', 'AI generation', 'Course creation', 'Priority support', 'API access'] 
   },
 }
@@ -213,11 +213,21 @@ export default function Checkout() {
               </div>
 
               <div className="bg-purple-900/20 rounded-lg p-4">
-                <p className="text-purple-300 text-sm mb-3">Test Card:</p>
-                <div className="bg-gray-800 p-2 rounded font-mono text-sm text-white">
-                  4111 1111 1111 1111
+                <p className="text-purple-300 text-sm mb-3">We accept:</p>
+                <div className="flex flex-wrap gap-3">
+                  <div className="flex items-center gap-1 text-purple-300 text-xs">
+                    <CreditCard className="w-3 h-3" /> Credit/Debit Cards
+                  </div>
+                  <div className="flex items-center gap-1 text-purple-300 text-xs">
+                    <Smartphone className="w-3 h-3" /> UPI
+                  </div>
+                  <div className="flex items-center gap-1 text-purple-300 text-xs">
+                    <Banknote className="w-3 h-3" /> NetBanking
+                  </div>
+                  <div className="flex items-center gap-1 text-purple-300 text-xs">
+                    <Landmark className="w-3 h-3" /> Wallets
+                  </div>
                 </div>
-                <p className="text-xs text-purple-400 mt-2">Any future expiry, any CVV</p>
               </div>
               
               <Button
@@ -240,6 +250,8 @@ export default function Checkout() {
               
               <p className="text-xs text-purple-400 text-center">
                 Your subscription will automatically renew unless cancelled.
+                <br />
+                By completing this purchase, you agree to our Terms of Service.
               </p>
             </div>
           </div>
