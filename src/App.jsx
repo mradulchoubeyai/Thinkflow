@@ -27,6 +27,11 @@ import ForgotPassword from './pages/ForgotPassword'
 import UpdatePassword from './pages/UpdatePassword'
 import SimpleEditor from './pages/SimpleEditor'
 import PageBuilder from './pages/PageBuilder'
+// New Payment Pages
+import Pricing from './pages/Pricing'
+import Checkout from './pages/Checkout'
+import PaymentSuccess from './pages/PaymentSuccess'
+import Billing from './pages/Billing'
 
 console.log('supabaseUrl:', import.meta.env.VITE_SUPABASE_URL)
 
@@ -71,6 +76,7 @@ function App() {
       <Route path="/info" element={<Info />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/update-password" element={<UpdatePassword />} />
+      <Route path="/pricing" element={<Pricing />} />
       
       {/* Protected Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
@@ -92,6 +98,11 @@ function App() {
       <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
       <Route path="/chat" element={<ProtectedRoute><FloatingChat /></ProtectedRoute>} />
+      
+      {/* Payment & Billing Routes */}
+      <Route path="/checkout/:planId" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+      <Route path="/payment-success" element={<ProtectedRoute><PaymentSuccess /></ProtectedRoute>} />
+      <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
       
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>

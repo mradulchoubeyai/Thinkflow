@@ -3,11 +3,12 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { 
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  AreaChart, Area
 } from 'recharts'
 import { 
   TrendingUp, TrendingDown, Users, 
-  Target, Calendar, Download
+  Target, Calendar, Download, Eye
 } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import ThemeCard from '../components/ui/ThemeCard'
@@ -54,31 +55,26 @@ export default function Analytics() {
     const startDateStr = startDate.toISOString()
     const previousStartDateStr = previousStartDate.toISOString()
 
-    // Fetch all funnels
     const { data: funnels } = await supabase
       .from('funnels')
       .select('id, title, slug, created_at')
       .order('created_at', { ascending: false })
 
-    // Fetch leads for current period
     const { data: leads } = await supabase
       .from('leads')
       .select('*')
       .gte('created_at', startDateStr)
 
-    // Fetch leads for previous period
     const { data: previousLeads } = await supabase
       .from('leads')
       .select('*')
       .gte('created_at', previousStartDateStr)
       .lt('created_at', startDateStr)
 
-    // Fetch courses count
     const { count: coursesCount } = await supabase
       .from('courses')
       .select('*', { count: 'exact', head: true })
 
-    // Calculate stats
     const totalLeads = leads?.length || 0
     const totalFunnels = funnels?.length || 0
     const previousLeadsCount = previousLeads?.length || 0
@@ -174,16 +170,7 @@ export default function Analytics() {
 
   const COLORS = ['#7c3aed', '#a855f7', '#c084fc', '#e9d5ff']
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-          <p className="text-purple-600">Loading analytics...</p>
-        </div>
-      </div>
-    )
-  }
+  if (loading) return <div className="p-8 text-center text-purple-300">Loading analytics...</div>
 
   return (
     <div className="space-y-6">
@@ -266,7 +253,6 @@ export default function Analytics() {
         )}
       </ThemeCard>
 
-      {/* Charts Row 2 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Lead Status Distribution */}
         <ThemeCard>
