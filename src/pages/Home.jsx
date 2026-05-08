@@ -21,23 +21,29 @@ export default function Home() {
 
   const pricing = [
     {
-      name: 'Starter',
-      price: '₹999',
+      name: 'Free',
+      price: '₹0',
       period: '/month',
-      features: ['1,000 leads', '5 funnels', 'Email campaigns', 'Basic support']
+      features: ['100 leads', '1 funnel', '50 email credits/month', 'Basic support']
+    },
+    {
+      name: 'Starter',
+      price: '₹199',
+      period: '/month',
+      features: ['500 leads', '5 funnels', '250 email credits/month', 'WhatsApp automation', 'Basic support']
     },
     {
       name: 'Professional',
-      price: '₹2,499',
+      price: '₹699',
       period: '/month',
-      features: ['10,000 leads', 'Unlimited funnels', 'AI generation', 'Priority support'],
+      features: ['2,000 leads', '50 funnels', '1,000 email credits/month', 'WhatsApp automation', 'AI generation', 'Priority support', 'Course creation'],
       popular: true
     },
     {
       name: 'Enterprise',
       price: 'Custom',
       period: '',
-      features: ['Unlimited leads', 'White-label', 'Dedicated support', 'Custom integrations']
+      features: ['Unlimited leads', 'Unlimited funnels', 'White-label', 'Dedicated support', 'Custom integrations', 'SLA guarantee']
     }
   ]
 
@@ -114,28 +120,23 @@ export default function Home() {
         </div>
       </div>
 
-      {/* About Section */}
+      {/* About Section - Rocket logo removed */}
       <div id="about" className="relative z-10 py-20 bg-purple-950/20 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-white">About Thinkora</h2>
             <p className="text-gray-300 mt-4 max-w-2xl mx-auto">We're on a mission to empower entrepreneurs</p>
           </div>
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <p className="text-gray-300 leading-relaxed mb-4">
-                Thinkora was founded with a simple belief: entrepreneurs shouldn't need to juggle multiple tools to run their business.
-              </p>
-              <p className="text-gray-300 leading-relaxed mb-4">
-                We've built an all-in-one platform that combines funnel building, lead management, email marketing, WhatsApp automation, course creation, and team collaboration - all under one roof.
-              </p>
-              <p className="text-gray-300 leading-relaxed">
-                Our AI-powered funnel builder helps you create stunning websites in seconds, while our intuitive CRM keeps your leads organized and nurtured.
-              </p>
-            </div>
-            <div className="bg-purple-900/30 rounded-xl border border-purple-800/50 p-8 text-center">
-              <div className="text-6xl mb-4">🚀</div>
-            </div>
+          <div className="max-w-3xl mx-auto">
+            <p className="text-gray-300 leading-relaxed mb-4 text-center">
+              Thinkora was founded with a simple belief: entrepreneurs shouldn't need to juggle multiple tools to run their business.
+            </p>
+            <p className="text-gray-300 leading-relaxed mb-4 text-center">
+              We've built an all-in-one platform that combines funnel building, lead management, email marketing, WhatsApp automation, course creation, and team collaboration - all under one roof.
+            </p>
+            <p className="text-gray-300 leading-relaxed text-center">
+              Our AI-powered funnel builder helps you create stunning websites in seconds, while our intuitive CRM keeps your leads organized and nurtured.
+            </p>
           </div>
         </div>
       </div>
@@ -181,7 +182,7 @@ export default function Home() {
             <h2 className="text-3xl md:text-4xl font-bold text-white">Simple, Transparent Pricing</h2>
             <p className="text-gray-300 mt-4">Choose the plan that fits your business</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             {pricing.map((plan, idx) => (
               <div key={idx} className={`bg-purple-900/30 backdrop-blur-sm rounded-xl border ${plan.popular ? 'border-purple-500' : 'border-purple-800/50'} p-6 relative`}>
                 {plan.popular && (
@@ -201,9 +202,9 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-                <Link to="/signup">
+                <Link to={plan.name === 'Enterprise' ? '/contact' : '/signup'}>
                   <Button className={`w-full ${plan.popular ? 'bg-purple-600 hover:bg-purple-700' : 'bg-purple-800/50 hover:bg-purple-800'} text-white`}>
-                    Get Started
+                    {plan.name === 'Free' ? 'Start Free' : plan.name === 'Enterprise' ? 'Contact Sales' : 'Get Started'}
                   </Button>
                 </Link>
               </div>
