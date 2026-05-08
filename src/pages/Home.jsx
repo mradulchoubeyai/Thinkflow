@@ -135,44 +135,30 @@ export default function Home() {
             </div>
             <div className="bg-purple-900/30 rounded-xl border border-purple-800/50 p-8 text-center">
               <div className="text-6xl mb-4">🚀</div>
-              <p className="text-white font-semibold text-lg">Trusted by 1,000+ entrepreneurs</p>
-              <p className="text-purple-300 text-sm mt-2">Growing businesses across India</p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Blog Section */}
+      {/* Blog Section - Empty for now */}
       <div id="blog" className="relative z-10 py-20 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-white">Latest from Our Blog</h2>
-            <p className="text-gray-300 mt-4 max-w-2xl mx-auto">Insights, tips, and strategies to grow your business</p>
+            <p className="text-gray-300 mt-4 max-w-2xl mx-auto">Coming soon! Stay tuned for insights and updates.</p>
           </div>
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 overflow-hidden hover:transform hover:-translate-y-1 transition">
-              <div className="p-6">
-                <div className="text-3xl mb-3">📝</div>
-                <h3 className="text-xl font-semibold text-white mb-2">How to Build High-Converting Funnels</h3>
-                <p className="text-gray-400 text-sm mb-4">Learn the secrets of creating funnels that convert visitors into paying customers.</p>
-                <button className="text-purple-400 hover:text-purple-300 text-sm font-medium">Read More →</button>
-              </div>
-            </div>
-            <div className="bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 overflow-hidden hover:transform hover:-translate-y-1 transition">
-              <div className="p-6">
-                <div className="text-3xl mb-3">🤖</div>
-                <h3 className="text-xl font-semibold text-white mb-2">AI in Marketing: A Game Changer</h3>
-                <p className="text-gray-400 text-sm mb-4">Discover how artificial intelligence is revolutionizing digital marketing.</p>
-                <button className="text-purple-400 hover:text-purple-300 text-sm font-medium">Read More →</button>
-              </div>
-            </div>
-            <div className="bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 overflow-hidden hover:transform hover:-translate-y-1 transition">
-              <div className="p-6">
-                <div className="text-3xl mb-3">📈</div>
-                <h3 className="text-xl font-semibold text-white mb-2">Lead Generation Strategies That Work</h3>
-                <p className="text-gray-400 text-sm mb-4">Proven tactics to attract, capture, and nurture more leads for your business.</p>
-                <button className="text-purple-400 hover:text-purple-300 text-sm font-medium">Read More →</button>
-              </div>
+          <div className="text-center py-12">
+            <div className="text-6xl mb-4">📝</div>
+            <p className="text-gray-400">Blog posts coming soon. Subscribe to get notified!</p>
+            <div className="mt-6">
+              <input 
+                type="email" 
+                placeholder="Enter your email" 
+                className="bg-purple-900/30 border border-purple-800/50 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              />
+              <Button className="ml-3 bg-purple-600 text-white hover:bg-purple-700">
+                Notify Me
+              </Button>
             </div>
           </div>
         </div>
