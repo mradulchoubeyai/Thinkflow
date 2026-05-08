@@ -119,7 +119,6 @@ export default function SubscriptionGuard({ children, feature, requiredPlan, sho
       if (typeof limits[feature] === 'boolean') {
         setHasAccess(limits[feature])
       } else if (typeof limits[feature] === 'number') {
-        // Check if user can add ONE MORE item
         setHasAccess(currentUsage < limits[feature])
       }
     } else {
@@ -127,29 +126,6 @@ export default function SubscriptionGuard({ children, feature, requiredPlan, sho
     }
     
     setLoading(false)
-  }
-
-  // Helper function to check if user can add another (for create buttons)
-  export async function canAddMore(feature, userId) {
-    const { data: subData } = await supabase
-      .from('subscriptions')
-      .select('plan_name')
-      .eq('user_id', userId)
-      .eq('status', 'active')
-      .maybeSingle()
-    
-    const currentPlan = subData?.plan_name || 'free'
-    const limits = planLimits[currentPlan]
-    const limit = limits[feature]
-    
-    if (limit === Infinity) return true
-    
-    const { count } = await supabase
-      .from(feature === 'funnels' ? 'funnels' : 'leads')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', userId)
-    
-    return (count || 0) < limit
   }
 
   if (loading) {
@@ -183,7 +159,6 @@ export default function SubscriptionGuard({ children, feature, requiredPlan, sho
     )
   }
 
-  // Show warning if approaching limit (80% or more)
   const isApproachingLimit = !loading && limit !== Infinity && currentUsage >= limit * 0.8 && currentUsage < limit
   
   return (
