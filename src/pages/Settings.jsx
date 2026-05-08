@@ -30,8 +30,6 @@ export default function Settings() {
   // Profile state
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
-  const [avatar, setAvatar] = useState(null)
-  const [avatarPreview, setAvatarPreview] = useState('')
   
   // Password state
   const [currentPassword, setCurrentPassword] = useState('')
@@ -63,11 +61,11 @@ export default function Settings() {
   }, [user])
 
   async function fetchApiKeys() {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('api_keys')
       .select('*')
       .order('created_at', { ascending: false })
-    if (data) setApiKeys(data)
+    if (!error && data) setApiKeys(data)
   }
 
   async function updateProfile(e) {
@@ -99,15 +97,18 @@ export default function Settings() {
     }
     
     setLoading(true)
+    setMessage({ type: '', text: '' })
+    
     const { error } = await supabase.auth.updateUser({ password: newPassword })
     
     if (error) {
       setMessage({ type: 'error', text: error.message })
     } else {
-      setMessage({ type: 'success', text: 'Password updated successfully!' })
+      setMessage({ type: 'success', text: 'Password updated successfully! Please login again.' })
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
+      setTimeout(() => signOut(), 2000)
     }
     setLoading(false)
   }
@@ -119,30 +120,48 @@ export default function Settings() {
     }
     
     setLoading(true)
+    setMessage({ type: '', text: '' })
+    
+    // Get current user
+    const { data: { user: currentUser } } = await supabase.auth.getUser()
+    
+    if (!currentUser) {
+      setMessage({ type: 'error', text: 'You must be logged in' })
+      setLoading(false)
+      return
+    }
+    
+    const newKey = 'tk_' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15)
+    
     const { data, error } = await supabase
       .from('api_keys')
-      .insert([{ name: newKeyName, key: generateKey() }])
+      .insert([{ 
+        name: newKeyName, 
+        key: newKey,
+        user_id: currentUser.id
+      }])
       .select()
       .single()
     
     if (error) {
+      console.error('API key error:', error)
       setMessage({ type: 'error', text: error.message })
     } else {
       setShowNewKey(data.key)
       setNewKeyName('')
       fetchApiKeys()
+      setMessage({ type: 'success', text: 'API key generated successfully!' })
     }
     setLoading(false)
-  }
-
-  function generateKey() {
-    return 'tk_' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15)
   }
 
   async function deleteApiKey(id) {
     if (confirm('Delete this API key? Any apps using it will stop working.')) {
       const { error } = await supabase.from('api_keys').delete().eq('id', id)
-      if (!error) fetchApiKeys()
+      if (!error) {
+        fetchApiKeys()
+        setMessage({ type: 'success', text: 'API key deleted' })
+      }
     }
   }
 
@@ -152,16 +171,22 @@ export default function Settings() {
     setTimeout(() => setCopied(false), 2000)
   }
 
+  // Simplified tabs - removed API Keys for non-developers (can be added back)
   const tabs = [
-    { id: 'profile', label: 'Profile', icon: User, description: 'Manage your personal information' },
-    { id: 'security', label: 'Security', icon: Lock, description: 'Update your password' },
-    { id: 'api', label: 'API Keys', icon: Key, description: 'Manage API access' },
-    { id: 'notifications', label: 'Notifications', icon: Bell, description: 'Configure alerts' },
-    { id: 'danger', label: 'Danger Zone', icon: Shield, description: 'Account deletion' },
+    { id: 'profile', label: 'Profile', icon: User },
+    { id: 'security', label: 'Security', icon: Lock },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
+    { id: 'danger', label: 'Danger Zone', icon: Shield },
   ]
 
+  // Optional: Add API Keys tab for developers
+  const showApiTab = true // Set to false to hide API Keys
+  if (showApiTab) {
+    tabs.splice(2, 0, { id: 'api', label: 'API Keys', icon: Key })
+  }
+
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-4xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-white">Settings</h1>
         <p className="text-purple-300 mt-1">Manage your account preferences</p>
@@ -178,19 +203,19 @@ export default function Settings() {
 
       <div className="flex flex-col md:flex-row gap-6">
         {/* Sidebar */}
-        <div className="w-full md:w-64 space-y-1">
+        <div className="w-full md:w-56 space-y-1">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition group ${
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg transition group ${
                 activeTab === tab.id
                   ? 'bg-purple-600 text-white'
                   : 'text-purple-300 hover:bg-purple-900/30'
               }`}
             >
               <tab.icon className="w-4 h-4" />
-              <span className="flex-1 text-left">{tab.label}</span>
+              <span className="flex-1 text-left text-sm">{tab.label}</span>
               <ChevronRight className={`w-4 h-4 transition ${
                 activeTab === tab.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
               }`} />
@@ -308,7 +333,7 @@ export default function Settings() {
                     className="bg-gray-800 border border-purple-700 rounded-lg px-3 py-1 text-sm text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                   <Button onClick={generateApiKey} disabled={loading} size="sm" className="bg-purple-600 text-white">
-                    Generate Key
+                    Generate
                   </Button>
                 </div>
               </div>
@@ -318,6 +343,12 @@ export default function Settings() {
                   <p className="text-green-300 text-sm mb-2">Your new API key:</p>
                   <code className="block bg-gray-900 p-2 rounded text-sm font-mono break-all">{showNewKey}</code>
                   <p className="text-yellow-400 text-xs mt-2">⚠️ Copy this key now. It won't be shown again!</p>
+                  <button
+                    onClick={() => copyToClipboard(showNewKey)}
+                    className="mt-2 text-sm text-purple-300 hover:text-purple-200"
+                  >
+                    {copied ? '✓ Copied!' : '📋 Copy to clipboard'}
+                  </button>
                   <Button onClick={() => setShowNewKey(null)} size="sm" className="mt-2 bg-purple-600 text-white">Close</Button>
                 </div>
               )}
@@ -338,7 +369,7 @@ export default function Settings() {
                           className="p-1 hover:bg-purple-700 rounded transition"
                           title="Copy key"
                         >
-                          {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-purple-400" />}
+                          <Copy className="w-4 h-4 text-purple-400" />
                         </button>
                         <button
                           onClick={() => deleteApiKey(key.id)}
@@ -351,6 +382,7 @@ export default function Settings() {
                   ))
                 )}
               </div>
+              <p className="text-xs text-purple-400 mt-4">API keys allow external apps to access your account data. Keep them secure.</p>
             </ThemeCard>
           )}
 
@@ -438,15 +470,15 @@ export default function Settings() {
                   </Button>
                 </div>
                 <div className="p-4 bg-purple-900/20 rounded-lg border border-purple-700">
-                  <p className="text-white font-medium mb-2">Sign Out Everywhere</p>
-                  <p className="text-sm text-purple-300 mb-3">Sign out from all active sessions on all devices.</p>
+                  <p className="text-white font-medium mb-2">Sign Out</p>
+                  <p className="text-sm text-purple-300 mb-3">Sign out from your current session.</p>
                   <Button
                     onClick={signOut}
                     variant="outline"
                     className="border-purple-600 text-purple-300 hover:bg-purple-700"
                   >
                     <LogOut className="w-4 h-4 mr-2" />
-                    Sign Out All Devices
+                    Sign Out
                   </Button>
                 </div>
               </div>
