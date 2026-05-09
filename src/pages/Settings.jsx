@@ -1,9 +1,11 @@
+// src/pages/Settings.jsx
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { supabase } from '../lib/supabaseClient'
 import { Link } from 'react-router-dom'
 import { Button } from '../components/ui/button'
 import ThemeCard from '../components/ui/ThemeCard'
+import WhatsAppSettings from '../components/WhatsAppSettings'
 import { 
   User, 
   Lock, 
@@ -23,7 +25,11 @@ import {
   History,
   Calendar,
   Download,
-  Crown
+  Crown,
+  MessageCircle,
+  Camera,
+  X,
+  Upload
 } from 'lucide-react'
 
 export default function Settings() {
@@ -34,7 +40,11 @@ export default function Settings() {
   
   // Profile state
   const [fullName, setFullName] = useState('')
+  const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
+  const [bio, setBio] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState('')
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
   
   // Password state
   const [currentPassword, setCurrentPassword] = useState('')
@@ -52,7 +62,6 @@ export default function Settings() {
   // Billing state
   const [subscription, setSubscription] = useState(null)
   const [invoices, setInvoices] = useState([])
-  const [subscriptionHistory, setSubscriptionHistory] = useState([])
 
   // Notifications state
   const [notifications, setNotifications] = useState({
@@ -65,14 +74,16 @@ export default function Settings() {
   useEffect(() => {
     if (user) {
       setFullName(user.user_metadata?.full_name || '')
+      setUsername(user.user_metadata?.username || '')
       setEmail(user.email || '')
+      setBio(user.user_metadata?.bio || '')
+      setAvatarUrl(user.user_metadata?.avatar_url || '')
     }
     fetchApiKeys()
     fetchBillingData()
   }, [user])
 
   async function fetchBillingData() {
-    // Fetch current subscription
     const { data: subData } = await supabase
       .from('subscriptions')
       .select('*')
@@ -82,7 +93,6 @@ export default function Settings() {
     
     if (subData) setSubscription(subData)
     
-    // Fetch invoices
     const { data: invData } = await supabase
       .from('invoices')
       .select('*')
@@ -90,15 +100,6 @@ export default function Settings() {
       .order('created_at', { ascending: false })
     
     if (invData) setInvoices(invData)
-    
-    // Fetch subscription history
-    const { data: historyData } = await supabase
-      .from('subscriptions')
-      .select('*')
-      .eq('user_id', user?.id)
-      .order('created_at', { ascending: false })
-    
-    if (historyData) setSubscriptionHistory(historyData)
   }
 
   async function fetchApiKeys() {
@@ -109,17 +110,109 @@ export default function Settings() {
     if (!error && data) setApiKeys(data)
   }
 
+  async function handleAvatarUpload(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    // Validate file
+    if (file.size > 2 * 1024 * 1024) {
+      setMessage({ type: 'error', text: 'Image must be less than 2MB' })
+      return
+    }
+
+    setUploadingAvatar(true)
+    setMessage({ type: '', text: '' })
+
+    try {
+      const fileExt = file.name.split('.').pop()
+      const fileName = `${user.id}-${Date.now()}.${fileExt}`
+      const filePath = `avatars/${fileName}`
+
+      // Upload to Supabase Storage
+      const { error: uploadError } = await supabase.storage
+        .from('avatars')
+        .upload(filePath, file, { upsert: true })
+
+      if (uploadError) throw uploadError
+
+      // Get public URL
+      const { data: urlData } = supabase.storage
+        .from('avatars')
+        .getPublicUrl(filePath)
+
+      const publicUrl = urlData.publicUrl
+
+      // Update user metadata
+      const { error: updateError } = await supabase.auth.updateUser({
+        data: { avatar_url: publicUrl }
+      })
+
+      if (updateError) throw updateError
+
+      setAvatarUrl(publicUrl)
+      setMessage({ type: 'success', text: 'Profile picture updated!' })
+    } catch (err) {
+      console.error('Upload error:', err)
+      setMessage({ type: 'error', text: 'Failed to upload image' })
+    }
+
+    setUploadingAvatar(false)
+  }
+
+  async function removeAvatar() {
+    try {
+      await supabase.auth.updateUser({
+        data: { avatar_url: '' }
+      })
+      setAvatarUrl('')
+      setMessage({ type: 'success', text: 'Profile picture removed' })
+    } catch (err) {
+      setMessage({ type: 'error', text: 'Failed to remove image' })
+    }
+  }
+
   async function updateProfile(e) {
     e.preventDefault()
     setLoading(true)
     setMessage({ type: '', text: '' })
-    
+
+    // Check username availability
+    if (username && username !== user.user_metadata?.username) {
+      const { data: existingUser } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('username', username)
+        .neq('id', user.id)
+        .single()
+
+      if (existingUser) {
+        setMessage({ type: 'error', text: 'Username is already taken' })
+        setLoading(false)
+        return
+      }
+    }
+
     const { error } = await supabase.auth.updateUser({
-      data: { full_name: fullName }
+      data: { 
+        full_name: fullName,
+        username: username,
+        bio: bio
+      }
     })
-    
-    if (error) {
-      setMessage({ type: 'error', text: error.message })
+
+    // Also update profiles table
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .upsert({
+        id: user.id,
+        display_name: fullName,
+        username: username,
+        bio: bio,
+        updated_at: new Date().toISOString()
+      })
+
+    if (error || profileError) {
+      setMessage({ type: 'error', text: (error || profileError).message })
     } else {
       setMessage({ type: 'success', text: 'Profile updated successfully!' })
     }
@@ -145,7 +238,7 @@ export default function Settings() {
     if (error) {
       setMessage({ type: 'error', text: error.message })
     } else {
-      setMessage({ type: 'success', text: 'Password updated successfully! Please login again.' })
+      setMessage({ type: 'success', text: 'Password updated! Please login again.' })
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
@@ -161,47 +254,30 @@ export default function Settings() {
     }
     
     setLoading(true)
-    setMessage({ type: '', text: '' })
-    
     const { data: { user: currentUser } } = await supabase.auth.getUser()
-    
-    if (!currentUser) {
-      setMessage({ type: 'error', text: 'You must be logged in' })
-      setLoading(false)
-      return
-    }
     
     const newKey = 'tk_' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15)
     
     const { data, error } = await supabase
       .from('api_keys')
-      .insert([{ 
-        name: newKeyName, 
-        key: newKey,
-        user_id: currentUser.id
-      }])
+      .insert([{ name: newKeyName, key: newKey, user_id: currentUser.id }])
       .select()
       .single()
     
     if (error) {
-      console.error('API key error:', error)
       setMessage({ type: 'error', text: error.message })
     } else {
       setShowNewKey(data.key)
       setNewKeyName('')
       fetchApiKeys()
-      setMessage({ type: 'success', text: 'API key generated successfully!' })
     }
     setLoading(false)
   }
 
   async function deleteApiKey(id) {
     if (confirm('Delete this API key? Any apps using it will stop working.')) {
-      const { error } = await supabase.from('api_keys').delete().eq('id', id)
-      if (!error) {
-        fetchApiKeys()
-        setMessage({ type: 'success', text: 'API key deleted' })
-      }
+      await supabase.from('api_keys').delete().eq('id', id)
+      fetchApiKeys()
     }
   }
 
@@ -214,9 +290,7 @@ export default function Settings() {
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A'
     return new Date(dateString).toLocaleDateString('en-IN', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
+      year: 'numeric', month: 'long', day: 'numeric'
     })
   }
 
@@ -233,26 +307,25 @@ export default function Settings() {
   const tabs = [
     { id: 'profile', label: 'Profile', icon: User },
     { id: 'security', label: 'Security', icon: Lock },
+    { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
     { id: 'billing', label: 'Billing', icon: CreditCard },
+    { id: 'api', label: 'API Keys', icon: Key },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'danger', label: 'Danger Zone', icon: Shield },
   ]
-
-  const showApiTab = true
-  if (showApiTab) {
-    tabs.splice(3, 0, { id: 'api', label: 'API Keys', icon: Key })
-  }
 
   return (
     <div className="max-w-5xl mx-auto">
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-white">Settings</h1>
-        <p className="text-purple-300 mt-1">Manage your account and billing</p>
+        <p className="text-purple-300 mt-1">Manage your account, integrations, and billing</p>
       </div>
 
       {message.text && (
         <div className={`mb-4 p-3 rounded-lg ${
-          message.type === 'success' ? 'bg-green-900/30 border border-green-700 text-green-300' : 'bg-red-900/30 border border-red-700 text-red-300'
+          message.type === 'success' 
+            ? 'bg-green-900/30 border border-green-700 text-green-300' 
+            : 'bg-red-900/30 border border-red-700 text-red-300'
         }`}>
           {message.text}
         </div>
@@ -282,10 +355,47 @@ export default function Settings() {
 
         {/* Content */}
         <div className="flex-1">
-          {/* Profile Tab */}
+          
+          {/* ==================== PROFILE TAB ==================== */}
           {activeTab === 'profile' && (
             <ThemeCard>
-              <h2 className="text-lg font-semibold text-white mb-4">Profile Information</h2>
+              <h2 className="text-lg font-semibold text-white mb-6">Profile Information</h2>
+              
+              {/* Avatar Section */}
+              <div className="mb-6 flex items-center gap-4">
+                <div className="relative">
+                  <div className="w-20 h-20 rounded-full bg-purple-800/50 border-2 border-purple-500 flex items-center justify-center text-2xl text-white overflow-hidden">
+                    {avatarUrl ? (
+                      <img src={avatarUrl} alt={fullName} className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{fullName?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase()}</span>
+                    )}
+                  </div>
+                  <label className="absolute -bottom-1 -right-1 bg-purple-600 p-1.5 rounded-full cursor-pointer hover:bg-purple-500 transition">
+                    <Camera className="w-3.5 h-3.5 text-white" />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarUpload}
+                      className="hidden"
+                      disabled={uploadingAvatar}
+                    />
+                  </label>
+                </div>
+                <div>
+                  <p className="text-white font-medium">{fullName || 'Your Name'}</p>
+                  <p className="text-purple-400 text-sm">{email}</p>
+                  {avatarUrl && (
+                    <button
+                      onClick={removeAvatar}
+                      className="text-red-400 text-xs mt-1 hover:underline"
+                    >
+                      Remove photo
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <form onSubmit={updateProfile} className="space-y-4">
                 <div>
                   <label className="block text-sm text-purple-300 mb-1">Full Name</label>
@@ -293,9 +403,27 @@ export default function Settings() {
                     type="text"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full bg-gray-800 border border-purple-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    placeholder="Enter your full name"
+                    className="w-full bg-gray-800 border border-purple-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-sm text-purple-300 mb-1">Username</label>
+                  <div className="flex items-center bg-gray-800 border border-purple-700 rounded-lg px-4 py-2 focus-within:ring-2 focus-within:ring-purple-500">
+                    <span className="text-gray-500 text-sm">@</span>
+                    <input
+                      type="text"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                      placeholder="username"
+                      maxLength={30}
+                      className="flex-1 bg-transparent text-white placeholder-gray-500 focus:outline-none ml-1"
+                    />
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">Only letters, numbers, and underscores</p>
+                </div>
+
                 <div>
                   <label className="block text-sm text-purple-300 mb-1">Email Address</label>
                   <input
@@ -304,8 +432,22 @@ export default function Settings() {
                     disabled
                     className="w-full bg-gray-800/50 border border-purple-700 rounded-lg px-4 py-2 text-gray-400 cursor-not-allowed"
                   />
-                  <p className="text-xs text-purple-400 mt-1">Email cannot be changed. Contact support for assistance.</p>
+                  <p className="text-xs text-purple-400 mt-1">Email cannot be changed</p>
                 </div>
+
+                <div>
+                  <label className="block text-sm text-purple-300 mb-1">Bio</label>
+                  <textarea
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    placeholder="Tell us about yourself..."
+                    rows={3}
+                    maxLength={160}
+                    className="w-full bg-gray-800 border border-purple-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">{bio.length}/160 characters</p>
+                </div>
+
                 <Button type="submit" disabled={loading} className="bg-purple-600 text-white hover:bg-purple-700">
                   <Save className="w-4 h-4 mr-2" />
                   {loading ? 'Saving...' : 'Save Changes'}
@@ -314,30 +456,11 @@ export default function Settings() {
             </ThemeCard>
           )}
 
-          {/* Security Tab */}
+          {/* ==================== SECURITY TAB ==================== */}
           {activeTab === 'security' && (
             <ThemeCard>
               <h2 className="text-lg font-semibold text-white mb-4">Change Password</h2>
               <form onSubmit={updatePassword} className="space-y-4">
-                <div>
-                  <label className="block text-sm text-purple-300 mb-1">Current Password</label>
-                  <div className="relative">
-                    <input
-                      type={showCurrentPassword ? 'text' : 'password'}
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      className="w-full bg-gray-800 border border-purple-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 pr-10"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-purple-400"
-                    >
-                      {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
                 <div>
                   <label className="block text-sm text-purple-300 mb-1">New Password</label>
                   <div className="relative">
@@ -347,11 +470,12 @@ export default function Settings() {
                       onChange={(e) => setNewPassword(e.target.value)}
                       className="w-full bg-gray-800 border border-purple-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 pr-10"
                       required
+                      minLength={6}
                     />
                     <button
                       type="button"
                       onClick={() => setShowNewPassword(!showNewPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-purple-400"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-purple-400 hover:text-white"
                     >
                       {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -375,10 +499,20 @@ export default function Settings() {
             </ThemeCard>
           )}
 
-          {/* Billing Tab */}
+          {/* ==================== WHATSAPP TAB ==================== */}
+          {activeTab === 'whatsapp' && (
+            <ThemeCard>
+              <h2 className="text-lg font-semibold text-white mb-6 flex items-center gap-2">
+                <MessageCircle className="w-5 h-5 text-green-400" />
+                WhatsApp Integration
+              </h2>
+              <WhatsAppSettings />
+            </ThemeCard>
+          )}
+
+          {/* ==================== BILLING TAB ==================== */}
           {activeTab === 'billing' && (
             <div className="space-y-4">
-              {/* Current Plan */}
               <ThemeCard>
                 <h2 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
                   <Crown className="w-5 h-5 text-purple-400" />
@@ -394,17 +528,15 @@ export default function Settings() {
                         <p className="text-white text-sm capitalize">{subscription.billing_cycle} billing</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-white font-bold">₹{subscription.amount}/{subscription.billing_cycle === 'monthly' ? 'month' : 'year'}</p>
+                        <p className="text-white font-bold">₹{subscription.amount}/{subscription.billing_cycle === 'monthly' ? 'mo' : 'yr'}</p>
                         <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full mt-1 bg-green-900/50 text-green-300">
                           <Check className="w-3 h-3" /> Active
                         </span>
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-3 pt-2">
-                      <Link to="/pricing">
-                        <Button className="bg-purple-600 text-white">Upgrade Plan</Button>
-                      </Link>
-                    </div>
+                    <Link to="/pricing">
+                      <Button className="bg-purple-600 text-white">Upgrade Plan</Button>
+                    </Link>
                   </div>
                 ) : (
                   <div className="text-center py-4">
@@ -416,7 +548,6 @@ export default function Settings() {
                 )}
               </ThemeCard>
 
-              {/* Transaction History */}
               <ThemeCard>
                 <div className="flex items-center gap-2 mb-4">
                   <History className="w-5 h-5 text-purple-400" />
@@ -445,34 +576,10 @@ export default function Settings() {
                   <p className="text-center text-purple-300 py-6">No transactions yet</p>
                 )}
               </ThemeCard>
-
-              {/* Subscription History */}
-              {subscriptionHistory.length > 1 && (
-                <ThemeCard>
-                  <div className="flex items-center gap-2 mb-4">
-                    <Calendar className="w-5 h-5 text-purple-400" />
-                    <h2 className="text-lg font-semibold text-white">Subscription History</h2>
-                  </div>
-                  <div className="space-y-2">
-                    {subscriptionHistory.filter(s => s.plan_name !== 'free').map((sub) => (
-                      <div key={sub.id} className="flex justify-between items-center p-3 bg-purple-900/20 rounded-lg">
-                        <div>
-                          <p className="text-white font-medium capitalize">{sub.plan_name} Plan</p>
-                          <p className="text-xs text-purple-400">{formatDate(sub.created_at)}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-white font-medium">₹{sub.amount}/{sub.billing_cycle === 'monthly' ? 'month' : 'year'}</p>
-                          <span className="text-xs text-yellow-400">{sub.status}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </ThemeCard>
-              )}
             </div>
           )}
 
-          {/* API Keys Tab */}
+          {/* ==================== API KEYS TAB ==================== */}
           {activeTab === 'api' && (
             <ThemeCard>
               <div className="flex justify-between items-center mb-4">
@@ -483,7 +590,7 @@ export default function Settings() {
                     value={newKeyName}
                     onChange={(e) => setNewKeyName(e.target.value)}
                     placeholder="Key name"
-                    className="bg-gray-800 border border-purple-700 rounded-lg px-3 py-1 text-sm text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="bg-gray-800 border border-purple-700 rounded-lg px-3 py-1 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
                   <Button onClick={generateApiKey} disabled={loading} size="sm" className="bg-purple-600 text-white">
                     Generate
@@ -499,7 +606,6 @@ export default function Settings() {
                   <button onClick={() => copyToClipboard(showNewKey)} className="mt-2 text-sm text-purple-300 hover:text-purple-200">
                     {copied ? '✓ Copied!' : '📋 Copy to clipboard'}
                   </button>
-                  <Button onClick={() => setShowNewKey(null)} size="sm" className="mt-2 bg-purple-600 text-white">Close</Button>
                 </div>
               )}
 
@@ -514,10 +620,10 @@ export default function Settings() {
                         <p className="text-xs text-purple-400">Created: {new Date(key.created_at).toLocaleDateString()}</p>
                       </div>
                       <div className="flex gap-2">
-                        <button onClick={() => copyToClipboard(key.key)} className="p-1 hover:bg-purple-700 rounded transition" title="Copy key">
+                        <button onClick={() => copyToClipboard(key.key)} className="p-1.5 hover:bg-purple-700 rounded transition">
                           <Copy className="w-4 h-4 text-purple-400" />
                         </button>
-                        <button onClick={() => deleteApiKey(key.id)} className="p-1 hover:bg-red-700 rounded transition">
+                        <button onClick={() => deleteApiKey(key.id)} className="p-1.5 hover:bg-red-700 rounded transition">
                           <Trash2 className="w-4 h-4 text-red-400" />
                         </button>
                       </div>
@@ -525,11 +631,10 @@ export default function Settings() {
                   ))
                 )}
               </div>
-              <p className="text-xs text-purple-400 mt-4">API keys allow external apps to access your account data. Keep them secure.</p>
             </ThemeCard>
           )}
 
-          {/* Notifications Tab */}
+          {/* ==================== NOTIFICATIONS TAB ==================== */}
           {activeTab === 'notifications' && (
             <ThemeCard>
               <h2 className="text-lg font-semibold text-white mb-4">Notification Preferences</h2>
@@ -544,18 +649,19 @@ export default function Settings() {
                       type="checkbox"
                       checked={value}
                       onChange={(e) => setNotifications({...notifications, [key]: e.target.checked})}
-                      className="w-5 h-5 rounded border-purple-600 bg-gray-800"
+                      className="w-5 h-5 rounded border-purple-600 bg-gray-800 accent-purple-600"
                     />
                   </label>
                 ))}
               </div>
               <Button className="mt-4 bg-purple-600 text-white hover:bg-purple-700">
+                <Save className="w-4 h-4 mr-2" />
                 Save Preferences
               </Button>
             </ThemeCard>
           )}
 
-          {/* Danger Zone Tab */}
+          {/* ==================== DANGER ZONE TAB ==================== */}
           {activeTab === 'danger' && (
             <ThemeCard>
               <h2 className="text-lg font-semibold text-red-400 mb-4 flex items-center gap-2">
@@ -568,8 +674,8 @@ export default function Settings() {
                   <p className="text-sm text-red-300 mb-3">Permanently delete your account and all data. This action cannot be undone.</p>
                   <Button
                     onClick={() => {
-                      if (confirm('Are you absolutely sure? This will delete all your data forever.')) {
-                        alert('Account deletion request submitted. Contact support for immediate deletion.')
+                      if (confirm('Are you ABSOLUTELY sure? This will delete ALL your data permanently.')) {
+                        alert('Account deletion submitted. Contact support@thinkora.com for immediate deletion.')
                       }
                     }}
                     className="bg-red-600 text-white hover:bg-red-700"

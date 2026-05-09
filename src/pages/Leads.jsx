@@ -5,8 +5,9 @@ import { Button } from '../components/ui/button'
 import { Link } from 'react-router-dom'
 import ThemeCard from '../components/ui/ThemeCard'
 import SubscriptionGuard from '../components/SubscriptionGuard'
-import { Sparkles, MessageCircle, Send, CheckCircle, XCircle, Square, CheckSquare } from 'lucide-react'
+import { Sparkles, MessageCircle, Send, CheckCircle, XCircle, Square, CheckSquare, AlertCircle, ExternalLink } from 'lucide-react'
 import { generatePersonalizedMessage } from '../services/aiWhatsAppService'
+import { sendWhatsAppMessage, sendBulkWhatsApp, isWhatsAppConfigured } from '../services/whatsappService'
 
 export default function Leads() {
   const [leads, setLeads] = useState([])
@@ -34,12 +35,33 @@ export default function Leads() {
   const [bulkSending, setBulkSending] = useState(false)
   const [bulkProgress, setBulkProgress] = useState({ sent: 0, failed: 0, total: 0 })
   const [showBulkPanel, setShowBulkPanel] = useState(false)
+  const [bulkMethod, setBulkMethod] = useState('click-to-chat')
+
+  // Client's WhatsApp config
+  const [clientWAConfig, setClientWAConfig] = useState(null)
 
   useEffect(() => {
     fetchLeads()
     fetchTemplates()
     fetchLeadLimit()
+    loadClientWAConfig()
   }, [])
+
+  async function loadClientWAConfig() {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+
+    const { data } = await supabase
+      .from('profiles')
+      .select('whatsapp_api_token, whatsapp_phone_number_id, whatsapp_connected')
+      .eq('id', user.id)
+      .single()
+
+    setClientWAConfig(data)
+    if (data?.whatsapp_connected) {
+      setBulkMethod('api')
+    }
+  }
 
   async function fetchLeads() {
     const { data, error } = await supabase
@@ -136,6 +158,23 @@ export default function Leads() {
       }
       finalMessage = finalMessage.replace(/\{\{name\}\}/g, lead.name || 'there')
 
+      // Try API first if configured
+      let sentViaApi = false
+      if (clientWAConfig?.whatsapp_connected) {
+        try {
+          await sendWhatsAppMessage(
+            lead.phone,
+            finalMessage,
+            clientWAConfig.whatsapp_api_token,
+            clientWAConfig.whatsapp_phone_number_id
+          )
+          sentViaApi = true
+        } catch (err) {
+          console.log('API send failed, falling back to click-to-chat:', err.message)
+        }
+      }
+
+      // Log to database
       const { error } = await supabase.from('whatsapp_messages').insert({
         user_id: user.id,
         lead_id: leadId,
@@ -143,17 +182,24 @@ export default function Leads() {
         phone_number: lead.phone,
         message: finalMessage,
         status: 'sent',
-        sent_at: new Date().toISOString()
+        sent_at: new Date().toISOString(),
+        method: sentViaApi ? 'api' : 'click-to-chat'
       })
 
-      if (error) { alert('Error: ' + error.message) }
-      else { 
-        alert('✓ Message logged!')
+      if (error) {
+        alert('Error logging: ' + error.message)
+      } else {
         setSelectedTemplate('')
         setCustomMessage('')
-        // Open WhatsApp
-        const cleanPhone = lead.phone.replace(/\D/g, '')
-        window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(finalMessage)}`, '_blank')
+        
+        if (sentViaApi) {
+          alert('✅ Message sent via WhatsApp API!')
+        } else {
+          // Open WhatsApp as fallback
+          const cleanPhone = lead.phone.replace(/\D/g, '')
+          window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(finalMessage)}`, '_blank')
+          alert('📱 Opening WhatsApp...')
+        }
       }
     } catch (err) {
       alert('Error: ' + err.message)
@@ -210,49 +256,95 @@ export default function Leads() {
       if (tpl) finalMessage = tpl.content
     }
 
-    for (let i = 0; i < leadsToSend.length; i++) {
-      const lead = leadsToSend[i]
-      const personalized = finalMessage.replace(/\{\{name\}\}/g, lead.name || 'there')
+    if (bulkMethod === 'api' && clientWAConfig?.whatsapp_connected) {
+      // Send via client's WhatsApp API (background)
+      const results = await sendBulkWhatsApp(
+        leadsToSend.map(l => ({ phone: l.phone, name: l.name })),
+        finalMessage,
+        clientWAConfig.whatsapp_api_token,
+        clientWAConfig.whatsapp_phone_number_id,
+        (progress) => setBulkProgress(progress)
+      )
 
-      try {
-        const { error } = await supabase.from('whatsapp_messages').insert({
+      // Log all to database
+      for (const lead of leadsToSend) {
+        const personalized = finalMessage.replace(/\{\{name\}\}/g, lead.name || 'there')
+        await supabase.from('whatsapp_messages').insert({
           user_id: user.id,
           lead_id: lead.id,
           phone_number: lead.phone,
           message: personalized,
           status: 'sent',
-          sent_at: new Date().toISOString()
+          sent_at: new Date().toISOString(),
+          method: 'api'
         })
+      }
 
-        if (error) {
-          setBulkProgress(prev => ({ ...prev, failed: prev.failed + 1 }))
-        } else {
-          setBulkProgress(prev => ({ ...prev, sent: prev.sent + 1 }))
+      alert(`✅ Done!\n${results.sent} sent via API\n${results.failed} failed`)
+    } else {
+      // Click-to-chat fallback (batched, first 15 auto-open)
+      const BATCH_SIZE = 10
+      const AUTO_OPEN = 15
+
+      for (let batchStart = 0; batchStart < leadsToSend.length; batchStart += BATCH_SIZE) {
+        const batch = leadsToSend.slice(batchStart, batchStart + BATCH_SIZE)
+        
+        for (let i = 0; i < batch.length; i++) {
+          const lead = batch[i]
+          const globalIndex = batchStart + i
+          const personalized = finalMessage.replace(/\{\{name\}\}/g, lead.name || 'there')
+
+          try {
+            await supabase.from('whatsapp_messages').insert({
+              user_id: user.id,
+              lead_id: lead.id,
+              phone_number: lead.phone,
+              message: personalized,
+              status: 'sent',
+              sent_at: new Date().toISOString(),
+              method: 'click-to-chat'
+            })
+            setBulkProgress(prev => ({ ...prev, sent: prev.sent + 1 }))
+          } catch (err) {
+            setBulkProgress(prev => ({ ...prev, failed: prev.failed + 1 }))
+          }
+
+          if (globalIndex < AUTO_OPEN) {
+            setTimeout(() => {
+              window.open(
+                `https://wa.me/${lead.phone.replace(/\D/g, '')}?text=${encodeURIComponent(personalized)}`,
+                `wa_${lead.id}`
+              )
+            }, globalIndex * 800)
+          }
         }
 
-        // Open first 3 WhatsApp tabs automatically
-        if (i < 3) {
-          setTimeout(() => {
-            const cleanPhone = lead.phone.replace(/\D/g, '')
-            window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(personalized)}`, `wa_${lead.id}`)
-          }, i * 1000)
+        if (batchStart + BATCH_SIZE < leadsToSend.length) {
+          await new Promise(r => setTimeout(r, 1000))
         }
+      }
 
-        await new Promise(r => setTimeout(r, 200))
-      } catch (err) {
-        setBulkProgress(prev => ({ ...prev, failed: prev.failed + 1 }))
+      if (leadsToSend.length > AUTO_OPEN) {
+        alert(`✅ Messages logged!\nWhatsApp opened for first ${AUTO_OPEN} leads.\nOpen the rest manually by clicking their phone number.`)
+      } else {
+        alert(`✅ Done! ${leadsToSend.length} messages sent.`)
       }
     }
 
     setBulkSending(false)
-    setBulkMode(false)
-    setSelectedLeads([])
     fetchLeads()
+  }
+
+  function openWhatsAppDirect(phone) {
+    if (!phone) return
+    const cleanPhone = phone.replace(/\D/g, '')
+    window.open(`https://wa.me/${cleanPhone}`, '_blank')
   }
 
   const filteredLeads = leads.filter(lead => {
     const matchesSearch = lead.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          lead.email?.toLowerCase().includes(searchTerm.toLowerCase())
+                          lead.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          lead.phone?.includes(searchTerm)
     const matchesStatus = statusFilter === 'all' || lead.status === statusFilter
     return matchesSearch && matchesStatus
   })
@@ -294,10 +386,43 @@ export default function Leads() {
                 <Send className="w-5 h-5 text-green-400" />
                 Bulk WhatsApp — {selectedLeads.length} leads selected
               </h3>
-              <button onClick={selectAllLeads} className="text-sm text-green-400 hover:underline">
-                {selectedLeads.length === filteredLeads.filter(l => l.phone).length ? 'Deselect All' : 'Select All'}
-              </button>
+              <div className="flex items-center gap-3">
+                {/* Method Toggle */}
+                {clientWAConfig?.whatsapp_connected && (
+                  <div className="flex bg-gray-800 rounded-lg p-0.5">
+                    <button
+                      onClick={() => setBulkMethod('api')}
+                      className={`px-3 py-1 rounded text-xs ${bulkMethod === 'api' ? 'bg-green-600 text-white' : 'text-gray-400'}`}
+                    >
+                      API
+                    </button>
+                    <button
+                      onClick={() => setBulkMethod('click-to-chat')}
+                      className={`px-3 py-1 rounded text-xs ${bulkMethod === 'click-to-chat' ? 'bg-blue-600 text-white' : 'text-gray-400'}`}
+                    >
+                      Click-to-Chat
+                    </button>
+                  </div>
+                )}
+                <button onClick={selectAllLeads} className="text-sm text-green-400 hover:underline">
+                  {selectedLeads.length === filteredLeads.filter(l => l.phone).length ? 'Deselect All' : 'Select All'}
+                </button>
+              </div>
             </div>
+
+            {/* API Status */}
+            {clientWAConfig?.whatsapp_connected && bulkMethod === 'api' && (
+              <p className="text-green-400 text-xs mb-2 flex items-center gap-1">
+                <CheckCircle className="w-3 h-3" /> Messages will be sent silently via your WhatsApp API
+              </p>
+            )}
+            {!clientWAConfig?.whatsapp_connected && (
+              <p className="text-yellow-400 text-xs mb-2 flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" /> Using click-to-chat. 
+                <Link to="/settings" className="underline ml-1">Connect WhatsApp API</Link> for background sending.
+              </p>
+            )}
+
             <div className="flex gap-3">
               <select
                 value={selectedTemplate}
@@ -325,7 +450,7 @@ export default function Leads() {
               <Button
                 onClick={handleBulkSend}
                 disabled={bulkSending || selectedLeads.length === 0 || !bulkMessage.trim()}
-                className="bg-green-600 hover:bg-green-700 text-white disabled:opacity-50"
+                className="bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 whitespace-nowrap"
               >
                 {bulkSending ? 'Sending...' : `Send to ${selectedLeads.length}`}
               </Button>
@@ -333,18 +458,20 @@ export default function Leads() {
             
             {/* Bulk Progress */}
             {showBulkPanel && bulkProgress.total > 0 && (
-              <div className="mt-3 flex gap-4 text-sm">
-                <span className="text-green-400 flex items-center gap-1">
-                  <CheckCircle className="w-4 h-4" /> {bulkProgress.sent} sent
-                </span>
-                {bulkProgress.failed > 0 && (
-                  <span className="text-red-400 flex items-center gap-1">
-                    <XCircle className="w-4 h-4" /> {bulkProgress.failed} failed
+              <div className="mt-3">
+                <div className="flex gap-4 text-sm mb-2">
+                  <span className="text-green-400 flex items-center gap-1">
+                    <CheckCircle className="w-4 h-4" /> {bulkProgress.sent} sent
                   </span>
-                )}
-                <div className="flex-1 bg-gray-700 rounded-full h-2 mt-2">
+                  {bulkProgress.failed > 0 && (
+                    <span className="text-red-400 flex items-center gap-1">
+                      <XCircle className="w-4 h-4" /> {bulkProgress.failed} failed
+                    </span>
+                  )}
+                </div>
+                <div className="w-full bg-gray-700 rounded-full h-2">
                   <div
-                    className="bg-green-500 h-2 rounded-full transition-all"
+                    className="bg-green-500 h-2 rounded-full transition-all duration-500"
                     style={{ width: `${((bulkProgress.sent + bulkProgress.failed) / bulkProgress.total) * 100}%` }}
                   />
                 </div>
@@ -370,7 +497,7 @@ export default function Leads() {
         <div className="flex gap-4 mb-6">
           <input
             type="text"
-            placeholder="Search by name or email..."
+            placeholder="Search by name, email, or phone..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200 placeholder-gray-500"
@@ -396,8 +523,8 @@ export default function Leads() {
                 {bulkMode && (
                   <th className="p-3 w-10">
                     <button onClick={selectAllLeads} className="text-purple-300 hover:text-white">
-                      {selectedLeads.length === filteredLeads.filter(l => l.phone).length ? (
-                        <CheckSquare className="w-5 h-5" />
+                      {selectedLeads.length === filteredLeads.filter(l => l.phone).length && selectedLeads.length > 0 ? (
+                        <CheckSquare className="w-5 h-5 text-green-400" />
                       ) : (
                         <Square className="w-5 h-5" />
                       )}
@@ -428,14 +555,27 @@ export default function Leads() {
                           )}
                         </button>
                       ) : (
-                        <span className="text-gray-600 text-xs">—</span>
+                        <span className="text-gray-600 text-xs" title="No phone number">—</span>
                       )}
                     </td>
                   )}
                   <td className="p-3 text-gray-200">{lead.name || '—'}</td>
-                  <td className="p-3 text-gray-300">{lead.email || '—'}</td>
-                  <td className="p-3 text-gray-300">{lead.phone || '—'}</td>
-                  <td className="p-3 text-gray-300">{lead.funnels?.title || '—'}</td>
+                  <td className="p-3 text-gray-300 text-sm">{lead.email || '—'}</td>
+                  <td className="p-3">
+                    {lead.phone ? (
+                      <button
+                        onClick={() => openWhatsAppDirect(lead.phone)}
+                        className="text-green-400 hover:text-green-300 hover:underline flex items-center gap-1"
+                        title="Open in WhatsApp"
+                      >
+                        {lead.phone}
+                        <ExternalLink className="w-3 h-3" />
+                      </button>
+                    ) : (
+                      <span className="text-gray-500">—</span>
+                    )}
+                  </td>
+                  <td className="p-3 text-gray-300 text-sm">{lead.funnels?.title || '—'}</td>
                   <td className="p-3">
                     <select
                       value={lead.status}
@@ -474,6 +614,13 @@ export default function Leads() {
                   </td>
                 </tr>
               ))}
+              {filteredLeads.length === 0 && (
+                <tr>
+                  <td colSpan={bulkMode ? 9 : 8} className="p-8 text-center text-gray-500">
+                    No leads found
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -541,6 +688,11 @@ export default function Leads() {
                   <label className="flex items-center gap-2 text-sm font-medium text-purple-300 mb-3">
                     <MessageCircle className="w-4 h-4 text-green-400" />
                     Send WhatsApp
+                    {clientWAConfig?.whatsapp_connected && (
+                      <span className="text-green-400 text-xs flex items-center gap-1">
+                        <CheckCircle className="w-3 h-3" /> API connected
+                      </span>
+                    )}
                   </label>
                   
                   {/* AI Writer */}
@@ -591,10 +743,13 @@ export default function Leads() {
                   <p className="text-xs text-gray-500 mb-3">{customMessage.length}/250 chars</p>
                   
                   <div className="flex gap-2">
-                    <Button onClick={() => sendWhatsApp(selectedLead.id, selectedTemplate, customMessage)}
-                      disabled={sendingWhatsApp || !customMessage.trim()} size="sm"
-                      className="flex-1 bg-purple-600 text-white hover:bg-purple-700">
-                      {sendingWhatsApp ? 'Sending...' : 'Send & Open WhatsApp'}
+                    <Button 
+                      onClick={() => sendWhatsApp(selectedLead.id, selectedTemplate, customMessage)}
+                      disabled={sendingWhatsApp || !customMessage.trim()} 
+                      size="sm"
+                      className="flex-1 bg-purple-600 text-white hover:bg-purple-700"
+                    >
+                      {sendingWhatsApp ? 'Sending...' : (clientWAConfig?.whatsapp_connected ? 'Send via API' : 'Send & Open WhatsApp')}
                     </Button>
                   </div>
                 </div>
