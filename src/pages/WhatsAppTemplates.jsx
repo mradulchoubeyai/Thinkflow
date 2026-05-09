@@ -41,9 +41,21 @@ export default function WhatsAppTemplates() {
       return
     }
 
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    
+    if (userError || !user) {
+      alert('Please log in again')
+      return
+    }
+
     const { error } = await supabase
       .from('whatsapp_templates')
-      .insert([{ name, content }])
+      .insert([{ 
+        name, 
+        content,
+        user_id: user.id 
+      }])
+    
     if (!error) {
       setShowForm(false)
       setName('')
@@ -279,7 +291,7 @@ export default function WhatsAppTemplates() {
               </div>
             </ThemeCard>
           ))}
-          {templates.length === 0 && !showForm && (
+          {templates.length === 0 && !showForm && !showAIGenerator && (
             <div className="text-center py-12 bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50">
               <p className="text-purple-300 text-lg mb-2">No templates yet</p>
               <p className="text-gray-500 text-sm">Create your first template or use AI to generate one!</p>

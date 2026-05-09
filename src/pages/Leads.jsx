@@ -1,10 +1,11 @@
+// src/pages/Leads.jsx
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
 import { Link } from 'react-router-dom'
 import ThemeCard from '../components/ui/ThemeCard'
 import SubscriptionGuard from '../components/SubscriptionGuard'
-import { Sparkles, MessageCircle } from 'lucide-react'
+import { Sparkles, MessageCircle, Send, CheckCircle, XCircle, Square, CheckSquare } from 'lucide-react'
 import { generatePersonalizedMessage } from '../services/aiWhatsAppService'
 
 export default function Leads() {
@@ -25,6 +26,14 @@ export default function Leads() {
   // AI message generation states
   const [aiPurpose, setAiPurpose] = useState('introduction')
   const [generatingAI, setGeneratingAI] = useState(false)
+
+  // Bulk send states
+  const [bulkMode, setBulkMode] = useState(false)
+  const [selectedLeads, setSelectedLeads] = useState([])
+  const [bulkMessage, setBulkMessage] = useState('')
+  const [bulkSending, setBulkSending] = useState(false)
+  const [bulkProgress, setBulkProgress] = useState({ sent: 0, failed: 0, total: 0 })
+  const [showBulkPanel, setShowBulkPanel] = useState(false)
 
   useEffect(() => {
     fetchLeads()
@@ -64,12 +73,7 @@ export default function Leads() {
       .maybeSingle()
     
     const planName = subData?.plan_name || 'free'
-    const limits = {
-      free: 100,
-      starter: 500,
-      professional: 2000,
-      enterprise: Infinity
-    }
+    const limits = { free: 100, starter: 500, professional: 2000, enterprise: Infinity }
     setLeadLimit(limits[planName])
   }
 
@@ -79,9 +83,7 @@ export default function Leads() {
       .update({ status: newStatus })
       .eq('id', id)
     if (!error) {
-      setLeads(leads.map(lead => 
-        lead.id === id ? { ...lead, status: newStatus } : lead
-      ))
+      setLeads(leads.map(lead => lead.id === id ? { ...lead, status: newStatus } : lead))
     }
   }
 
@@ -91,27 +93,24 @@ export default function Leads() {
       .update({ tags })
       .eq('id', id)
     if (!error) {
-      setLeads(leads.map(lead => 
-        lead.id === id ? { ...lead, tags } : lead
-      ))
+      setLeads(leads.map(lead => lead.id === id ? { ...lead, tags } : lead))
     }
   }
 
-  // AI Message Generator
+  // AI single message
   async function handleAIMessage() {
     if (!selectedLead) return
-    
     setGeneratingAI(true)
     try {
       const message = await generatePersonalizedMessage(selectedLead, aiPurpose)
       setCustomMessage(message)
     } catch (error) {
-      console.error('AI generation failed:', error)
-      alert('AI generation failed. Please try again or type manually.')
+      alert('AI generation failed. Please try again.')
     }
     setGeneratingAI(false)
   }
 
+  // Send WhatsApp to single lead
   async function sendWhatsApp(leadId, templateId, message) {
     if (!message && !templateId) {
       alert('Please select a template or enter a message')
@@ -119,7 +118,6 @@ export default function Leads() {
     }
 
     setSendingWhatsApp(true)
-    
     const lead = leads.find(l => l.id === leadId)
     if (!lead?.phone) {
       alert('Lead has no phone number')
@@ -128,57 +126,128 @@ export default function Leads() {
     }
 
     try {
-      const { data: { user }, error: userError } = await supabase.auth.getUser()
-      
-      if (userError || !user) {
-        alert('Please log in again')
-        setSendingWhatsApp(false)
-        return
-      }
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { alert('Please log in again'); setSendingWhatsApp(false); return }
 
       let finalMessage = message
       if (templateId) {
         const template = templates.find(t => t.id === templateId)
         if (template) finalMessage = template.content
       }
-
-      // Replace {{name}} with actual lead name
       finalMessage = finalMessage.replace(/\{\{name\}\}/g, lead.name || 'there')
 
-      const { error } = await supabase
-        .from('whatsapp_messages')
-        .insert({
+      const { error } = await supabase.from('whatsapp_messages').insert({
+        user_id: user.id,
+        lead_id: leadId,
+        template_id: templateId || null,
+        phone_number: lead.phone,
+        message: finalMessage,
+        status: 'sent',
+        sent_at: new Date().toISOString()
+      })
+
+      if (error) { alert('Error: ' + error.message) }
+      else { 
+        alert('✓ Message logged!')
+        setSelectedTemplate('')
+        setCustomMessage('')
+        // Open WhatsApp
+        const cleanPhone = lead.phone.replace(/\D/g, '')
+        window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(finalMessage)}`, '_blank')
+      }
+    } catch (err) {
+      alert('Error: ' + err.message)
+    }
+    setSendingWhatsApp(false)
+  }
+
+  // ===== BULK SEND FUNCTIONS =====
+
+  function toggleBulkMode() {
+    setBulkMode(!bulkMode)
+    if (bulkMode) {
+      setSelectedLeads([])
+      setShowBulkPanel(false)
+    }
+  }
+
+  function toggleLeadSelection(leadId) {
+    setSelectedLeads(prev =>
+      prev.includes(leadId)
+        ? prev.filter(id => id !== leadId)
+        : [...prev, leadId]
+    )
+  }
+
+  function selectAllLeads() {
+    const selectableLeads = filteredLeads.filter(l => l.phone)
+    if (selectedLeads.length === selectableLeads.length) {
+      setSelectedLeads([])
+    } else {
+      setSelectedLeads(selectableLeads.map(l => l.id))
+    }
+  }
+
+  async function handleBulkSend() {
+    if (selectedLeads.length === 0) {
+      alert('Select at least one lead with a phone number')
+      return
+    }
+    if (!bulkMessage.trim() && !selectedTemplate) {
+      alert('Enter a message or select a template')
+      return
+    }
+
+    setBulkSending(true)
+    setShowBulkPanel(true)
+    setBulkProgress({ sent: 0, failed: 0, total: selectedLeads.length })
+
+    const { data: { user } } = await supabase.auth.getUser()
+    const leadsToSend = leads.filter(l => selectedLeads.includes(l.id) && l.phone)
+    let finalMessage = bulkMessage
+    if (selectedTemplate) {
+      const tpl = templates.find(t => t.id === selectedTemplate)
+      if (tpl) finalMessage = tpl.content
+    }
+
+    for (let i = 0; i < leadsToSend.length; i++) {
+      const lead = leadsToSend[i]
+      const personalized = finalMessage.replace(/\{\{name\}\}/g, lead.name || 'there')
+
+      try {
+        const { error } = await supabase.from('whatsapp_messages').insert({
           user_id: user.id,
-          lead_id: leadId,
-          template_id: templateId || null,
+          lead_id: lead.id,
           phone_number: lead.phone,
-          message: finalMessage,
+          message: personalized,
           status: 'sent',
           sent_at: new Date().toISOString()
         })
 
-      if (error) {
-        console.error('Database error:', error)
-        alert('Error saving message: ' + error.message)
-      } else {
-        alert('✓ WhatsApp message recorded!')
-        setSelectedTemplate('')
-        setCustomMessage('')
-      }
-    } catch (err) {
-      console.error('Error:', err)
-      alert('Error: ' + err.message)
-    }
-    
-    setSendingWhatsApp(false)
-  }
+        if (error) {
+          setBulkProgress(prev => ({ ...prev, failed: prev.failed + 1 }))
+        } else {
+          setBulkProgress(prev => ({ ...prev, sent: prev.sent + 1 }))
+        }
 
-  // Open WhatsApp with prefilled message
-  function openWhatsApp(phone, message) {
-    if (!phone || !message) return
-    const cleanPhone = phone.replace(/\D/g, '')
-    const encodedMessage = encodeURIComponent(message)
-    window.open(`https://wa.me/${cleanPhone}?text=${encodedMessage}`, '_blank')
+        // Open first 3 WhatsApp tabs automatically
+        if (i < 3) {
+          setTimeout(() => {
+            const cleanPhone = lead.phone.replace(/\D/g, '')
+            window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(personalized)}`, `wa_${lead.id}`)
+          }, i * 1000)
+        }
+
+        await new Promise(r => setTimeout(r, 200))
+      } catch (err) {
+        setBulkProgress(prev => ({ ...prev, failed: prev.failed + 1 }))
+      }
+    }
+
+    setBulkSending(false)
+    setBulkMode(false)
+    setSelectedLeads([])
+    fetchLeads()
   }
 
   const filteredLeads = leads.filter(lead => {
@@ -198,17 +267,93 @@ export default function Leads() {
   return (
     <SubscriptionGuard feature="leads">
       <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex justify-between items-center mb-6 flex-wrap gap-3">
           <h1 className="text-2xl font-bold text-white">Leads</h1>
-          <Button 
-            onClick={() => alert('CSV export coming soon!')}
-            className="bg-purple-600 text-white hover:bg-purple-700"
-          >
-            Export CSV
-          </Button>
+          <div className="flex gap-2">
+            <Button 
+              onClick={toggleBulkMode}
+              className={`${bulkMode ? 'bg-green-600 hover:bg-green-700' : 'bg-purple-600 hover:bg-purple-700'} text-white`}
+            >
+              <Send className="w-4 h-4 mr-2" />
+              {bulkMode ? 'Cancel Bulk' : 'Bulk WhatsApp'}
+            </Button>
+            <Button 
+              onClick={() => alert('CSV export coming soon!')}
+              className="bg-purple-600 text-white hover:bg-purple-700"
+            >
+              Export CSV
+            </Button>
+          </div>
         </div>
 
-        {/* Lead Usage Indicator */}
+        {/* Bulk Send Panel */}
+        {bulkMode && (
+          <div className="mb-4 p-4 bg-green-900/30 rounded-xl border border-green-700">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-white font-semibold flex items-center gap-2">
+                <Send className="w-5 h-5 text-green-400" />
+                Bulk WhatsApp — {selectedLeads.length} leads selected
+              </h3>
+              <button onClick={selectAllLeads} className="text-sm text-green-400 hover:underline">
+                {selectedLeads.length === filteredLeads.filter(l => l.phone).length ? 'Deselect All' : 'Select All'}
+              </button>
+            </div>
+            <div className="flex gap-3">
+              <select
+                value={selectedTemplate}
+                onChange={(e) => {
+                  setSelectedTemplate(e.target.value)
+                  if (e.target.value) {
+                    const t = templates.find(t => t.id === e.target.value)
+                    if (t) setBulkMessage(t.content)
+                  }
+                }}
+                className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+              >
+                <option value="">Select template...</option>
+                {templates.map(t => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </select>
+              <input
+                type="text"
+                placeholder="Message (use {{name}} for lead name)"
+                value={bulkMessage}
+                onChange={(e) => setBulkMessage(e.target.value)}
+                className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500"
+              />
+              <Button
+                onClick={handleBulkSend}
+                disabled={bulkSending || selectedLeads.length === 0 || !bulkMessage.trim()}
+                className="bg-green-600 hover:bg-green-700 text-white disabled:opacity-50"
+              >
+                {bulkSending ? 'Sending...' : `Send to ${selectedLeads.length}`}
+              </Button>
+            </div>
+            
+            {/* Bulk Progress */}
+            {showBulkPanel && bulkProgress.total > 0 && (
+              <div className="mt-3 flex gap-4 text-sm">
+                <span className="text-green-400 flex items-center gap-1">
+                  <CheckCircle className="w-4 h-4" /> {bulkProgress.sent} sent
+                </span>
+                {bulkProgress.failed > 0 && (
+                  <span className="text-red-400 flex items-center gap-1">
+                    <XCircle className="w-4 h-4" /> {bulkProgress.failed} failed
+                  </span>
+                )}
+                <div className="flex-1 bg-gray-700 rounded-full h-2 mt-2">
+                  <div
+                    className="bg-green-500 h-2 rounded-full transition-all"
+                    style={{ width: `${((bulkProgress.sent + bulkProgress.failed) / bulkProgress.total) * 100}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Lead Usage */}
         {leadLimit && leadLimit !== Infinity && (
           <div className="mb-6 p-4 bg-purple-900/30 rounded-xl border border-purple-800/50">
             <div className="flex justify-between text-sm text-purple-300 mb-2">
@@ -216,21 +361,8 @@ export default function Leads() {
               <span>{leadUsage} / {leadLimit}</span>
             </div>
             <div className="w-full bg-gray-700 rounded-full h-2">
-              <div 
-                className="bg-purple-600 h-2 rounded-full transition-all"
-                style={{ width: `${getUsagePercentage()}%` }}
-              />
+              <div className="bg-purple-600 h-2 rounded-full" style={{ width: `${getUsagePercentage()}%` }} />
             </div>
-            {leadUsage >= leadLimit && (
-              <p className="text-yellow-400 text-sm mt-2">
-                Lead limit reached. <Link to="/pricing" className="underline">Upgrade</Link> to capture more leads.
-              </p>
-            )}
-            {leadUsage >= leadLimit * 0.8 && leadUsage < leadLimit && (
-              <p className="text-yellow-400 text-xs mt-2">
-                You're approaching your lead limit. <Link to="/pricing" className="underline">Upgrade</Link> for more.
-              </p>
-            )}
           </div>
         )}
 
@@ -261,6 +393,17 @@ export default function Leads() {
           <table className="min-w-full">
             <thead>
               <tr className="border-b border-purple-800/50 bg-purple-900/50">
+                {bulkMode && (
+                  <th className="p-3 w-10">
+                    <button onClick={selectAllLeads} className="text-purple-300 hover:text-white">
+                      {selectedLeads.length === filteredLeads.filter(l => l.phone).length ? (
+                        <CheckSquare className="w-5 h-5" />
+                      ) : (
+                        <Square className="w-5 h-5" />
+                      )}
+                    </button>
+                  </th>
+                )}
                 <th className="text-left p-3 text-sm font-semibold text-purple-300">Name</th>
                 <th className="text-left p-3 text-sm font-semibold text-purple-300">Email</th>
                 <th className="text-left p-3 text-sm font-semibold text-purple-300">Phone</th>
@@ -274,8 +417,23 @@ export default function Leads() {
             <tbody>
               {filteredLeads.map((lead) => (
                 <tr key={lead.id} className="border-b border-purple-800/30 hover:bg-purple-900/20 transition">
-                  <td className="p-3 text-gray-200">{lead.name}</td>
-                  <td className="p-3 text-gray-300">{lead.email}</td>
+                  {bulkMode && (
+                    <td className="p-3">
+                      {lead.phone ? (
+                        <button onClick={() => toggleLeadSelection(lead.id)} className="text-purple-300 hover:text-white">
+                          {selectedLeads.includes(lead.id) ? (
+                            <CheckSquare className="w-5 h-5 text-green-400" />
+                          ) : (
+                            <Square className="w-5 h-5" />
+                          )}
+                        </button>
+                      ) : (
+                        <span className="text-gray-600 text-xs">—</span>
+                      )}
+                    </td>
+                  )}
+                  <td className="p-3 text-gray-200">{lead.name || '—'}</td>
+                  <td className="p-3 text-gray-300">{lead.email || '—'}</td>
                   <td className="p-3 text-gray-300">{lead.phone || '—'}</td>
                   <td className="p-3 text-gray-300">{lead.funnels?.title || '—'}</td>
                   <td className="p-3">
@@ -299,11 +457,10 @@ export default function Leads() {
                       className="bg-gray-800 border border-purple-700 rounded-md px-2 py-1 text-sm w-32 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200 placeholder-gray-500"
                     />
                   </td>
-                  <td className="p-3 text-gray-300">{new Date(lead.created_at).toLocaleDateString()}</td>
+                  <td className="p-3 text-gray-300 text-sm">{new Date(lead.created_at).toLocaleDateString()}</td>
                   <td className="p-3">
                     <Button 
-                      variant="outline" 
-                      size="sm"
+                      variant="outline" size="sm"
                       onClick={() => {
                         setSelectedLead(lead)
                         setSelectedTemplate('')
@@ -335,14 +492,12 @@ export default function Leads() {
                   </div>
                   <div>
                     <p className="text-xs text-purple-400 mb-0.5">Status</p>
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                    <span className={`px-2 py-0.5 rounded-full text-xs ${
                       selectedLead.status === 'new' ? 'bg-blue-900/50 text-blue-300' :
                       selectedLead.status === 'contacted' ? 'bg-yellow-900/50 text-yellow-300' :
                       selectedLead.status === 'qualified' ? 'bg-green-900/50 text-green-300' :
                       'bg-red-900/50 text-red-300'
-                    }`}>
-                      {selectedLead.status}
-                    </span>
+                    }`}>{selectedLead.status}</span>
                   </div>
                   <div>
                     <p className="text-xs text-purple-400 mb-0.5">Email</p>
@@ -363,9 +518,7 @@ export default function Leads() {
                   <p className="text-xs text-purple-400 mb-0.5">Tags</p>
                   <div className="flex flex-wrap gap-1">
                     {selectedLead.tags?.length > 0 ? selectedLead.tags.map((tag, i) => (
-                      <span key={i} className="px-2 py-0.5 bg-purple-800/50 rounded-full text-xs text-purple-300">
-                        {tag}
-                      </span>
+                      <span key={i} className="px-2 py-0.5 bg-purple-800/50 rounded-full text-xs text-purple-300">{tag}</span>
                     )) : <span className="text-gray-500 text-sm">No tags</span>}
                   </div>
                 </div>
@@ -373,67 +526,33 @@ export default function Leads() {
                 <div>
                   <p className="text-xs text-purple-400 mb-0.5">Notes</p>
                   <textarea
-                    className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-200 placeholder-gray-500 text-sm resize-none"
-                    rows="2"
-                    placeholder="Add notes..."
+                    className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 text-sm text-gray-200 placeholder-gray-500 resize-none"
+                    rows="2" placeholder="Add notes..."
                     value={selectedLead.notes || ''}
                     onChange={async (e) => {
-                      const { error } = await supabase
-                        .from('leads')
-                        .update({ notes: e.target.value })
-                        .eq('id', selectedLead.id)
-                      if (!error) {
-                        setSelectedLead({ ...selectedLead, notes: e.target.value })
-                        fetchLeads()
-                      }
+                      await supabase.from('leads').update({ notes: e.target.value }).eq('id', selectedLead.id)
+                      setSelectedLead({ ...selectedLead, notes: e.target.value })
                     }}
                   />
                 </div>
 
-                {/* UTM Info */}
-                {(selectedLead.utm_source || selectedLead.utm_medium || selectedLead.utm_campaign) && (
-                  <div className="p-3 bg-gray-800/50 rounded-lg">
-                    <p className="text-xs text-purple-400 mb-2">UTM Tracking</p>
-                    <div className="grid grid-cols-3 gap-2 text-xs">
-                      {selectedLead.utm_source && (
-                        <div>
-                          <span className="text-gray-500">Source:</span>
-                          <span className="text-white ml-1">{selectedLead.utm_source}</span>
-                        </div>
-                      )}
-                      {selectedLead.utm_medium && (
-                        <div>
-                          <span className="text-gray-500">Medium:</span>
-                          <span className="text-white ml-1">{selectedLead.utm_medium}</span>
-                        </div>
-                      )}
-                      {selectedLead.utm_campaign && (
-                        <div>
-                          <span className="text-gray-500">Campaign:</span>
-                          <span className="text-white ml-1">{selectedLead.utm_campaign}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-                
-                {/* WhatsApp Section */}
+                {/* Single WhatsApp Section */}
                 <div className="pt-4 border-t border-purple-800/50">
-                  <label className="flex text-sm font-medium text-purple-300 mb-3 items-center gap-2">
+                  <label className="flex items-center gap-2 text-sm font-medium text-purple-300 mb-3">
                     <MessageCircle className="w-4 h-4 text-green-400" />
-                    Send WhatsApp Message
+                    Send WhatsApp
                   </label>
                   
-                  {/* AI Message Generator */}
+                  {/* AI Writer */}
                   <div className="mb-3 p-3 bg-gradient-to-r from-purple-900/50 to-pink-900/50 rounded-lg border border-purple-700">
                     <div className="flex items-center gap-2 mb-2">
                       <Sparkles className="w-4 h-4 text-yellow-400" />
-                      <span className="text-xs text-purple-300 font-medium">AI Message Writer</span>
+                      <span className="text-xs text-purple-300 font-medium">AI Writer</span>
                     </div>
                     <select
                       value={aiPurpose}
                       onChange={(e) => setAiPurpose(e.target.value)}
-                      className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 mb-2 text-sm text-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 mb-2 text-sm text-gray-200"
                     >
                       <option value="introduction">👋 Introduction</option>
                       <option value="followup">📞 Follow-up</option>
@@ -441,91 +560,49 @@ export default function Leads() {
                       <option value="meeting">📅 Schedule Meeting</option>
                       <option value="nurture">💬 Nurture / Check-in</option>
                     </select>
-                    <Button
-                      onClick={handleAIMessage}
-                      disabled={generatingAI}
-                      size="sm"
-                      className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:from-purple-500 hover:to-pink-500"
-                    >
-                      {generatingAI ? (
-                        <>
-                          <Sparkles className="w-3 h-3 mr-1 animate-spin" />
-                          Writing...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="w-3 h-3 mr-1" />
-                          Generate AI Message
-                        </>
-                      )}
+                    <Button onClick={handleAIMessage} disabled={generatingAI} size="sm"
+                      className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white">
+                      {generatingAI ? 'Writing...' : 'Generate Message'}
                     </Button>
                   </div>
                   
-                  {/* Template Selector */}
                   <select
                     value={selectedTemplate}
                     onChange={(e) => {
                       setSelectedTemplate(e.target.value)
                       if (e.target.value) {
-                        const template = templates.find(t => t.id === e.target.value)
-                        if (template) setCustomMessage(template.content)
+                        const tpl = templates.find(t => t.id === e.target.value)
+                        if (tpl) setCustomMessage(tpl.content)
                       }
                     }}
-                    className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 mb-2 text-sm text-gray-200 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 mb-2 text-sm text-gray-200"
                   >
                     <option value="">Select template...</option>
-                    {templates.map(t => (
-                      <option key={t.id} value={t.id}>{t.name}</option>
-                    ))}
+                    {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                   </select>
                   
-                  {/* Message Input */}
                   <textarea
-                    placeholder="Type your message or use AI/Template above..."
+                    placeholder="Type message..."
                     value={customMessage}
                     onChange={(e) => setCustomMessage(e.target.value)}
                     rows={4}
-                    className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 mb-1 text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
+                    className="w-full bg-gray-800 border border-purple-700 rounded-lg px-3 py-2 mb-1 text-sm text-gray-200 placeholder-gray-500 resize-none"
                   />
-                  <p className="text-xs text-gray-500 mb-3">{customMessage.length}/250 characters</p>
+                  <p className="text-xs text-gray-500 mb-3">{customMessage.length}/250 chars</p>
                   
-                  {/* Action Buttons */}
                   <div className="flex gap-2">
-                    <Button 
-                      onClick={() => sendWhatsApp(selectedLead.id, selectedTemplate, customMessage)}
-                      disabled={sendingWhatsApp || !customMessage.trim()}
-                      size="sm"
-                      className="flex-1 bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50"
-                    >
-                      {sendingWhatsApp ? 'Logging...' : 'Log Message'}
+                    <Button onClick={() => sendWhatsApp(selectedLead.id, selectedTemplate, customMessage)}
+                      disabled={sendingWhatsApp || !customMessage.trim()} size="sm"
+                      className="flex-1 bg-purple-600 text-white hover:bg-purple-700">
+                      {sendingWhatsApp ? 'Sending...' : 'Send & Open WhatsApp'}
                     </Button>
-                    
-                    {selectedLead?.phone && customMessage && (
-                      <Button
-                        onClick={() => openWhatsApp(selectedLead.phone, customMessage)}
-                        size="sm"
-                        className="bg-green-600 text-white hover:bg-green-700 flex items-center gap-1"
-                      >
-                        <MessageCircle className="w-4 h-4" />
-                        Open WhatsApp
-                      </Button>
-                    )}
-                  </div>
-                  
-                  {/* WhatsApp Message History */}
-                  <div className="mt-4 pt-3 border-t border-purple-800/30">
-                    <p className="text-xs text-gray-500 mb-2">Message History</p>
-                    <WhatsAppHistory leadId={selectedLead.id} />
                   </div>
                 </div>
               </div>
               
               <div className="mt-4 flex justify-end">
-                <Button 
-                  onClick={() => setSelectedLead(null)}
-                  className="border-purple-600 text-purple-300 hover:bg-purple-800"
-                  variant="outline"
-                >
+                <Button onClick={() => setSelectedLead(null)}
+                  className="border-purple-600 text-purple-300 hover:bg-purple-800" variant="outline">
                   Close
                 </Button>
               </div>
@@ -534,48 +611,5 @@ export default function Leads() {
         )}
       </div>
     </SubscriptionGuard>
-  )
-}
-
-// WhatsApp Message History Component
-function WhatsAppHistory({ leadId }) {
-  const [messages, setMessages] = useState([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (!leadId) return
-    fetchMessages()
-  }, [leadId])
-
-  async function fetchMessages() {
-    const { data } = await supabase
-      .from('whatsapp_messages')
-      .select('*')
-      .eq('lead_id', leadId)
-      .order('sent_at', { ascending: false })
-      .limit(10)
-    if (data) setMessages(data)
-    setLoading(false)
-  }
-
-  if (loading) return <p className="text-gray-500 text-xs">Loading...</p>
-  if (messages.length === 0) return <p className="text-gray-500 text-xs">No messages sent yet</p>
-
-  return (
-    <div className="space-y-2 max-h-32 overflow-y-auto">
-      {messages.map(msg => (
-        <div key={msg.id} className="bg-gray-800/50 rounded-lg p-2 text-xs">
-          <p className="text-gray-300">{msg.message}</p>
-          <div className="flex justify-between mt-1">
-            <span className="text-gray-500">{new Date(msg.sent_at).toLocaleString()}</span>
-            <span className={`px-1.5 py-0.5 rounded text-xs ${
-              msg.status === 'sent' ? 'bg-green-900/50 text-green-400' :
-              msg.status === 'failed' ? 'bg-red-900/50 text-red-400' :
-              'bg-gray-700 text-gray-400'
-            }`}>{msg.status}</span>
-          </div>
-        </div>
-      ))}
-    </div>
   )
 }
