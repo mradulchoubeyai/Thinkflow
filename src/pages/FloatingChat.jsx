@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { Button } from '../components/ui/button'
 import { MessageCircle, X, Send } from 'lucide-react'
-import UserHoverCard from './UserHoverCard'
+import UserHoverCard from '../components/UserHoverCard'
 
 export default function FloatingChat() {
   const { user } = useAuth()
