@@ -12,26 +12,53 @@ export default function FloatingChat() {
   const [newMessage, setNewMessage] = useState('')
   const [sending, setSending] = useState(false)
   const messagesEndRef = useRef(null)
+  const channelRef = useRef(null)
 
+  // Subscribe to real-time messages
   useEffect(() => {
-    if (!isOpen) return
-    fetchMessages()
-    
+    if (!user) return
+
+    // Subscribe to all chat message changes
     const channel = supabase
-      .channel('chat_messages')
-      .on('postgres_changes', 
-        { event: 'INSERT', schema: 'public', table: 'chat_messages' },
+      .channel('chat-room')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'chat_messages',
+        },
         (payload) => {
-          setMessages(prev => [...prev, payload.new])
+          console.log('📩 New message received:', payload.new)
+          setMessages((prev) => {
+            // Avoid duplicate messages
+            if (prev.some((msg) => msg.id === payload.new.id)) {
+              return prev
+            }
+            return [...prev, payload.new]
+          })
         }
       )
-      .subscribe()
-    
+      .subscribe((status) => {
+        console.log('🔌 Chat channel status:', status)
+      })
+
+    channelRef.current = channel
+
     return () => {
+      console.log('🔄 Cleaning up chat channel')
       supabase.removeChannel(channel)
     }
-  }, [isOpen])
+  }, [user])
 
+  // Fetch initial messages when chat opens
+  useEffect(() => {
+    if (isOpen && user) {
+      fetchMessages()
+    }
+  }, [isOpen, user])
+
+  // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
@@ -39,38 +66,59 @@ export default function FloatingChat() {
   async function fetchMessages() {
     const oneDayAgo = new Date()
     oneDayAgo.setHours(oneDayAgo.getHours() - 24)
-    
-    const { data } = await supabase
+
+    const { data, error } = await supabase
       .from('chat_messages')
       .select('*')
       .gte('created_at', oneDayAgo.toISOString())
       .order('created_at', { ascending: true })
       .limit(100)
-    
-    if (data) setMessages(data)
+
+    if (error) {
+      console.error('Fetch error:', error)
+    } else if (data) {
+      console.log('📥 Fetched', data.length, 'messages')
+      setMessages(data)
+    }
   }
 
   async function sendMessage(e) {
     e.preventDefault()
     if (!newMessage.trim() || sending) return
-    
+
+    const messageText = newMessage.trim()
     setSending(true)
-    
-    const { error } = await supabase
-      .from('chat_messages')
-      .insert([{
+
+    // Optimistic update - add message immediately
+    const optimisticMsg = {
+      id: `temp-${Date.now()}`,
+      user_id: user.id,
+      user_email: user.email,
+      user_name: user.user_metadata?.full_name || user.email?.split('@')[0],
+      message: messageText,
+      created_at: new Date().toISOString(),
+    }
+
+    setMessages((prev) => [...prev, optimisticMsg])
+    setNewMessage('')
+
+    // Send to database
+    const { error } = await supabase.from('chat_messages').insert([
+      {
         user_id: user.id,
         user_email: user.email,
         user_name: user.user_metadata?.full_name || user.email?.split('@')[0],
-        message: newMessage.trim()
-      }])
-    
-    if (!error) {
-      setNewMessage('')
-    } else {
-      console.error('Send error:', error.message)
+        message: messageText,
+      },
+    ])
+
+    if (error) {
+      console.error('Send error:', error)
+      // Remove optimistic message on error
+      setMessages((prev) => prev.filter((msg) => msg.id !== optimisticMsg.id))
+      setNewMessage(messageText) // Restore the message
     }
-    
+
     setSending(false)
   }
 
@@ -98,8 +146,8 @@ export default function FloatingChat() {
               <div className="w-2 h-2 rounded-full bg-green-400"></div>
               <span className="font-semibold text-sm">Global Chat</span>
             </div>
-            <button 
-              onClick={() => setIsOpen(false)} 
+            <button
+              onClick={() => setIsOpen(false)}
               className="text-gray-400 hover:text-white transition p-1 rounded hover:bg-gray-700"
             >
               <X className="w-4 h-4" />
@@ -111,24 +159,28 @@ export default function FloatingChat() {
             {messages.length === 0 && (
               <div className="text-center text-gray-500 text-sm py-8">
                 <MessageCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                <p>No recent messages</p>
+                <p>No messages yet</p>
                 <p className="text-xs">Be the first to say something!</p>
               </div>
             )}
             {messages.map((msg, index) => {
               const isOwn = msg.user_id === user.id
               const showAvatar = index === 0 || messages[index - 1]?.user_id !== msg.user_id
-              
+
               return (
-                <div 
-                  key={msg.id} 
-                  className={`flex items-end gap-2 ${isOwn ? 'flex-row-reverse' : 'flex-row'} ${showAvatar ? 'mt-2' : 'mt-0.5'}`}
+                <div
+                  key={msg.id}
+                  className={`flex items-end gap-2 ${isOwn ? 'flex-row-reverse' : 'flex-row'} ${
+                    showAvatar ? 'mt-2' : 'mt-0.5'
+                  }`}
                 >
                   {showAvatar ? (
                     <UserHoverCard userId={msg.user_id}>
-                      <div className={`w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold cursor-pointer ${
-                        isOwn ? 'bg-purple-600 text-white' : 'bg-gray-700 text-gray-300'
-                      }`}>
+                      <div
+                        className={`w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold cursor-pointer ${
+                          isOwn ? 'bg-purple-600 text-white' : 'bg-gray-700 text-gray-300'
+                        }`}
+                      >
                         {msg.user_name?.charAt(0).toUpperCase() || '?'}
                       </div>
                     </UserHoverCard>
@@ -140,9 +192,11 @@ export default function FloatingChat() {
                     {showAvatar && (
                       <div className={`text-xs mb-0.5 px-1 ${isOwn ? 'text-right' : 'text-left'}`}>
                         <UserHoverCard userId={msg.user_id}>
-                          <span className={`cursor-pointer font-semibold hover:underline ${
-                            isOwn ? 'text-purple-300' : 'text-blue-300'
-                          }`}>
+                          <span
+                            className={`cursor-pointer font-semibold hover:underline ${
+                              isOwn ? 'text-purple-300' : 'text-blue-300'
+                            }`}
+                          >
                             {isOwn ? 'You' : msg.user_name}
                           </span>
                         </UserHoverCard>
@@ -151,9 +205,13 @@ export default function FloatingChat() {
                         </span>
                       </div>
                     )}
-                    <div className={`rounded-2xl px-3 py-1.5 text-sm break-words ${
-                      isOwn ? 'bg-purple-600 text-white rounded-br-md' : 'bg-gray-800 text-gray-100 rounded-bl-md'
-                    }`}>
+                    <div
+                      className={`rounded-2xl px-3 py-1.5 text-sm break-words ${
+                        isOwn
+                          ? 'bg-purple-600 text-white rounded-br-md'
+                          : 'bg-gray-800 text-gray-100 rounded-bl-md'
+                      }`}
+                    >
                       <p>{msg.message}</p>
                     </div>
                   </div>
@@ -174,9 +232,9 @@ export default function FloatingChat() {
               disabled={sending}
               maxLength={500}
             />
-            <button 
-              type="submit" 
-              disabled={sending || !newMessage.trim()} 
+            <button
+              type="submit"
+              disabled={sending || !newMessage.trim()}
               className="bg-purple-600 text-white rounded-lg px-3 py-1.5 text-sm hover:bg-purple-700 transition disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
