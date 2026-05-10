@@ -1,0 +1,1 @@
+import{j as r}from"./index-BeG8u8ob.js";import"./vendor-D4vmTe27.js";function i({children:e,feature:t,requiredPlan:u,showUpgradeMessage:n=!0,currentCount:o=null}){return r.jsx(r.Fragment,{children:e})}export{i as S};
