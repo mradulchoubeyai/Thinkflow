@@ -21,7 +21,6 @@ export default function Signup() {
 
   const isStudent = role === 'student'
 
-  // Password strength checks
   const passwordChecks = {
     length: password.length >= 6,
     hasUpper: /[A-Z]/.test(password),
@@ -47,9 +46,6 @@ export default function Signup() {
       return
     }
 
-    // Redirect to correct login based on role
-    const redirectPath = isStudent ? '/login/student' : '/login'
-
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -58,8 +54,7 @@ export default function Signup() {
           full_name: fullName,
           username: username,
           role: role
-        },
-        emailRedirectTo: `${window.location.origin}${redirectPath}`
+        }
       }
     })
 
@@ -78,7 +73,6 @@ export default function Signup() {
     return 'bg-green-500'
   }
 
-  // Student = Blue theme, Entrepreneur = Purple theme
   const bgGradient = isStudent 
     ? 'from-blue-950 via-slate-900 to-indigo-950'
     : 'from-purple-950 via-slate-900 to-purple-900'
@@ -101,7 +95,6 @@ export default function Signup() {
     <div className={`min-h-screen bg-gradient-to-br ${bgGradient} flex items-center justify-center p-4`}>
       <div className="max-w-md w-full space-y-6 p-8 bg-gray-900/40 backdrop-blur-sm rounded-xl border border-gray-700/50 shadow-xl">
         
-        {/* Back button */}
         <button
           onClick={() => navigate('/welcome')}
           className="text-gray-400 hover:text-white text-sm flex items-center gap-1 transition"
@@ -109,7 +102,6 @@ export default function Signup() {
           <ChevronLeft className="w-4 h-4" /> Back
         </button>
 
-        {/* Role Badge */}
         <div className="flex justify-center">
           <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium ${accentColors.bg} ${accentColors.text} border ${accentColors.border}`}>
             {isStudent ? (
@@ -138,7 +130,8 @@ export default function Signup() {
             </div>
             <p className="font-semibold text-lg">Verification email sent!</p>
             <p className="text-sm">Please check your inbox and click the confirmation link to activate your account.</p>
-            <p className="text-sm text-gray-400 pt-2">
+            <p className="text-sm text-yellow-400 pt-2">Check your spam folder if you don't see it!</p>
+            <p className="text-sm text-gray-400">
               After verification,{' '}
               <Link to={isStudent ? '/login/student' : '/login'} className={`underline hover:opacity-80 font-medium ${accentColors.link}`}>
                 sign in here
@@ -147,7 +140,6 @@ export default function Signup() {
           </div>
         ) : (
           <form onSubmit={handleSignup} className="space-y-4">
-            {/* Full Name */}
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">Full Name</label>
               <input
@@ -160,7 +152,6 @@ export default function Signup() {
               />
             </div>
 
-            {/* Username */}
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">
                 Username <span className="text-gray-500">(optional)</span>
@@ -179,7 +170,6 @@ export default function Signup() {
               <p className="text-xs text-gray-500 mt-1">Only lowercase letters, numbers, and underscores</p>
             </div>
 
-            {/* Email */}
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">Email</label>
               <input
@@ -192,7 +182,6 @@ export default function Signup() {
               />
             </div>
 
-            {/* Password */}
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-1">Password</label>
               <div className="relative">
@@ -214,7 +203,6 @@ export default function Signup() {
                 </button>
               </div>
 
-              {/* Password Strength */}
               {password.length > 0 && (
                 <div className="mt-2 space-y-1.5">
                   <div className="flex gap-1">
@@ -226,24 +214,6 @@ export default function Signup() {
                         }`}
                       />
                     ))}
-                  </div>
-                  <div className="grid grid-cols-2 gap-1">
-                    <div className="flex items-center gap-1">
-                      {passwordChecks.length ? <Check className="w-3 h-3 text-green-400" /> : <X className="w-3 h-3 text-gray-600" />}
-                      <span className={`text-xs ${passwordChecks.length ? 'text-green-400' : 'text-gray-600'}`}>6+ chars</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {passwordChecks.hasUpper ? <Check className="w-3 h-3 text-green-400" /> : <X className="w-3 h-3 text-gray-600" />}
-                      <span className={`text-xs ${passwordChecks.hasUpper ? 'text-green-400' : 'text-gray-600'}`}>Uppercase</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {passwordChecks.hasNumber ? <Check className="w-3 h-3 text-green-400" /> : <X className="w-3 h-3 text-gray-600" />}
-                      <span className={`text-xs ${passwordChecks.hasNumber ? 'text-green-400' : 'text-gray-600'}`}>Number</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {passwordChecks.hasSpecial ? <Check className="w-3 h-3 text-green-400" /> : <X className="w-3 h-3 text-gray-600" />}
-                      <span className={`text-xs ${passwordChecks.hasSpecial ? 'text-green-400' : 'text-gray-600'}`}>Special char</span>
-                    </div>
                   </div>
                 </div>
               )}
@@ -275,7 +245,6 @@ export default function Signup() {
           </p>
         )}
 
-        {/* Switch role */}
         {!success && (
           <div className="text-center pt-2 border-t border-gray-800">
             <p className="text-xs text-gray-500 mb-2">
