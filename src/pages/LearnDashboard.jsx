@@ -1,16 +1,17 @@
 // src/pages/LearnDashboard.jsx
 import { useEffect, useState, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import ThemeCard from '../components/ui/ThemeCard'
 import { 
   BookOpen, Play, Trophy, Clock, GraduationCap, ChevronRight,
-  Send, Bot, X, Sparkles, User, PlusCircle
+  Send, Bot, X, User, PlusCircle, Sparkles
 } from 'lucide-react'
 
 export default function LearnDashboard() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [enrollments, setEnrollments] = useState([])
   const [allCourses, setAllCourses] = useState([])
   const [loading, setLoading] = useState(true)
@@ -40,7 +41,6 @@ export default function LearnDashboard() {
   async function fetchData() {
     setLoading(true)
     
-    // Fetch enrollments
     const { data: enrollData } = await supabase
       .from('enrollments')
       .select('*, courses(*)')
@@ -49,7 +49,6 @@ export default function LearnDashboard() {
     
     if (enrollData) setEnrollments(enrollData)
 
-    // Fetch all published courses
     const { data: courseData } = await supabase
       .from('courses')
       .select('*')
@@ -61,7 +60,16 @@ export default function LearnDashboard() {
     setLoading(false)
   }
 
-  async function enrollInCourse(courseId) {
+  // Handle enrollment - free courses enroll directly, paid go to checkout
+  function handleEnroll(course) {
+    if (course.price === 0) {
+      enrollFree(course.id)
+    } else {
+      navigate(`/checkout/course/${course.id}`)
+    }
+  }
+
+  async function enrollFree(courseId) {
     const { error } = await supabase
       .from('enrollments')
       .insert([{
@@ -72,7 +80,7 @@ export default function LearnDashboard() {
       }])
 
     if (!error) {
-      fetchData() // Refresh
+      fetchData()
     } else {
       alert('Error enrolling: ' + error.message)
     }
@@ -198,7 +206,7 @@ export default function LearnDashboard() {
       {completed.length > 0 && (
         <div className="mb-8">
           <h2 className="text-white font-semibold text-lg mb-4 flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-amber-400" /> Completed Courses
+            <Trophy className="w-5 h-5 text-amber-400" /> Completed
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {completed.map((enrollment) => (
@@ -216,7 +224,7 @@ export default function LearnDashboard() {
         </div>
       )}
 
-      {/* Available Courses (Not Enrolled) */}
+      {/* Available Courses */}
       {availableCourses.length > 0 && (
         <div className="mb-8">
           <h2 className="text-white font-semibold text-lg mb-4 flex items-center gap-2">
@@ -232,14 +240,19 @@ export default function LearnDashboard() {
                   <h3 className="text-white font-medium truncate">{course.title}</h3>
                   <p className="text-gray-400 text-xs mt-1 line-clamp-2">{course.description || 'No description'}</p>
                   <div className="flex items-center justify-between mt-3">
-                    <span className="text-blue-400 font-bold text-sm">
+                    <span className={`font-bold text-sm ${course.price === 0 ? 'text-green-400' : 'text-blue-400'}`}>
                       {course.price === 0 ? 'Free' : `₹${course.price}`}
                     </span>
                     <button
-                      onClick={() => enrollInCourse(course.id)}
-                      className="flex items-center gap-1 text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition"
+                      onClick={() => handleEnroll(course)}
+                      className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg transition ${
+                        course.price === 0 
+                          ? 'bg-green-600 hover:bg-green-700 text-white' 
+                          : 'bg-blue-600 hover:bg-blue-700 text-white'
+                      }`}
                     >
-                      <PlusCircle className="w-3.5 h-3.5" /> Enroll
+                      <PlusCircle className="w-3.5 h-3.5" />
+                      {course.price === 0 ? 'Enroll Free' : 'Buy Course'}
                     </button>
                   </div>
                 </div>
@@ -258,11 +271,10 @@ export default function LearnDashboard() {
         </div>
       )}
 
-      {/* AI DOUBT SOLVING CHATBOT */}
+      {/* AI CHATBOT */}
       <button
         onClick={() => setChatOpen(!chatOpen)}
         className="fixed bottom-6 right-6 z-50 bg-blue-600 text-white p-4 rounded-full shadow-lg hover:bg-blue-700 transition hover:scale-110 active:scale-95"
-        title="AI Learning Assistant"
       >
         {chatOpen ? <X className="w-6 h-6" /> : <Bot className="w-6 h-6" />}
       </button>
@@ -277,17 +289,12 @@ export default function LearnDashboard() {
                 <p className="text-blue-200 text-xs">Ask doubts, get explanations</p>
               </div>
             </div>
-            <button onClick={() => setChatOpen(false)} className="text-blue-200 hover:text-white">
-              <X className="w-4 h-4" />
-            </button>
+            <button onClick={() => setChatOpen(false)} className="text-blue-200 hover:text-white"><X className="w-4 h-4" /></button>
           </div>
-
           <div className="h-80 overflow-y-auto p-4 space-y-3">
             {chatMessages.map((msg, idx) => (
               <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm ${
-                  msg.role === 'user' ? 'bg-blue-600 text-white rounded-br-md' : 'bg-gray-800 text-gray-100 rounded-bl-md'
-                }`}>
+                <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm ${msg.role === 'user' ? 'bg-blue-600 text-white rounded-br-md' : 'bg-gray-800 text-gray-100 rounded-bl-md'}`}>
                   <div className="flex items-center gap-1.5 mb-1">
                     {msg.role === 'assistant' ? <Bot className="w-3.5 h-3.5 text-blue-400" /> : <User className="w-3.5 h-3.5 text-blue-300" />}
                     <span className="text-xs opacity-70">{msg.role === 'assistant' ? 'AI Tutor' : 'You'}</span>
@@ -309,19 +316,9 @@ export default function LearnDashboard() {
             )}
             <div ref={chatEndRef} />
           </div>
-
           <form onSubmit={handleChatSend} className="border-t border-gray-700 p-3 flex gap-2">
-            <input
-              type="text"
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Ask a doubt..."
-              className="flex-1 bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              disabled={chatLoading}
-            />
-            <button type="submit" disabled={chatLoading || !chatInput.trim()} className="bg-blue-600 text-white rounded-lg px-3 py-2 hover:bg-blue-700 transition disabled:opacity-50">
-              <Send className="w-4 h-4" />
-            </button>
+            <input type="text" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder="Ask a doubt..." className="flex-1 bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500" disabled={chatLoading} />
+            <button type="submit" disabled={chatLoading || !chatInput.trim()} className="bg-blue-600 text-white rounded-lg px-3 py-2 hover:bg-blue-700 transition disabled:opacity-50"><Send className="w-4 h-4" /></button>
           </form>
         </div>
       )}

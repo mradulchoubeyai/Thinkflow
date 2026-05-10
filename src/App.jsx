@@ -21,6 +21,7 @@ import EmailCampaigns from './pages/EmailCampaigns'
 import Courses from './pages/Courses'
 import CourseLessons from './pages/CourseLessons'
 import CourseView from './pages/CourseView'
+import CourseCheckout from './pages/CourseCheckout'
 import AcceptInvite from './pages/AcceptInvite'
 import Team from './pages/Team'
 import Settings from './pages/Settings'
@@ -116,6 +117,7 @@ function App() {
       <Route path="/learn" element={<ProtectedRoute allowedRole="student"><LearnDashboard /></ProtectedRoute>} />
       <Route path="/learn/courses" element={<ProtectedRoute allowedRole="student"><CourseView /></ProtectedRoute>} />
       <Route path="/learn/courses/:courseId" element={<ProtectedRoute allowedRole="student"><CourseView /></ProtectedRoute>} />
+      <Route path="/checkout/course/:courseId" element={<ProtectedRoute><CourseCheckout /></ProtectedRoute>} />
       
       {/* Entrepreneur Routes */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
