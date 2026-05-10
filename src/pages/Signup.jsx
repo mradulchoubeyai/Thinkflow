@@ -1,11 +1,15 @@
 // src/pages/Signup.jsx
-import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
-import { Eye, EyeOff, Check, X } from 'lucide-react'
+import { Eye, EyeOff, Check, X, Briefcase, GraduationCap, ChevronLeft } from 'lucide-react'
 
 export default function Signup() {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const role = searchParams.get('role') || 'entrepreneur'
+
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
@@ -14,7 +18,8 @@ export default function Signup() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(false)
-  const navigate = useNavigate()
+
+  const isStudent = role === 'student'
 
   // Password strength checks
   const passwordChecks = {
@@ -30,7 +35,6 @@ export default function Signup() {
     setLoading(true)
     setError(null)
 
-    // Validate username
     if (username && !/^[a-z0-9_]+$/.test(username)) {
       setError('Username can only contain lowercase letters, numbers, and underscores')
       setLoading(false)
@@ -49,7 +53,8 @@ export default function Signup() {
       options: {
         data: { 
           full_name: fullName,
-          username: username
+          username: username,
+          role: role
         },
         emailRedirectTo: `${window.location.origin}/login`
       }
@@ -70,46 +75,91 @@ export default function Signup() {
     return 'bg-green-500'
   }
 
+  const accentColor = isStudent ? 'emerald' : 'purple'
+  const bgGradient = isStudent 
+    ? 'from-emerald-950 via-slate-900 to-teal-900'
+    : 'from-purple-950 via-slate-900 to-purple-900'
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900 flex items-center justify-center p-4">
-      <div className="max-w-md w-full space-y-6 p-8 bg-purple-900/30 backdrop-blur-sm rounded-xl border border-purple-800/50 shadow-xl">
+    <div className={`min-h-screen bg-gradient-to-br ${bgGradient} flex items-center justify-center p-4`}>
+      <div className="max-w-md w-full space-y-6 p-8 bg-gray-900/40 backdrop-blur-sm rounded-xl border border-gray-700/50 shadow-xl">
+        
+        {/* Back button */}
+        <button
+          onClick={() => navigate('/welcome')}
+          className="text-gray-400 hover:text-white text-sm flex items-center gap-1 transition"
+        >
+          <ChevronLeft className="w-4 h-4" /> Back
+        </button>
+
+        {/* Role Badge */}
+        <div className="flex justify-center">
+          <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium ${
+            isStudent 
+              ? 'bg-emerald-900/50 text-emerald-300 border border-emerald-700/50' 
+              : 'bg-purple-900/50 text-purple-300 border border-purple-700/50'
+          }`}>
+            {isStudent ? (
+              <><GraduationCap className="w-4 h-4" /> Student Account</>
+            ) : (
+              <><Briefcase className="w-4 h-4" /> Entrepreneur Account</>
+            )}
+          </span>
+        </div>
+
         <div className="text-center">
-          <h2 className="text-3xl font-bold text-white">Create your account</h2>
-          <p className="text-purple-300 mt-2">Start your free trial — no credit card required</p>
+          <h2 className="text-3xl font-bold text-white">
+            {isStudent ? 'Start Learning' : 'Create your account'}
+          </h2>
+          <p className="text-gray-400 mt-2">
+            {isStudent 
+              ? 'Join as a student and access premium courses' 
+              : 'Start your free trial — no credit card required'}
+          </p>
         </div>
         
         {success ? (
-          <div className="bg-green-900/30 text-green-300 p-6 rounded-xl text-center border border-green-700 space-y-3">
-            <div className="w-16 h-16 bg-green-600/20 rounded-full flex items-center justify-center mx-auto">
-              <Check className="w-8 h-8 text-green-400" />
+          <div className={`p-6 rounded-xl text-center border space-y-3 ${
+            isStudent 
+              ? 'bg-emerald-900/30 text-emerald-300 border-emerald-700' 
+              : 'bg-green-900/30 text-green-300 border-green-700'
+          }`}>
+            <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto ${
+              isStudent ? 'bg-emerald-600/20' : 'bg-green-600/20'
+            }`}>
+              <Check className={`w-8 h-8 ${isStudent ? 'text-emerald-400' : 'text-green-400'}`} />
             </div>
             <p className="font-semibold text-lg">Verification email sent!</p>
             <p className="text-sm">Please check your inbox and click the confirmation link to activate your account.</p>
-            <p className="text-sm text-purple-300 pt-2">
-              After verification, <Link to="/login" className="text-green-400 underline hover:text-green-300 font-medium">sign in here</Link>
+            <p className="text-sm text-gray-400 pt-2">
+              After verification, <Link to="/login" className={`underline hover:opacity-80 font-medium ${isStudent ? 'text-emerald-400' : 'text-green-400'}`}>sign in here</Link>
             </p>
           </div>
         ) : (
           <form onSubmit={handleSignup} className="space-y-4">
             {/* Full Name */}
             <div>
-              <label className="block text-sm font-medium text-purple-300 mb-1">Full Name</label>
+              <label className="block text-sm font-medium text-gray-300 mb-1">Full Name</label>
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="John Doe"
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
+                className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${
+                  isStudent ? 'focus:ring-emerald-500 focus:border-emerald-500' : 'focus:ring-purple-500 focus:border-purple-500'
+                }`}
                 required
               />
             </div>
 
             {/* Username */}
             <div>
-              <label className="block text-sm font-medium text-purple-300 mb-1">
+              <label className="block text-sm font-medium text-gray-300 mb-1">
                 Username <span className="text-gray-500">(optional)</span>
               </label>
-              <div className="flex items-center bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 focus-within:ring-2 focus-within:ring-purple-500 focus-within:border-transparent transition">
+              <div className={`flex items-center bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 focus-within:ring-2 transition ${
+                isStudent ? 'focus-within:ring-emerald-500 focus-within:border-emerald-500' : 'focus-within:ring-purple-500 focus-within:border-purple-500'
+              }`}>
                 <span className="text-gray-500 text-sm">@</span>
                 <input
                   type="text"
@@ -125,27 +175,31 @@ export default function Signup() {
 
             {/* Email */}
             <div>
-              <label className="block text-sm font-medium text-purple-300 mb-1">Email</label>
+              <label className="block text-sm font-medium text-gray-300 mb-1">Email</label>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
+                className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${
+                  isStudent ? 'focus:ring-emerald-500 focus:border-emerald-500' : 'focus:ring-purple-500 focus:border-purple-500'
+                }`}
                 required
               />
             </div>
 
             {/* Password */}
             <div>
-              <label className="block text-sm font-medium text-purple-300 mb-1">Password</label>
+              <label className="block text-sm font-medium text-gray-300 mb-1">Password</label>
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Min. 6 characters"
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 pr-11 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition"
+                  className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 pr-11 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${
+                    isStudent ? 'focus:ring-emerald-500 focus:border-emerald-500' : 'focus:ring-purple-500 focus:border-purple-500'
+                  }`}
                   required
                   minLength={6}
                 />
@@ -173,44 +227,20 @@ export default function Signup() {
                   </div>
                   <div className="grid grid-cols-2 gap-1">
                     <div className="flex items-center gap-1">
-                      {passwordChecks.length ? (
-                        <Check className="w-3 h-3 text-green-400" />
-                      ) : (
-                        <X className="w-3 h-3 text-gray-600" />
-                      )}
-                      <span className={`text-xs ${passwordChecks.length ? 'text-green-400' : 'text-gray-600'}`}>
-                        6+ chars
-                      </span>
+                      {passwordChecks.length ? <Check className="w-3 h-3 text-green-400" /> : <X className="w-3 h-3 text-gray-600" />}
+                      <span className={`text-xs ${passwordChecks.length ? 'text-green-400' : 'text-gray-600'}`}>6+ chars</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      {passwordChecks.hasUpper ? (
-                        <Check className="w-3 h-3 text-green-400" />
-                      ) : (
-                        <X className="w-3 h-3 text-gray-600" />
-                      )}
-                      <span className={`text-xs ${passwordChecks.hasUpper ? 'text-green-400' : 'text-gray-600'}`}>
-                        Uppercase
-                      </span>
+                      {passwordChecks.hasUpper ? <Check className="w-3 h-3 text-green-400" /> : <X className="w-3 h-3 text-gray-600" />}
+                      <span className={`text-xs ${passwordChecks.hasUpper ? 'text-green-400' : 'text-gray-600'}`}>Uppercase</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      {passwordChecks.hasNumber ? (
-                        <Check className="w-3 h-3 text-green-400" />
-                      ) : (
-                        <X className="w-3 h-3 text-gray-600" />
-                      )}
-                      <span className={`text-xs ${passwordChecks.hasNumber ? 'text-green-400' : 'text-gray-600'}`}>
-                        Number
-                      </span>
+                      {passwordChecks.hasNumber ? <Check className="w-3 h-3 text-green-400" /> : <X className="w-3 h-3 text-gray-600" />}
+                      <span className={`text-xs ${passwordChecks.hasNumber ? 'text-green-400' : 'text-gray-600'}`}>Number</span>
                     </div>
                     <div className="flex items-center gap-1">
-                      {passwordChecks.hasSpecial ? (
-                        <Check className="w-3 h-3 text-green-400" />
-                      ) : (
-                        <X className="w-3 h-3 text-gray-600" />
-                      )}
-                      <span className={`text-xs ${passwordChecks.hasSpecial ? 'text-green-400' : 'text-gray-600'}`}>
-                        Special char
-                      </span>
+                      {passwordChecks.hasSpecial ? <Check className="w-3 h-3 text-green-400" /> : <X className="w-3 h-3 text-gray-600" />}
+                      <span className={`text-xs ${passwordChecks.hasSpecial ? 'text-green-400' : 'text-gray-600'}`}>Special char</span>
                     </div>
                   </div>
                 </div>
@@ -226,21 +256,40 @@ export default function Signup() {
 
             <Button 
               type="submit" 
-              className="w-full bg-purple-600 text-white hover:bg-purple-700 py-2.5 text-base font-semibold" 
+              className={`w-full py-2.5 text-base font-semibold text-white transition ${
+                isStudent 
+                  ? 'bg-emerald-600 hover:bg-emerald-700 focus:ring-emerald-500' 
+                  : 'bg-purple-600 hover:bg-purple-700 focus:ring-purple-500'
+              }`}
               disabled={loading}
             >
-              {loading ? 'Creating account...' : 'Create Account'}
+              {loading ? 'Creating account...' : isStudent ? 'Start Learning Free' : 'Create Free Account'}
             </Button>
           </form>
         )}
         
         {!success && (
-          <p className="text-center text-sm text-purple-300">
+          <p className="text-center text-sm text-gray-400">
             Already have an account?{' '}
-            <Link to="/login" className="text-purple-400 hover:text-purple-300 underline font-medium">
+            <Link to="/login" className={`underline hover:opacity-80 font-medium ${isStudent ? 'text-emerald-400' : 'text-purple-400'}`}>
               Sign in
             </Link>
           </p>
+        )}
+
+        {/* Switch role */}
+        {!success && (
+          <div className="text-center pt-2 border-t border-gray-800">
+            <p className="text-xs text-gray-500 mb-2">
+              {isStudent ? 'Looking to grow your business?' : 'Want to learn new skills?'}
+            </p>
+            <Link
+              to={`/signup?role=${isStudent ? 'entrepreneur' : 'student'}`}
+              className={`text-sm underline hover:opacity-80 font-medium ${isStudent ? 'text-purple-400' : 'text-emerald-400'}`}
+            >
+              {isStudent ? 'Create an Entrepreneur account →' : 'Create a Student account →'}
+            </Link>
+          </div>
         )}
       </div>
     </div>
