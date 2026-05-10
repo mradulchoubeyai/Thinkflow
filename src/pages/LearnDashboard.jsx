@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import ThemeCard from '../components/ui/ThemeCard'
 import { 
   BookOpen, Play, Trophy, Clock, GraduationCap, ChevronRight,
-  Send, Bot, X, User, PlusCircle, Sparkles
+  Send, Bot, X, User, PlusCircle
 } from 'lucide-react'
 
 export default function LearnDashboard() {
@@ -39,66 +39,72 @@ export default function LearnDashboard() {
   }, [chatMessages])
 
   async function fetchData() {
-  setLoading(true)
-  
-  // Fetch enrollments
-  const { data: enrollData, error: enrollError } = await supabase
-    .from('enrollments')
-    .select('*')
-    .eq('student_id', user?.id)
-    .order('created_at', { ascending: false })
-  
-  if (enrollError) {
-    console.error('Enrollment fetch error:', enrollError)
-  }
+    setLoading(true)
+    
+    const { data: enrollData, error: enrollError } = await supabase
+      .from('enrollments')
+      .select('*')
+      .eq('student_id', user?.id)
+      .order('created_at', { ascending: false })
+    
+    if (enrollError) {
+      console.error('Enrollment fetch error:', enrollError)
+    }
 
-  // Fetch course details separately
-  if (enrollData && enrollData.length > 0) {
-    const courseIds = enrollData.map(e => e.course_id)
+    if (enrollData && enrollData.length > 0) {
+      const courseIds = enrollData.map(e => e.course_id)
+      const { data: courseData } = await supabase
+        .from('courses')
+        .select('*')
+        .in('id', courseIds)
+      
+      const merged = enrollData.map(enrollment => ({
+        ...enrollment,
+        courses: courseData?.find(c => c.id === enrollment.course_id) || null
+      }))
+      
+      setEnrollments(merged)
+    } else {
+      setEnrollments([])
+    }
+
     const { data: courseData } = await supabase
       .from('courses')
       .select('*')
-      .in('id', courseIds)
+      .eq('published', true)
+      .order('created_at', { ascending: false })
     
-    // Merge course data into enrollments
-    const merged = enrollData.map(enrollment => ({
-      ...enrollment,
-      courses: courseData?.find(c => c.id === enrollment.course_id) || null
-    }))
+    if (courseData) setAllCourses(courseData)
     
-    setEnrollments(merged)
-  } else {
-    setEnrollments([])
+    setLoading(false)
   }
 
-  // Fetch all published courses
-  const { data: courseData } = await supabase
-    .from('courses')
-    .select('*')
-    .eq('published', true)
-    .order('created_at', { ascending: false })
-  
-  if (courseData) setAllCourses(courseData)
-  
-  setLoading(false)
-}
+  // Handle enrollment - free courses enroll directly, paid go to checkout
+  function handleEnroll(course) {
+    if (course.price === 0) {
+      enrollFree(course.id)
+    } else {
+      navigate(`/checkout/course/${course.id}`)
+    }
+  }
 
   async function enrollFree(courseId) {
-  const { error } = await supabase
-    .from('enrollments')
-    .insert([{
-      course_id: courseId,
-      student_id: user?.id,
-      progress: 0,
-      completed_lessons: []  // JSONB array
-    }])
+    const { error } = await supabase
+      .from('enrollments')
+      .insert([{
+        course_id: courseId,
+        student_id: user?.id,
+        progress: 0,
+        completed_lessons: []
+      }])
 
-  if (!error) {
-    fetchData()
-  } else {
-    alert('Error enrolling: ' + error.message)
+    if (!error) {
+      fetchData()
+    } else {
+      alert('Error enrolling: ' + error.message)
+    }
   }
-}
+
   async function handleChatSend(e) {
     e.preventDefault()
     if (!chatInput.trim() || chatLoading) return
