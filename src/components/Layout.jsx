@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   ChevronRight,
   DollarSign,
+  LifeBuoy,
 } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import FloatingChat from '../pages/FloatingChat'
@@ -58,6 +59,7 @@ export default function Layout({ children }) {
     { path: '/courses', icon: GraduationCap, label: 'Courses', color: 'text-cyan-400' },
     { path: '/earnings', icon: DollarSign, label: 'Earnings', color: 'text-amber-400' },
     { path: '/team', icon: Users, label: 'Team', color: 'text-orange-400' },
+    { path: '/support', icon: LifeBuoy, label: 'Support', color: 'text-pink-400' },
     { path: '/settings', icon: Settings, label: 'Settings', color: 'text-gray-400' },
   ]
 

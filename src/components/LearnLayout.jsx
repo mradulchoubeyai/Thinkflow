@@ -2,7 +2,7 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Button } from './ui/button'
-import { BookOpen, LogOut, Menu, X, Compass } from 'lucide-react'
+import { BookOpen, LogOut, Menu, X, Compass, LifeBuoy } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 
 export default function LearnLayout({ children }) {
@@ -52,6 +52,9 @@ export default function LearnLayout({ children }) {
               <Link to="/learn/courses" className="hidden md:flex items-center gap-1.5 text-sm text-blue-300 hover:text-white transition">
                 <Compass className="w-4 h-4" /> Browse Courses
               </Link>
+              <Link to="/support" className="hidden md:flex items-center gap-1.5 text-sm text-blue-300 hover:text-white transition">
+                <LifeBuoy className="w-4 h-4" /> Support
+              </Link>
               <span className="hidden md:block text-sm text-blue-400 truncate max-w-[120px]" title={user?.email}>
                 {user?.email?.split('@')[0]}
               </span>
@@ -85,6 +88,9 @@ export default function LearnLayout({ children }) {
               </Link>
               <Link to="/learn/courses" onClick={() => setMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-300 hover:text-white hover:bg-gray-800 transition">
                 <Compass className="w-4 h-4 text-blue-400" /> Browse Courses
+              </Link>
+              <Link to="/support" onClick={() => setMenuOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-300 hover:text-white hover:bg-gray-800 transition">
+                <LifeBuoy className="w-4 h-4 text-pink-400" /> Support
               </Link>
             </div>
             <div className="border-t border-blue-800/30 p-2">
