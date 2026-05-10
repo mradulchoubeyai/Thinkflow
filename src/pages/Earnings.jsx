@@ -21,6 +21,7 @@ export default function Earnings() {
   const [payoutHistory, setPayoutHistory] = useState([])
 
   const COACH_SHARE = 0.85
+  const PLATFORM_SHARE = 0.15
 
   useEffect(() => {
     fetchEarningsData()
@@ -29,7 +30,6 @@ export default function Earnings() {
   async function fetchEarningsData() {
     setLoading(true)
 
-    // Fetch courses by this coach
     const { data: courseData } = await supabase
       .from('courses')
       .select('id, title, price, created_at')
@@ -39,13 +39,11 @@ export default function Earnings() {
     if (courseData && courseData.length > 0) {
       const courseIds = courseData.map(c => c.id)
 
-      // Get enrollment counts
       const { data: enrollData } = await supabase
         .from('enrollments')
         .select('course_id')
         .in('course_id', courseIds)
 
-      // Get paid invoices
       const { data: invoiceData } = await supabase
         .from('invoices')
         .select('course_id, amount, status')
@@ -64,17 +62,13 @@ export default function Earnings() {
         totalStudents += students
         totalRevenue += revenue
 
-        return {
-          ...course,
-          studentCount: students,
-          revenue: revenue
-        }
+        return { ...course, studentCount: students, revenue }
       })
 
-      const coachPayout = Math.round(totalRevenue * COACH_SHARE)
-      const platformFee = totalRevenue - coachPayout
+      // Precise calculation - keep decimals
+      const coachPayout = +(totalRevenue * COACH_SHARE).toFixed(2)
+      const platformFee = +(totalRevenue * PLATFORM_SHARE).toFixed(2)
 
-      // Fetch payout history
       const { data: payouts } = await supabase
         .from('payouts')
         .select('*')
@@ -85,27 +79,35 @@ export default function Earnings() {
 
       setEarnings({
         totalStudents,
-        totalRevenue,
+        totalRevenue: +totalRevenue.toFixed(2),
         coachPayout,
         platformFee,
-        paidOut: totalPaidOut,
-        pending: coachPayout - totalPaidOut
+        paidOut: +totalPaidOut.toFixed(2),
+        pending: +(coachPayout - totalPaidOut).toFixed(2)
       })
       setCourses(courseDetails)
       setPayoutHistory(payouts || [])
+    } else {
+      setEarnings({ totalStudents: 0, totalRevenue: 0, coachPayout: 0, platformFee: 0, paidOut: 0, pending: 0 })
+      setCourses([])
+      setPayoutHistory([])
     }
 
     setLoading(false)
+  }
+
+  function formatINR(amount) {
+    return '₹' + amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
   }
 
   function exportReport() {
     const csv = [
       'Course,Students,Revenue,Coach Share (85%),Platform Fee (15%)',
       ...courses.map(c =>
-        `"${c.title}",${c.studentCount},₹${c.revenue},₹${Math.round(c.revenue * 0.85)},₹${Math.round(c.revenue * 0.15)}`
+        `"${c.title}",${c.studentCount},₹${c.revenue.toFixed(2)},₹${(c.revenue * COACH_SHARE).toFixed(2)},₹${(c.revenue * PLATFORM_SHARE).toFixed(2)}`
       ),
       '',
-      `Total,,₹${earnings.totalRevenue},₹${earnings.coachPayout},₹${earnings.platformFee}`
+      `Total,,₹${earnings.totalRevenue.toFixed(2)},₹${earnings.coachPayout.toFixed(2)},₹${earnings.platformFee.toFixed(2)}`
     ].join('\n')
 
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' })
@@ -146,7 +148,7 @@ export default function Earnings() {
           <p className="text-amber-300 font-medium">Revenue Split: 85% Coach / 15% Platform</p>
           <p className="text-amber-400/70 text-xs mt-0.5">
             Payouts are processed on the 1st of every month via bank transfer.
-            Pending amount: <span className="text-white font-bold">₹{earnings.pending.toLocaleString('en-IN')}</span>
+            Pending amount: <span className="text-white font-bold">{formatINR(earnings.pending)}</span>
           </p>
         </div>
       </div>
@@ -160,17 +162,17 @@ export default function Earnings() {
         </ThemeCard>
         <ThemeCard className="hover:border-purple-600/50 transition">
           <IndianRupee className="w-5 h-5 text-green-400 mb-2" />
-          <p className="text-2xl font-bold text-white">₹{earnings.totalRevenue.toLocaleString('en-IN')}</p>
+          <p className="text-2xl font-bold text-white">{formatINR(earnings.totalRevenue)}</p>
           <p className="text-gray-400 text-xs">Total Revenue</p>
         </ThemeCard>
         <ThemeCard className="hover:border-purple-600/50 transition">
           <IndianRupee className="w-5 h-5 text-amber-400 mb-2" />
-          <p className="text-2xl font-bold text-white">₹{earnings.coachPayout.toLocaleString('en-IN')}</p>
+          <p className="text-2xl font-bold text-white">{formatINR(earnings.coachPayout)}</p>
           <p className="text-gray-400 text-xs">Your Share (85%)</p>
         </ThemeCard>
         <ThemeCard className="hover:border-purple-600/50 transition">
           <CreditCard className="w-5 h-5 text-purple-400 mb-2" />
-          <p className="text-2xl font-bold text-white">₹{earnings.paidOut.toLocaleString('en-IN')}</p>
+          <p className="text-2xl font-bold text-white">{formatINR(earnings.paidOut)}</p>
           <p className="text-gray-400 text-xs">Already Paid Out</p>
         </ThemeCard>
       </div>
@@ -200,10 +202,10 @@ export default function Earnings() {
                 courses.map(course => (
                   <tr key={course.id} className="border-b border-purple-800/30 hover:bg-purple-900/20">
                     <td className="p-4 text-white text-sm">{course.title}</td>
-                    <td className="p-4 text-center text-gray-300 text-sm">₹{course.price}</td>
+                    <td className="p-4 text-center text-gray-300 text-sm">{formatINR(course.price)}</td>
                     <td className="p-4 text-center text-white font-medium">{course.studentCount}</td>
-                    <td className="p-4 text-center text-green-400 font-medium">₹{course.revenue.toLocaleString('en-IN')}</td>
-                    <td className="p-4 text-center text-amber-400 font-medium">₹{Math.round(course.revenue * 0.85).toLocaleString('en-IN')}</td>
+                    <td className="p-4 text-center text-green-400 font-medium">{formatINR(course.revenue)}</td>
+                    <td className="p-4 text-center text-amber-400 font-medium">{formatINR(course.revenue * COACH_SHARE)}</td>
                   </tr>
                 ))
               )}
@@ -214,8 +216,8 @@ export default function Earnings() {
                   <td className="p-4 text-white font-bold">Total</td>
                   <td className="p-4"></td>
                   <td className="p-4 text-center text-white font-bold">{earnings.totalStudents}</td>
-                  <td className="p-4 text-center text-green-400 font-bold">₹{earnings.totalRevenue.toLocaleString('en-IN')}</td>
-                  <td className="p-4 text-center text-amber-400 font-bold">₹{earnings.coachPayout.toLocaleString('en-IN')}</td>
+                  <td className="p-4 text-center text-green-400 font-bold">{formatINR(earnings.totalRevenue)}</td>
+                  <td className="p-4 text-center text-amber-400 font-bold">{formatINR(earnings.coachPayout)}</td>
                 </tr>
               </tfoot>
             )}
@@ -245,7 +247,7 @@ export default function Earnings() {
                     <IndianRupee className="w-5 h-5 text-green-400" />
                   </div>
                   <div>
-                    <p className="text-white font-medium">₹{payout.amount.toLocaleString('en-IN')}</p>
+                    <p className="text-white font-medium">{formatINR(payout.amount)}</p>
                     <p className="text-gray-400 text-xs">
                       {new Date(payout.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
                     </p>
