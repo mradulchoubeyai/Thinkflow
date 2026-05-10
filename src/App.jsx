@@ -35,7 +35,13 @@ import Checkout from './pages/Checkout'
 import PaymentSuccess from './pages/PaymentSuccess'
 import Billing from './pages/Billing'
 
-// Redirect based on user role
+// Helper: get user role (defaults to 'entrepreneur' for existing users)
+function getUserRole(user) {
+  if (!user) return null
+  // Existing users without role metadata default to 'entrepreneur'
+  return user.user_metadata?.role || 'entrepreneur'
+}
+
 function RoleBasedRedirect() {
   const { user, loading } = useAuth()
   
@@ -51,7 +57,7 @@ function RoleBasedRedirect() {
   }
   
   if (user) {
-    const role = user.user_metadata?.role
+    const role = getUserRole(user)
     return <Navigate to={role === 'student' ? '/learn' : '/dashboard'} replace />
   }
   
@@ -76,21 +82,21 @@ function ProtectedRoute({ children, allowedRole }) {
     return <Navigate to="/login" replace />
   }
 
-  // Role-based access control
-  if (allowedRole && user.user_metadata?.role !== allowedRole) {
-    const role = user.user_metadata?.role
+  const role = getUserRole(user)
+
+  // Only block if allowedRole is specified AND user's role doesn't match
+  if (allowedRole && role !== allowedRole) {
     return <Navigate to={role === 'student' ? '/learn' : '/dashboard'} replace />
   }
   
   // Student routes use LearnLayout, entrepreneurs use Layout
-  if (user.user_metadata?.role === 'student') {
+  if (role === 'student') {
     return <LearnLayout>{children}</LearnLayout>
   }
   
   return <Layout>{children}</Layout>
 }
 
-// Redirect logged-in users away from public pages
 function PublicRoute({ children }) {
   const { user, loading } = useAuth()
   
@@ -106,7 +112,7 @@ function PublicRoute({ children }) {
   }
   
   if (user) {
-    const role = user.user_metadata?.role
+    const role = getUserRole(user)
     return <Navigate to={role === 'student' ? '/learn' : '/dashboard'} replace />
   }
   
@@ -137,29 +143,29 @@ function App() {
       
       {/* Student Routes */}
       <Route path="/learn" element={<ProtectedRoute allowedRole="student"><LearnDashboard /></ProtectedRoute>} />
-      <Route path="/learn/courses" element={<ProtectedRoute allowedRole="student"><CourseView isMarketplace /></ProtectedRoute>} />
+      <Route path="/learn/courses" element={<ProtectedRoute allowedRole="student"><CourseView /></ProtectedRoute>} />
       <Route path="/learn/courses/:courseId" element={<ProtectedRoute allowedRole="student"><CourseView /></ProtectedRoute>} />
       
-      {/* Entrepreneur Routes */}
-      <Route path="/dashboard" element={<ProtectedRoute allowedRole="entrepreneur"><Dashboard /></ProtectedRoute>} />
-      <Route path="/analytics" element={<ProtectedRoute allowedRole="entrepreneur"><Analytics /></ProtectedRoute>} />
-      <Route path="/funnels" element={<ProtectedRoute allowedRole="entrepreneur"><Funnels /></ProtectedRoute>} />
-      <Route path="/funnels/new" element={<ProtectedRoute allowedRole="entrepreneur"><CreateFunnel /></ProtectedRoute>} />
-      <Route path="/funnels/:id/edit" element={<ProtectedRoute allowedRole="entrepreneur"><FunnelEditor /></ProtectedRoute>} />
-      <Route path="/funnels/:id/simple-edit" element={<ProtectedRoute allowedRole="entrepreneur"><SimpleEditor /></ProtectedRoute>} />
-      <Route path="/funnels/:id/visual-edit" element={<ProtectedRoute allowedRole="entrepreneur"><PageBuilder /></ProtectedRoute>} />
-      <Route path="/leads" element={<ProtectedRoute allowedRole="entrepreneur"><Leads /></ProtectedRoute>} />
-      <Route path="/whatsapp-templates" element={<ProtectedRoute allowedRole="entrepreneur"><WhatsAppTemplates /></ProtectedRoute>} />
-      <Route path="/email-templates" element={<ProtectedRoute allowedRole="entrepreneur"><EmailTemplates /></ProtectedRoute>} />
-      <Route path="/email-campaigns" element={<ProtectedRoute allowedRole="entrepreneur"><EmailCampaigns /></ProtectedRoute>} />
-      <Route path="/courses" element={<ProtectedRoute allowedRole="entrepreneur"><Courses /></ProtectedRoute>} />
-      <Route path="/courses/:courseId/lessons" element={<ProtectedRoute allowedRole="entrepreneur"><CourseLessons /></ProtectedRoute>} />
-      <Route path="/team" element={<ProtectedRoute allowedRole="entrepreneur"><Team /></ProtectedRoute>} />
-      <Route path="/settings" element={<ProtectedRoute allowedRole="entrepreneur"><Settings /></ProtectedRoute>} />
-      <Route path="/chat" element={<ProtectedRoute allowedRole="entrepreneur"><FloatingChat /></ProtectedRoute>} />
-      <Route path="/checkout/:planId" element={<ProtectedRoute allowedRole="entrepreneur"><Checkout /></ProtectedRoute>} />
-      <Route path="/payment-success" element={<ProtectedRoute allowedRole="entrepreneur"><PaymentSuccess /></ProtectedRoute>} />
-      <Route path="/billing" element={<ProtectedRoute allowedRole="entrepreneur"><Billing /></ProtectedRoute>} />
+      {/* Entrepreneur Routes (allowedRole not enforced for default users) */}
+      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+      <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
+      <Route path="/funnels" element={<ProtectedRoute><Funnels /></ProtectedRoute>} />
+      <Route path="/funnels/new" element={<ProtectedRoute><CreateFunnel /></ProtectedRoute>} />
+      <Route path="/funnels/:id/edit" element={<ProtectedRoute><FunnelEditor /></ProtectedRoute>} />
+      <Route path="/funnels/:id/simple-edit" element={<ProtectedRoute><SimpleEditor /></ProtectedRoute>} />
+      <Route path="/funnels/:id/visual-edit" element={<ProtectedRoute><PageBuilder /></ProtectedRoute>} />
+      <Route path="/leads" element={<ProtectedRoute><Leads /></ProtectedRoute>} />
+      <Route path="/whatsapp-templates" element={<ProtectedRoute><WhatsAppTemplates /></ProtectedRoute>} />
+      <Route path="/email-templates" element={<ProtectedRoute><EmailTemplates /></ProtectedRoute>} />
+      <Route path="/email-campaigns" element={<ProtectedRoute><EmailCampaigns /></ProtectedRoute>} />
+      <Route path="/courses" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
+      <Route path="/courses/:courseId/lessons" element={<ProtectedRoute><CourseLessons /></ProtectedRoute>} />
+      <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
+      <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+      <Route path="/chat" element={<ProtectedRoute><FloatingChat /></ProtectedRoute>} />
+      <Route path="/checkout/:planId" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
+      <Route path="/payment-success" element={<ProtectedRoute><PaymentSuccess /></ProtectedRoute>} />
+      <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
       
       {/* Catch-all */}
       <Route path="*" element={<RoleBasedRedirect />} />
