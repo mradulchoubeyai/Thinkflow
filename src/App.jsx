@@ -27,13 +27,10 @@ import ForgotPassword from './pages/ForgotPassword'
 import UpdatePassword from './pages/UpdatePassword'
 import SimpleEditor from './pages/SimpleEditor'
 import PageBuilder from './pages/PageBuilder'
-// New Payment Pages
 import Pricing from './pages/Pricing'
 import Checkout from './pages/Checkout'
 import PaymentSuccess from './pages/PaymentSuccess'
 import Billing from './pages/Billing'
-
-console.log('supabaseUrl:', import.meta.env.VITE_SUPABASE_URL)
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
@@ -84,11 +81,8 @@ function App() {
       <Route path="/funnels" element={<ProtectedRoute><Funnels /></ProtectedRoute>} />
       <Route path="/funnels/new" element={<ProtectedRoute><CreateFunnel /></ProtectedRoute>} />
       <Route path="/funnels/:id/edit" element={<ProtectedRoute><FunnelEditor /></ProtectedRoute>} />
-      
-      {/* Two Visual Editor Options */}
       <Route path="/funnels/:id/simple-edit" element={<ProtectedRoute><SimpleEditor /></ProtectedRoute>} />
       <Route path="/funnels/:id/visual-edit" element={<ProtectedRoute><PageBuilder /></ProtectedRoute>} />
-      
       <Route path="/leads" element={<ProtectedRoute><Leads /></ProtectedRoute>} />
       <Route path="/whatsapp-templates" element={<ProtectedRoute><WhatsAppTemplates /></ProtectedRoute>} />
       <Route path="/email-templates" element={<ProtectedRoute><EmailTemplates /></ProtectedRoute>} />
@@ -98,8 +92,6 @@ function App() {
       <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
       <Route path="/chat" element={<ProtectedRoute><FloatingChat /></ProtectedRoute>} />
-      
-      {/* Payment & Billing Routes */}
       <Route path="/checkout/:planId" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
       <Route path="/payment-success" element={<ProtectedRoute><PaymentSuccess /></ProtectedRoute>} />
       <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
