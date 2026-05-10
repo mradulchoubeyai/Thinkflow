@@ -15,7 +15,6 @@ import {
   BarChart3,
   LayoutDashboard,
   ChevronRight,
-  User as UserIcon
 } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import FloatingChat from '../pages/FloatingChat'
@@ -93,11 +92,8 @@ export default function Layout({ children }) {
               </button>
 
               {/* Logo */}
-              <Link to="/dashboard" className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-                <div className="w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center">
-                  <span className="text-white font-bold text-sm">T</span>
-                </div>
-                <span className="hidden sm:block">Thinkora</span>
+              <Link to="/dashboard" className="text-xl font-bold text-white tracking-tight">
+                Thinkora
               </Link>
             </div>
 
