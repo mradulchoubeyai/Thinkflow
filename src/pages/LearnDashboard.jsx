@@ -6,12 +6,13 @@ import { useAuth } from '../context/AuthContext'
 import ThemeCard from '../components/ui/ThemeCard'
 import { 
   BookOpen, Play, Trophy, Clock, GraduationCap, ChevronRight,
-  Send, Bot, X, Sparkles, User, RefreshCw
+  Send, Bot, X, Sparkles, User, PlusCircle
 } from 'lucide-react'
 
 export default function LearnDashboard() {
   const { user } = useAuth()
   const [enrollments, setEnrollments] = useState([])
+  const [allCourses, setAllCourses] = useState([])
   const [loading, setLoading] = useState(true)
   const [greeting, setGreeting] = useState('')
   
@@ -29,22 +30,52 @@ export default function LearnDashboard() {
     if (hour < 12) setGreeting('Good Morning')
     else if (hour < 17) setGreeting('Good Afternoon')
     else setGreeting('Good Evening')
-    fetchEnrollments()
+    fetchData()
   }, [])
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [chatMessages])
 
-  async function fetchEnrollments() {
-    const { data } = await supabase
+  async function fetchData() {
+    setLoading(true)
+    
+    // Fetch enrollments
+    const { data: enrollData } = await supabase
       .from('enrollments')
       .select('*, courses(*)')
       .eq('student_id', user?.id)
       .order('created_at', { ascending: false })
     
-    if (data) setEnrollments(data)
+    if (enrollData) setEnrollments(enrollData)
+
+    // Fetch all published courses
+    const { data: courseData } = await supabase
+      .from('courses')
+      .select('*')
+      .eq('published', true)
+      .order('created_at', { ascending: false })
+    
+    if (courseData) setAllCourses(courseData)
+    
     setLoading(false)
+  }
+
+  async function enrollInCourse(courseId) {
+    const { error } = await supabase
+      .from('enrollments')
+      .insert([{
+        course_id: courseId,
+        student_id: user?.id,
+        progress: 0,
+        completed_lessons: []
+      }])
+
+    if (!error) {
+      fetchData() // Refresh
+    } else {
+      alert('Error enrolling: ' + error.message)
+    }
   }
 
   async function handleChatSend(e) {
@@ -70,7 +101,7 @@ export default function LearnDashboard() {
           messages: [
             {
               role: 'system',
-              content: `You are Thinkora Learn's AI tutor. You help students understand concepts, solve doubts, and provide study tips. Keep answers clear, concise, and educational. Use examples when helpful. The student's name is ${user?.user_metadata?.full_name || 'Learner'}.`
+              content: `You are Thinkora Learn's AI tutor. Help students understand concepts, solve doubts, and provide study tips. Be clear, concise, and encouraging. The student's name is ${user?.user_metadata?.full_name || 'Learner'}.`
             },
             ...chatMessages.map(m => ({ role: m.role, content: m.content })),
             { role: 'user', content: userMessage }
@@ -82,7 +113,6 @@ export default function LearnDashboard() {
 
       const data = await response.json()
       const aiReply = data.choices[0]?.message?.content || 'Sorry, I couldn\'t process that. Try again!'
-      
       setChatMessages(prev => [...prev, { role: 'assistant', content: aiReply }])
     } catch (err) {
       setChatMessages(prev => [...prev, { role: 'assistant', content: 'Oops! Something went wrong. Please try again.' }])
@@ -92,6 +122,8 @@ export default function LearnDashboard() {
 
   const inProgress = enrollments.filter(e => e.progress < 100)
   const completed = enrollments.filter(e => e.progress === 100)
+  const enrolledCourseIds = enrollments.map(e => e.course_id)
+  const availableCourses = allCourses.filter(c => !enrolledCourseIds.includes(c.id))
 
   if (loading) {
     return (
@@ -114,7 +146,7 @@ export default function LearnDashboard() {
         <ThemeCard className="hover:border-blue-600/50 transition">
           <BookOpen className="w-5 h-5 text-blue-400 mb-2" />
           <p className="text-2xl font-bold text-white">{enrollments.length}</p>
-          <p className="text-gray-400 text-xs">Enrolled Courses</p>
+          <p className="text-gray-400 text-xs">Enrolled</p>
         </ThemeCard>
         <ThemeCard className="hover:border-blue-600/50 transition">
           <Play className="w-5 h-5 text-green-400 mb-2" />
@@ -127,11 +159,9 @@ export default function LearnDashboard() {
           <p className="text-gray-400 text-xs">Completed</p>
         </ThemeCard>
         <ThemeCard className="hover:border-blue-600/50 transition">
-          <Clock className="w-5 h-5 text-purple-400 mb-2" />
-          <p className="text-2xl font-bold text-white">
-            {enrollments.reduce((acc, e) => acc + (e.courses?.duration || 0), 0)}h
-          </p>
-          <p className="text-gray-400 text-xs">Learning Hours</p>
+          <GraduationCap className="w-5 h-5 text-purple-400 mb-2" />
+          <p className="text-2xl font-bold text-white">{availableCourses.length}</p>
+          <p className="text-gray-400 text-xs">Available</p>
         </ThemeCard>
       </div>
 
@@ -186,19 +216,49 @@ export default function LearnDashboard() {
         </div>
       )}
 
-      {/* Browse More */}
-      <div className="text-center py-8 bg-gradient-to-r from-blue-900/20 to-indigo-900/20 rounded-2xl border border-blue-800/50">
-        <GraduationCap className="w-12 h-12 text-blue-400 mx-auto mb-3" />
-        <h2 className="text-xl font-bold text-white mb-2">Discover New Courses</h2>
-        <p className="text-gray-400 text-sm mb-4">Explore our marketplace of expert-led courses</p>
-        <Link to="/learn/courses" className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-xl hover:bg-blue-700 transition font-medium">
-          Browse Courses <ChevronRight className="w-4 h-4" />
-        </Link>
-      </div>
+      {/* Available Courses (Not Enrolled) */}
+      {availableCourses.length > 0 && (
+        <div className="mb-8">
+          <h2 className="text-white font-semibold text-lg mb-4 flex items-center gap-2">
+            <GraduationCap className="w-5 h-5 text-blue-400" /> Available Courses
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {availableCourses.map((course) => (
+              <ThemeCard key={course.id} className="hover:border-blue-600/50 transition overflow-hidden p-0">
+                <div className="h-32 bg-gradient-to-br from-blue-900/40 to-indigo-900/40 flex items-center justify-center">
+                  <BookOpen className="w-10 h-10 text-blue-600/50" />
+                </div>
+                <div className="p-4">
+                  <h3 className="text-white font-medium truncate">{course.title}</h3>
+                  <p className="text-gray-400 text-xs mt-1 line-clamp-2">{course.description || 'No description'}</p>
+                  <div className="flex items-center justify-between mt-3">
+                    <span className="text-blue-400 font-bold text-sm">
+                      {course.price === 0 ? 'Free' : `₹${course.price}`}
+                    </span>
+                    <button
+                      onClick={() => enrollInCourse(course.id)}
+                      className="flex items-center gap-1 text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition"
+                    >
+                      <PlusCircle className="w-3.5 h-3.5" /> Enroll
+                    </button>
+                  </div>
+                </div>
+              </ThemeCard>
+            ))}
+          </div>
+        </div>
+      )}
 
-      {/* ========== AI DOUBT SOLVING CHATBOT ========== */}
-      
-      {/* Chat Toggle Button */}
+      {/* Empty state */}
+      {allCourses.length === 0 && enrollments.length === 0 && (
+        <div className="text-center py-16 bg-gradient-to-r from-blue-900/20 to-indigo-900/20 rounded-2xl border border-blue-800/50">
+          <GraduationCap className="w-16 h-16 text-gray-600 mx-auto mb-4" />
+          <h2 className="text-xl font-bold text-white mb-2">No Courses Yet</h2>
+          <p className="text-gray-400 text-sm">Check back soon for new courses!</p>
+        </div>
+      )}
+
+      {/* AI DOUBT SOLVING CHATBOT */}
       <button
         onClick={() => setChatOpen(!chatOpen)}
         className="fixed bottom-6 right-6 z-50 bg-blue-600 text-white p-4 rounded-full shadow-lg hover:bg-blue-700 transition hover:scale-110 active:scale-95"
@@ -207,10 +267,8 @@ export default function LearnDashboard() {
         {chatOpen ? <X className="w-6 h-6" /> : <Bot className="w-6 h-6" />}
       </button>
 
-      {/* Chat Window */}
       {chatOpen && (
         <div className="fixed bottom-20 right-6 z-50 w-80 md:w-96 bg-gray-900 rounded-xl shadow-2xl border border-blue-700/50 overflow-hidden">
-          {/* Header */}
           <div className="bg-blue-600 px-4 py-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Bot className="w-5 h-5 text-white" />
@@ -224,21 +282,14 @@ export default function LearnDashboard() {
             </button>
           </div>
 
-          {/* Messages */}
           <div className="h-80 overflow-y-auto p-4 space-y-3">
             {chatMessages.map((msg, idx) => (
               <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm ${
-                  msg.role === 'user' 
-                    ? 'bg-blue-600 text-white rounded-br-md' 
-                    : 'bg-gray-800 text-gray-100 rounded-bl-md'
+                  msg.role === 'user' ? 'bg-blue-600 text-white rounded-br-md' : 'bg-gray-800 text-gray-100 rounded-bl-md'
                 }`}>
                   <div className="flex items-center gap-1.5 mb-1">
-                    {msg.role === 'assistant' ? (
-                      <Bot className="w-3.5 h-3.5 text-blue-400" />
-                    ) : (
-                      <User className="w-3.5 h-3.5 text-blue-300" />
-                    )}
+                    {msg.role === 'assistant' ? <Bot className="w-3.5 h-3.5 text-blue-400" /> : <User className="w-3.5 h-3.5 text-blue-300" />}
                     <span className="text-xs opacity-70">{msg.role === 'assistant' ? 'AI Tutor' : 'You'}</span>
                   </div>
                   <p className="whitespace-pre-wrap">{msg.content}</p>
@@ -249,7 +300,7 @@ export default function LearnDashboard() {
               <div className="flex justify-start">
                 <div className="bg-gray-800 rounded-2xl rounded-bl-md px-4 py-3">
                   <div className="flex gap-1">
-                    <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                    <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" />
                     <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
                     <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                   </div>
@@ -259,7 +310,6 @@ export default function LearnDashboard() {
             <div ref={chatEndRef} />
           </div>
 
-          {/* Input */}
           <form onSubmit={handleChatSend} className="border-t border-gray-700 p-3 flex gap-2">
             <input
               type="text"
@@ -269,11 +319,7 @@ export default function LearnDashboard() {
               className="flex-1 bg-gray-800 border border-gray-600 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
               disabled={chatLoading}
             />
-            <button
-              type="submit"
-              disabled={chatLoading || !chatInput.trim()}
-              className="bg-blue-600 text-white rounded-lg px-3 py-2 hover:bg-blue-700 transition disabled:opacity-50"
-            >
+            <button type="submit" disabled={chatLoading || !chatInput.trim()} className="bg-blue-600 text-white rounded-lg px-3 py-2 hover:bg-blue-700 transition disabled:opacity-50">
               <Send className="w-4 h-4" />
             </button>
           </form>
