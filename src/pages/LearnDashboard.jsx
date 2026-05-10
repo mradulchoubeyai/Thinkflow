@@ -41,15 +41,11 @@ export default function LearnDashboard() {
   async function fetchData() {
     setLoading(true)
     
-    const { data: enrollData, error: enrollError } = await supabase
+    const { data: enrollData } = await supabase
       .from('enrollments')
       .select('*')
       .eq('student_id', user?.id)
       .order('created_at', { ascending: false })
-    
-    if (enrollError) {
-      console.error('Enrollment fetch error:', enrollError)
-    }
 
     if (enrollData && enrollData.length > 0) {
       const courseIds = enrollData.map(e => e.course_id)
@@ -79,17 +75,17 @@ export default function LearnDashboard() {
     setLoading(false)
   }
 
-  // Handle enrollment - free courses enroll directly, paid go to checkout
   function handleEnroll(course) {
     if (course.price === 0) {
-      enrollFree(course.id)
+      enrollFree(course.id, course.user_id)
     } else {
       navigate(`/checkout/course/${course.id}`)
     }
   }
 
-  async function enrollFree(courseId) {
-    const { error } = await supabase
+  async function enrollFree(courseId, coachId) {
+    // Create enrollment
+    const { error: enrollError } = await supabase
       .from('enrollments')
       .insert([{
         course_id: courseId,
@@ -98,11 +94,23 @@ export default function LearnDashboard() {
         completed_lessons: []
       }])
 
-    if (!error) {
-      fetchData()
-    } else {
-      alert('Error enrolling: ' + error.message)
+    if (enrollError) {
+      alert('Error enrolling: ' + enrollError.message)
+      return
     }
+
+    // Create invoice record for coach earnings tracking
+    if (coachId) {
+      await supabase.from('invoices').insert([{
+        user_id: coachId,
+        course_id: courseId,
+        amount: 0,
+        status: 'paid',
+        type: 'course_purchase'
+      }])
+    }
+
+    fetchData()
   }
 
   async function handleChatSend(e) {
