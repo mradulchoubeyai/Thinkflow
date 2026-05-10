@@ -15,6 +15,7 @@ import {
   BarChart3,
   LayoutDashboard,
   ChevronRight,
+  DollarSign,
 } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import FloatingChat from '../pages/FloatingChat'
@@ -27,12 +28,10 @@ export default function Layout({ children }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const menuRef = useRef(null)
 
-  // Close mobile menu on route change
   useEffect(() => {
     setMobileMenuOpen(false)
   }, [location.pathname])
 
-  // Close menu when clicking outside
   useEffect(() => {
     function handleClickOutside(e) {
       if (menuRef.current && !menuRef.current.contains(e.target) && !e.target.closest('[aria-label="Menu"]')) {
@@ -43,7 +42,6 @@ export default function Layout({ children }) {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  // Close on escape key
   useEffect(() => {
     function handleEscape(e) {
       if (e.key === 'Escape') setMobileMenuOpen(false)
@@ -65,6 +63,7 @@ export default function Layout({ children }) {
     { path: '/email-campaigns', icon: Mail, label: 'Email', color: 'text-pink-400' },
     { path: '/whatsapp-templates', icon: MessageCircle, label: 'WhatsApp', color: 'text-emerald-400' },
     { path: '/courses', icon: GraduationCap, label: 'Courses', color: 'text-cyan-400' },
+    { path: '/earnings', icon: DollarSign, label: 'Earnings', color: 'text-amber-400' },
     { path: '/team', icon: Users, label: 'Team', color: 'text-orange-400' },
     { path: '/settings', icon: Settings, label: 'Settings', color: 'text-gray-400' },
   ]
@@ -73,16 +72,12 @@ export default function Layout({ children }) {
 
   return (
     <div className="gradient-bg min-h-screen flex flex-col">
-      {/* Email Verification Banner */}
       <EmailVerificationBanner />
 
-      {/* Navbar */}
       <nav className="bg-purple-950/50 backdrop-blur-sm border-b border-purple-800/50 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            {/* Left: Hamburger + Logo */}
             <div className="flex items-center gap-3">
-              {/* Hamburger */}
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 className="p-2 rounded-lg text-purple-300 hover:text-white hover:bg-purple-800/50 focus:outline-none transition"
@@ -90,14 +85,11 @@ export default function Layout({ children }) {
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
-
-              {/* Logo */}
               <Link to="/dashboard" className="text-xl font-bold text-white tracking-tight">
                 Thinkora
               </Link>
             </div>
 
-            {/* Right: Quick actions */}
             <div className="flex items-center gap-2">
               <span className="hidden md:block text-sm text-purple-400 truncate max-w-[150px]" title={user?.email}>
                 {user?.email?.split('@')[0]}
@@ -115,18 +107,15 @@ export default function Layout({ children }) {
           </div>
         </div>
 
-        {/* Overlay */}
         {mobileMenuOpen && (
           <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setMobileMenuOpen(false)} />
         )}
 
-        {/* Dropdown Menu */}
         {mobileMenuOpen && (
           <div 
             ref={menuRef}
-            className="absolute top-16 left-0 w-72 bg-gray-900 border border-purple-800/50 rounded-b-2xl shadow-2xl z-50 overflow-hidden animate-in slide-in-from-top-2 duration-200"
+            className="absolute top-16 left-0 w-72 bg-gray-900 border border-purple-800/50 rounded-b-2xl shadow-2xl z-50 overflow-hidden"
           >
-            {/* User Header */}
             <div className="p-4 border-b border-purple-800/30 bg-purple-900/20">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold text-lg">
@@ -141,7 +130,6 @@ export default function Layout({ children }) {
               </div>
             </div>
 
-            {/* Nav Items */}
             <div className="p-2 max-h-[60vh] overflow-y-auto">
               <p className="text-xs text-gray-500 uppercase tracking-wider px-3 py-2 font-semibold">Main Menu</p>
               {navItems.map((item) => (
@@ -166,7 +154,6 @@ export default function Layout({ children }) {
               ))}
             </div>
 
-            {/* Footer */}
             <div className="border-t border-purple-800/30 p-2">
               <button
                 onClick={handleSignOut}
@@ -182,12 +169,10 @@ export default function Layout({ children }) {
         )}
       </nav>
 
-      {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
         {children}
       </main>
 
-      {/* Floating Chat */}
       <FloatingChat />
     </div>
   )

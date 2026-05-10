@@ -1,48 +1,75 @@
 // api/verify-razorpay-payment.js
-import crypto from 'crypto'
+const crypto = require('crypto');
+const { createClient } = require('@supabase/supabase-js');
 
-export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+const supabase = createClient(
+  process.env.VITE_SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
 
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end()
+module.exports = async (req, res) => {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' })
+  const { 
+    razorpay_payment_id, 
+    razorpay_order_id, 
+    razorpay_signature,
+    course_id,
+    coach_id,
+    amount,
+    type 
+  } = req.body;
+
+  // Verify signature
+  const sign = razorpay_order_id + '|' + razorpay_payment_id;
+  const expectedSign = crypto
+    .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+    .update(sign)
+    .digest('hex');
+
+  if (razorpay_signature !== expectedSign) {
+    return res.status(400).json({ success: false, error: 'Invalid signature' });
   }
 
   try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body
+    // Get user from order notes
+    const { user_id } = req.body;
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-      return res.status(400).json({ error: 'Missing required fields' })
+    // Create invoice record
+    const { error: invoiceError } = await supabase.from('invoices').insert([{
+      user_id: coach_id || user_id,
+      student_id: type === 'course_purchase' ? user_id : null,
+      course_id: course_id || null,
+      amount: amount,
+      status: 'paid',
+      razorpay_payment_id,
+      razorpay_order_id,
+      type: type || 'subscription'
+    }]);
+
+    if (invoiceError) {
+      console.error('Invoice error:', invoiceError);
     }
 
-    const secret = process.env.RAZORPAY_KEY_SECRET
-    const body = razorpay_order_id + '|' + razorpay_payment_id
+    // If course purchase, enroll student
+    if (type === 'course_purchase' && course_id) {
+      const { error: enrollError } = await supabase.from('enrollments').insert([{
+        course_id: course_id,
+        student_id: user_id,
+        progress: 0,
+        completed_lessons: []
+      }]);
 
-    const expectedSignature = crypto
-      .createHmac('sha256', secret)
-      .update(body)
-      .digest('hex')
-
-    const isValid = expectedSignature === razorpay_signature
-
-    if (isValid) {
-      res.status(200).json({
-        success: true,
-        message: 'Payment verified successfully',
-        payment_id: razorpay_payment_id,
-        order_id: razorpay_order_id
-      })
-    } else {
-      res.status(400).json({ error: 'Invalid signature - payment tampered' })
+      if (enrollError) {
+        console.error('Enroll error:', enrollError);
+      }
     }
+
+    res.json({ success: true });
   } catch (error) {
-    console.error('Verification error:', error)
-    res.status(500).json({ error: error.message })
+    console.error('Verify error:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
-}
+};

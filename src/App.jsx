@@ -24,6 +24,7 @@ import CourseView from './pages/CourseView'
 import CourseCheckout from './pages/CourseCheckout'
 import AcceptInvite from './pages/AcceptInvite'
 import Team from './pages/Team'
+import Earnings from './pages/Earnings'
 import Settings from './pages/Settings'
 import FloatingChat from './pages/FloatingChat'
 import Info from './pages/Info'
@@ -133,6 +134,7 @@ function App() {
       <Route path="/email-campaigns" element={<ProtectedRoute><EmailCampaigns /></ProtectedRoute>} />
       <Route path="/courses" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
       <Route path="/courses/:courseId/lessons" element={<ProtectedRoute><CourseLessons /></ProtectedRoute>} />
+      <Route path="/earnings" element={<ProtectedRoute><Earnings /></ProtectedRoute>} />
       <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
       <Route path="/chat" element={<ProtectedRoute><FloatingChat /></ProtectedRoute>} />
