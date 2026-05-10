@@ -3,11 +3,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
-import { 
-  BookOpen, Play, Clock, Trophy, TrendingUp,
-  ChevronRight, GraduationCap, Calendar
-} from 'lucide-react'
 import ThemeCard from '../components/ui/ThemeCard'
+import { BookOpen, Play, Trophy, Clock, TrendingUp, GraduationCap, ChevronRight } from 'lucide-react'
 
 export default function LearnDashboard() {
   const { user } = useAuth()
@@ -38,8 +35,16 @@ export default function LearnDashboard() {
   const completed = enrollments.filter(e => e.progress === 100)
   const totalHours = enrollments.reduce((acc, e) => acc + (e.courses?.duration || 0), 0)
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-400"></div>
+      </div>
+    )
+  }
+
   return (
-    <div className="max-w-6xl mx-auto">
+    <div>
       <div className="mb-8">
         <p className="text-emerald-400 text-sm font-medium mb-1">{greeting}</p>
         <h1 className="text-3xl font-bold text-white">{user?.user_metadata?.full_name || 'Learner'}</h1>
@@ -77,7 +82,7 @@ export default function LearnDashboard() {
             <Play className="w-5 h-5 text-emerald-400" /> Continue Learning
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {inProgress.slice(0, 3).map((enrollment) => (
+            {inProgress.map((enrollment) => (
               <Link key={enrollment.id} to={`/learn/courses/${enrollment.course_id}`}>
                 <ThemeCard className="hover:border-emerald-600/50 transition group">
                   <div className="flex items-center gap-3 mb-3">
@@ -99,7 +104,7 @@ export default function LearnDashboard() {
         </div>
       )}
 
-      {/* Browse Courses */}
+      {/* Browse More */}
       <div className="text-center py-8 bg-gradient-to-r from-emerald-900/20 to-teal-900/20 rounded-2xl border border-emerald-800/50">
         <GraduationCap className="w-12 h-12 text-emerald-400 mx-auto mb-3" />
         <h2 className="text-xl font-bold text-white mb-2">Discover New Courses</h2>
