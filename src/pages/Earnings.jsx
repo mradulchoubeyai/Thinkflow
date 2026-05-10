@@ -3,11 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import ThemeCard from '../components/ui/ThemeCard'
-import { 
-  Users, BookOpen, 
-  Calendar, Download,
-  CreditCard, Clock, IndianRupee
-} from 'lucide-react'
+import { Users, BookOpen, Download, CreditCard, Clock, IndianRupee } from 'lucide-react'
 import { Button } from '../components/ui/button'
 
 export default function Earnings() {
@@ -24,7 +20,7 @@ export default function Earnings() {
   const [courses, setCourses] = useState([])
   const [payoutHistory, setPayoutHistory] = useState([])
 
-  const COACH_SHARE = 0.85 // 85% to coach
+  const COACH_SHARE = 0.85
 
   useEffect(() => {
     fetchEarningsData()
@@ -33,34 +29,52 @@ export default function Earnings() {
   async function fetchEarningsData() {
     setLoading(true)
 
+    // Fetch courses by this coach
     const { data: courseData } = await supabase
       .from('courses')
-      .select(`
-        id, title, price, created_at,
-        enrollments(count),
-        invoices(amount, status, created_at)
-      `)
+      .select('id, title, price, created_at')
       .eq('user_id', user?.id)
       .order('created_at', { ascending: false })
 
-    if (courseData) {
+    if (courseData && courseData.length > 0) {
+      const courseIds = courseData.map(c => c.id)
+
+      // Get enrollment counts
+      const { data: enrollData } = await supabase
+        .from('enrollments')
+        .select('course_id')
+        .in('course_id', courseIds)
+
+      // Get paid invoices
+      const { data: invoiceData } = await supabase
+        .from('invoices')
+        .select('course_id, amount, status')
+        .in('course_id', courseIds)
+        .eq('status', 'paid')
+
       let totalStudents = 0
       let totalRevenue = 0
+
       const courseDetails = courseData.map(course => {
-        const students = course.enrollments?.length || 0
-        const revenue = course.invoices
-          ?.filter(inv => inv.status === 'paid')
+        const students = enrollData?.filter(e => e.course_id === course.id).length || 0
+        const revenue = invoiceData
+          ?.filter(inv => inv.course_id === course.id)
           ?.reduce((sum, inv) => sum + (inv.amount || 0), 0) || 0
-        
+
         totalStudents += students
         totalRevenue += revenue
 
-        return { ...course, studentCount: students, revenue }
+        return {
+          ...course,
+          studentCount: students,
+          revenue: revenue
+        }
       })
 
       const coachPayout = Math.round(totalRevenue * COACH_SHARE)
       const platformFee = totalRevenue - coachPayout
 
+      // Fetch payout history
       const { data: payouts } = await supabase
         .from('payouts')
         .select('*')
@@ -87,7 +101,7 @@ export default function Earnings() {
   function exportReport() {
     const csv = [
       'Course,Students,Revenue,Coach Share (85%),Platform Fee (15%)',
-      ...courses.map(c => 
+      ...courses.map(c =>
         `"${c.title}",${c.studentCount},₹${c.revenue},₹${Math.round(c.revenue * 0.85)},₹${Math.round(c.revenue * 0.15)}`
       ),
       '',
@@ -131,7 +145,7 @@ export default function Earnings() {
         <div className="text-sm">
           <p className="text-amber-300 font-medium">Revenue Split: 85% Coach / 15% Platform</p>
           <p className="text-amber-400/70 text-xs mt-0.5">
-            Payouts are processed on the 1st of every month via bank transfer. 
+            Payouts are processed on the 1st of every month via bank transfer.
             Pending amount: <span className="text-white font-bold">₹{earnings.pending.toLocaleString('en-IN')}</span>
           </p>
         </div>
