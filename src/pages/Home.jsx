@@ -3,21 +3,9 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../components/ui/button'
 import { 
-  Briefcase, 
-  GraduationCap, 
-  ArrowRight, 
-  Sparkles,
-  Users, 
-  BarChart3, 
-  MessageCircle,
-  BookOpen,
-  Play,
-  Trophy,
-  Clock,
-  Zap,
-  Shield,
-  Globe,
-  ChevronDown
+  Briefcase, GraduationCap, ArrowRight, Sparkles,
+  Users, BarChart3, MessageCircle, BookOpen, Play,
+  Trophy, Clock, Zap, Shield, Globe
 } from 'lucide-react'
 
 export default function Home() {
@@ -66,58 +54,43 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900 text-white">
-      {/* Glow Effects */}
       <div className="absolute top-1/3 left-1/4 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 right-1/3 w-80 h-80 bg-blue-600/20 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Navbar */}
       <nav className="relative z-10 max-w-7xl mx-auto px-6 py-5 flex justify-between items-center">
-        <Link to="/" className="text-2xl font-bold text-white tracking-tight">Thinkora</Link>
+        <Link to="/" className="text-2xl font-bold text-white tracking-tight">
+          Thinkflow<span className="text-purple-400 text-sm font-normal ml-1.5">by Thinkora</span>
+        </Link>
         <div className="hidden md:flex items-center space-x-6">
           <button onClick={() => scrollToSection('role-select')} className="text-gray-300 hover:text-white transition text-sm font-medium">Get Started</button>
           <button onClick={() => scrollToSection('features')} className="text-gray-300 hover:text-white transition text-sm font-medium">Features</button>
           <button onClick={() => scrollToSection('pricing')} className="text-gray-300 hover:text-white transition text-sm font-medium">Pricing</button>
           <div className="w-px h-5 bg-gray-600" />
           <Link to="/login" className="text-gray-300 hover:text-white transition text-sm font-medium">Log In</Link>
-          <Link to="/signup">
-            <Button className="bg-white text-purple-900 hover:bg-gray-100 px-5 py-2 rounded-lg text-sm font-medium">
-              Sign Up
-            </Button>
-          </Link>
+          <Link to="/signup"><Button className="bg-white text-purple-900 hover:bg-gray-100 px-5 py-2 rounded-lg text-sm font-medium">Sign Up</Button></Link>
         </div>
       </nav>
 
-      {/* Hero Section */}
       <div className="relative z-10 flex flex-col items-center text-center px-6 pt-16 pb-12 md:pt-24 md:pb-16">
         <h1 className="max-w-5xl mx-auto text-4xl md:text-6xl lg:text-7xl font-bold text-white leading-tight tracking-tight">
           All the strategy, automation, and creative firepower you've ever wished for —
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-300 to-blue-300">
-            {" "}gathered in one place.
-          </span>
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-300 to-blue-300"> gathered in one place.</span>
         </h1>
-        <p className="text-lg md:text-xl text-gray-300 mt-6 max-w-2xl mx-auto">
-          One platform. Two powerful ways to grow.
-        </p>
+        <p className="text-lg md:text-xl text-gray-300 mt-6 max-w-2xl mx-auto">Thinkflow by Thinkora — One platform. Two powerful ways to grow.</p>
       </div>
 
-      {/* ==================== ROLE SELECTOR ==================== */}
       <div id="role-select" className="relative z-10 max-w-4xl mx-auto px-6 pb-16 scroll-mt-20">
         <div className="text-center mb-8">
           <h2 className="text-2xl md:text-3xl font-bold text-white">Choose Your Path</h2>
-          <p className="text-gray-400 mt-2">Select how you want to use Thinkora</p>
+          <p className="text-gray-400 mt-2">Select how you want to use Thinkflow</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Entrepreneur Card */}
-          <div 
-            onClick={() => { setActiveTab('entrepreneur'); navigate('/signup?role=entrepreneur') }}
-            className="group relative overflow-hidden rounded-2xl border border-purple-700/50 bg-gradient-to-br from-purple-900/60 to-violet-900/60 backdrop-blur-sm p-8 hover:border-purple-500 hover:scale-[1.02] transition-all cursor-pointer"
-          >
+          <div onClick={() => { setActiveTab('entrepreneur'); navigate('/signup?role=entrepreneur') }}
+            className="group relative overflow-hidden rounded-2xl border border-purple-700/50 bg-gradient-to-br from-purple-900/60 to-violet-900/60 backdrop-blur-sm p-8 hover:border-purple-500 hover:scale-[1.02] transition-all cursor-pointer">
             <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full -translate-y-1/2 translate-x-1/2 group-hover:bg-purple-500/20 transition" />
             <div className="relative z-10">
-              <div className="w-16 h-16 rounded-2xl bg-purple-600/30 flex items-center justify-center mb-6">
-                <Briefcase className="w-8 h-8 text-purple-300" />
-              </div>
+              <div className="w-16 h-16 rounded-2xl bg-purple-600/30 flex items-center justify-center mb-6"><Briefcase className="w-8 h-8 text-purple-300" /></div>
               <h2 className="text-2xl font-bold text-white mb-2">I'm an Entrepreneur</h2>
               <p className="text-purple-300 text-sm mb-6">Grow your business with marketing & automation tools</p>
               <ul className="space-y-2 mb-8">
@@ -126,22 +99,15 @@ export default function Home() {
                 <li className="flex items-center gap-2 text-sm text-gray-300"><span className="text-purple-400">✓</span> WhatsApp & Email Marketing</li>
                 <li className="flex items-center gap-2 text-sm text-gray-300"><span className="text-purple-400">✓</span> Team Collaboration</li>
               </ul>
-              <span className="inline-flex items-center gap-2 text-purple-400 group-hover:text-purple-300 font-medium">
-                Get Started <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition" />
-              </span>
+              <span className="inline-flex items-center gap-2 text-purple-400 group-hover:text-purple-300 font-medium">Get Started <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition" /></span>
             </div>
           </div>
 
-          {/* Student Card */}
-          <div 
-            onClick={() => { setActiveTab('student'); navigate('/signup?role=student') }}
-            className="group relative overflow-hidden rounded-2xl border border-blue-700/50 bg-gradient-to-br from-blue-900/60 to-indigo-900/60 backdrop-blur-sm p-8 hover:border-blue-500 hover:scale-[1.02] transition-all cursor-pointer"
-          >
+          <div onClick={() => { setActiveTab('student'); navigate('/signup?role=student') }}
+            className="group relative overflow-hidden rounded-2xl border border-blue-700/50 bg-gradient-to-br from-blue-900/60 to-indigo-900/60 backdrop-blur-sm p-8 hover:border-blue-500 hover:scale-[1.02] transition-all cursor-pointer">
             <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full -translate-y-1/2 translate-x-1/2 group-hover:bg-blue-500/20 transition" />
             <div className="relative z-10">
-              <div className="w-16 h-16 rounded-2xl bg-blue-600/30 flex items-center justify-center mb-6">
-                <GraduationCap className="w-8 h-8 text-blue-300" />
-              </div>
+              <div className="w-16 h-16 rounded-2xl bg-blue-600/30 flex items-center justify-center mb-6"><GraduationCap className="w-8 h-8 text-blue-300" /></div>
               <h2 className="text-2xl font-bold text-white mb-2">I'm a Student</h2>
               <p className="text-blue-300 text-sm mb-6">Learn new skills from expert-led video courses</p>
               <ul className="space-y-2 mb-8">
@@ -150,26 +116,17 @@ export default function Home() {
                 <li className="flex items-center gap-2 text-sm text-gray-300"><span className="text-blue-400">✓</span> Certificates on Completion</li>
                 <li className="flex items-center gap-2 text-sm text-gray-300"><span className="text-blue-400">✓</span> Lifetime Access</li>
               </ul>
-              <span className="inline-flex items-center gap-2 text-blue-400 group-hover:text-blue-300 font-medium">
-                Start Learning <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition" />
-              </span>
+              <span className="inline-flex items-center gap-2 text-blue-400 group-hover:text-blue-300 font-medium">Start Learning <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition" /></span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Features Section */}
       <div id="features" className="relative z-10 py-16 scroll-mt-20 bg-black/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <h2 className="text-3xl md:text-4xl font-bold text-white">
-              {activeTab === 'entrepreneur' ? 'Everything You Need to Grow Your Business' : 'Everything You Need to Learn & Grow'}
-            </h2>
-            <p className="text-gray-300 mt-4 max-w-2xl mx-auto">
-              {activeTab === 'entrepreneur' 
-                ? 'Powerful marketing tools, beautifully integrated into one seamless platform'
-                : 'Premium courses taught by industry experts, available anytime'}
-            </p>
+            <h2 className="text-3xl md:text-4xl font-bold text-white">{activeTab === 'entrepreneur' ? 'Everything You Need to Grow Your Business' : 'Everything You Need to Learn & Grow'}</h2>
+            <p className="text-gray-300 mt-4 max-w-2xl mx-auto">{activeTab === 'entrepreneur' ? 'Powerful marketing tools, beautifully integrated' : 'Premium courses taught by industry experts'}</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {features.map((feature, idx) => (
@@ -183,85 +140,52 @@ export default function Home() {
         </div>
       </div>
 
-      {/* About Section */}
       <div id="about" className="relative z-10 py-16 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold text-white">About Thinkora</h2>
+          <h2 className="text-3xl md:text-4xl font-bold text-white">About Thinkflow</h2>
           <p className="text-gray-300 mt-4 max-w-3xl mx-auto leading-relaxed">
-            Thinkora was built for both sides of the growth equation. Entrepreneurs get AI-powered marketing tools to scale their business — funnels, CRM, WhatsApp automation, and team management. Students get premium video courses to level up their skills. One platform, two powerful paths.
+            Thinkflow by Thinkora was built for both sides of the growth equation. Entrepreneurs get AI-powered marketing tools to scale their business. Students get premium video courses to level up their skills. One platform, two powerful paths.
           </p>
         </div>
       </div>
 
-      {/* Quote Section */}
       <div className="relative z-10 bg-purple-950/30 py-10">
         <div className="max-w-4xl mx-auto px-4 text-center">
-          <blockquote className="text-xl md:text-2xl text-gray-300 italic max-w-3xl mx-auto">
-            "Marketing is no longer about the stuff that you make, but about the stories you tell — and the speed at which you tell them."
-          </blockquote>
+          <blockquote className="text-xl md:text-2xl text-gray-300 italic max-w-3xl mx-auto">"Marketing is no longer about the stuff that you make, but about the stories you tell — and the speed at which you tell them."</blockquote>
           <p className="text-gray-400 mt-4">— Seth Godin</p>
         </div>
       </div>
 
-      {/* Pricing Section */}
       <div id="pricing" className="relative z-10 py-16 scroll-mt-20 bg-black/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-10">
-            <h2 className="text-3xl md:text-4xl font-bold text-white">Simple, Transparent Pricing</h2>
-            <p className="text-gray-300 mt-4">Choose the plan that fits your needs</p>
-          </div>
+          <div className="text-center mb-10"><h2 className="text-3xl md:text-4xl font-bold text-white">Simple, Transparent Pricing</h2><p className="text-gray-300 mt-4">Choose the plan that fits your needs</p></div>
           <div className={`grid grid-cols-1 ${pricing.length === 4 ? 'md:grid-cols-4' : 'md:grid-cols-3'} gap-6 max-w-5xl mx-auto`}>
             {pricing.map((plan, idx) => (
               <div key={idx} className={`bg-purple-900/30 backdrop-blur-sm rounded-xl border ${plan.popular ? 'border-purple-500 ring-2 ring-purple-500/50' : 'border-purple-800/50'} p-6 relative`}>
-                {plan.popular && (
-                  <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-purple-600 text-white text-xs px-3 py-1 rounded-full font-medium">
-                    Most Popular
-                  </div>
-                )}
+                {plan.popular && <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-purple-600 text-white text-xs px-3 py-1 rounded-full font-medium">Most Popular</div>}
                 <h3 className="text-2xl font-bold text-white">{plan.name}</h3>
-                <div className="mt-4 mb-4">
-                  <span className="text-3xl font-bold text-white">{plan.price}</span>
-                  <span className="text-gray-400">{plan.period}</span>
-                </div>
-                <ul className="space-y-2 mb-6">
-                  {plan.features.map((feature, fIdx) => (
-                    <li key={fIdx} className="flex items-center gap-2 text-gray-300 text-sm">
-                      <span className={`${activeTab === 'entrepreneur' ? 'text-purple-400' : 'text-blue-400'}`}>✓</span> {feature}
-                    </li>
-                  ))}
-                </ul>
-                <Link to={`/signup?role=${activeTab}`}>
-                  <Button className={`w-full ${plan.popular ? 'bg-purple-600 hover:bg-purple-700' : 'bg-purple-800/50 hover:bg-purple-800'} text-white`}>
-                    {plan.name === 'Free' ? 'Start Free' : plan.name === 'Enterprise' ? 'Contact Sales' : 'Get Started'}
-                  </Button>
-                </Link>
+                <div className="mt-4 mb-4"><span className="text-3xl font-bold text-white">{plan.price}</span><span className="text-gray-400">{plan.period}</span></div>
+                <ul className="space-y-2 mb-6">{plan.features.map((feature, fIdx) => <li key={fIdx} className="flex items-center gap-2 text-gray-300 text-sm"><span className={activeTab === 'entrepreneur' ? 'text-purple-400' : 'text-blue-400'}>✓</span> {feature}</li>)}</ul>
+                <Link to={`/signup?role=${activeTab}`}><Button className={`w-full ${plan.popular ? 'bg-purple-600 hover:bg-purple-700' : 'bg-purple-800/50 hover:bg-purple-800'} text-white`}>{plan.name === 'Free' ? 'Start Free' : plan.name === 'Enterprise' ? 'Contact Sales' : 'Get Started'}</Button></Link>
               </div>
             ))}
           </div>
         </div>
       </div>
 
-      {/* CTA Section */}
       <div className="relative z-10 py-14">
         <div className="max-w-4xl mx-auto text-center px-4">
-          <h2 className="text-2xl md:text-3xl font-bold text-white mb-4">
-            {activeTab === 'entrepreneur' ? 'Ready to Scale Your Business?' : 'Ready to Start Learning?'}
-          </h2>
-          <p className="text-gray-300 mb-6">Join thousands who use Thinkora every day</p>
-          <Link to={`/signup?role=${activeTab}`}>
-            <Button className="bg-white text-purple-900 hover:bg-gray-100 px-8 py-3 rounded-xl text-base font-semibold">
-              {activeTab === 'entrepreneur' ? 'Start Your Free Trial' : 'Start Learning Free'}
-            </Button>
-          </Link>
+          <h2 className="text-2xl md:text-3xl font-bold text-white mb-4">{activeTab === 'entrepreneur' ? 'Ready to Scale Your Business?' : 'Ready to Start Learning?'}</h2>
+          <p className="text-gray-300 mb-6">Join thousands who use Thinkflow every day</p>
+          <Link to={`/signup?role=${activeTab}`}><Button className="bg-white text-purple-900 hover:bg-gray-100 px-8 py-3 rounded-xl text-base font-semibold">{activeTab === 'entrepreneur' ? 'Start Your Free Trial' : 'Start Learning Free'}</Button></Link>
           <p className="text-gray-400 text-sm mt-4">No credit card required.</p>
         </div>
       </div>
 
-      {/* Footer */}
       <footer className="relative z-10 border-t border-purple-800/50 py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-gray-400 text-sm">&copy; 2025 Thinkora. All rights reserved.</p>
+            <p className="text-gray-400 text-sm">&copy; 2025 Thinkflow by Thinkora. All rights reserved.</p>
             <div className="flex gap-6 text-sm text-gray-500">
               <Link to="/privacy" className="hover:text-white">Privacy</Link>
               <Link to="/terms" className="hover:text-white">Terms</Link>

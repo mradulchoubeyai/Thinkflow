@@ -2,7 +2,7 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Button } from './ui/button'
-import { BookOpen, GraduationCap, LogOut, Menu, X, User as UserIcon, Compass } from 'lucide-react'
+import { BookOpen, LogOut, Menu, X, Compass } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 
 export default function LearnLayout({ children }) {
@@ -43,7 +43,8 @@ export default function LearnLayout({ children }) {
                 {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
               <Link to="/learn" className="text-xl font-bold text-white tracking-tight">
-                Thinkora <span className="text-blue-400">Learn</span>
+                Thinkflow <span className="text-blue-400">Learn</span>
+                <span className="text-blue-500 text-xs font-normal ml-1.5">by Thinkora</span>
               </Link>
             </div>
 
@@ -55,9 +56,7 @@ export default function LearnLayout({ children }) {
                 {user?.email?.split('@')[0]}
               </span>
               <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={handleSignOut} 
+                variant="outline" size="sm" onClick={handleSignOut} 
                 className="border-blue-600/50 text-blue-300 hover:bg-blue-800/50 hover:text-white transition"
               >
                 <LogOut className="w-4 h-4 mr-1.5" />
@@ -67,7 +66,6 @@ export default function LearnLayout({ children }) {
           </div>
         </div>
 
-        {/* Mobile Menu */}
         {menuOpen && (
           <div ref={menuRef} className="absolute top-16 left-0 w-64 bg-gray-900 border border-blue-800/50 rounded-b-2xl shadow-2xl z-50 overflow-hidden">
             <div className="p-4 border-b border-blue-800/30 bg-blue-900/20">
@@ -76,9 +74,7 @@ export default function LearnLayout({ children }) {
                   {user?.email?.charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-white font-medium text-sm truncate">
-                    {user?.user_metadata?.full_name || user?.email?.split('@')[0]}
-                  </p>
+                  <p className="text-white font-medium text-sm truncate">{user?.user_metadata?.full_name || user?.email?.split('@')[0]}</p>
                   <p className="text-blue-400 text-xs truncate">{user?.email}</p>
                 </div>
               </div>

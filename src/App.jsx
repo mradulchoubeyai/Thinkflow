@@ -134,6 +134,7 @@ function App() {
       <Route path="/email-campaigns" element={<ProtectedRoute><EmailCampaigns /></ProtectedRoute>} />
       <Route path="/courses" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
       <Route path="/courses/:courseId/lessons" element={<ProtectedRoute><CourseLessons /></ProtectedRoute>} />
+      <Route path="/courses/:courseId/view" element={<ProtectedRoute><CourseView /></ProtectedRoute>} />
       <Route path="/earnings" element={<ProtectedRoute><Earnings /></ProtectedRoute>} />
       <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />

@@ -35,38 +35,20 @@ export default function Signup() {
 
     if (username && !/^[a-z0-9_]+$/.test(username)) {
       setError('Username can only contain lowercase letters, numbers, and underscores')
-      setLoading(false)
-      return
+      setLoading(false); return
     }
-
     if (password.length < 6) {
       setError('Password must be at least 6 characters')
-      setLoading(false)
-      return
+      setLoading(false); return
     }
 
     const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { 
-          full_name: fullName,
-          username: username,
-          role: role
-        }
-      }
+      email, password,
+      options: { data: { full_name: fullName, username, role } }
     })
 
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-      return
-    }
-
-    // Auto-login & redirect immediately (no email verification needed)
-    if (data?.user) {
-      navigate(isStudent ? '/learn' : '/dashboard')
-    }
+    if (error) { setError(error.message); setLoading(false); return }
+    if (data?.user) navigate(isStudent ? '/learn' : '/dashboard')
   }
 
   const getStrengthColor = () => {
@@ -76,10 +58,7 @@ export default function Signup() {
     return 'bg-green-500'
   }
 
-  const bgGradient = isStudent 
-    ? 'from-blue-950 via-slate-900 to-indigo-950'
-    : 'from-purple-950 via-slate-900 to-purple-900'
-
+  const bgGradient = isStudent ? 'from-blue-950 via-slate-900 to-indigo-950' : 'from-purple-950 via-slate-900 to-purple-900'
   const accentColors = {
     bg: isStudent ? 'bg-blue-900/50' : 'bg-purple-900/50',
     text: isStudent ? 'text-blue-300' : 'text-purple-300',
@@ -92,147 +71,32 @@ export default function Signup() {
   return (
     <div className={`min-h-screen bg-gradient-to-br ${bgGradient} flex items-center justify-center p-4`}>
       <div className="max-w-md w-full space-y-6 p-8 bg-gray-900/40 backdrop-blur-sm rounded-xl border border-gray-700/50 shadow-xl">
-        
-        <button
-          onClick={() => navigate('/welcome')}
-          className="text-gray-400 hover:text-white text-sm flex items-center gap-1 transition"
-        >
+        <button onClick={() => navigate('/')} className="text-gray-400 hover:text-white text-sm flex items-center gap-1 transition">
           <ChevronLeft className="w-4 h-4" /> Back
         </button>
 
         <div className="flex justify-center">
           <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium ${accentColors.bg} ${accentColors.text} border ${accentColors.border}`}>
-            {isStudent ? (
-              <><GraduationCap className="w-4 h-4" /> Student Account</>
-            ) : (
-              <><Briefcase className="w-4 h-4" /> Entrepreneur Account</>
-            )}
+            {isStudent ? <><GraduationCap className="w-4 h-4" /> Student Account</> : <><Briefcase className="w-4 h-4" /> Entrepreneur Account</>}
           </span>
         </div>
 
         <div className="text-center">
-          <h2 className="text-3xl font-bold text-white">
-            {isStudent ? 'Start Learning' : 'Create your account'}
-          </h2>
-          <p className="text-gray-400 mt-2">
-            {isStudent 
-              ? 'Join as a student and access premium courses' 
-              : 'Start your free trial — no credit card required'}
-          </p>
+          <h2 className="text-3xl font-bold text-white">{isStudent ? 'Join Thinkflow Learn' : 'Create your Thinkflow account'}</h2>
+          <p className="text-gray-400 mt-2">{isStudent ? 'Join as a student and access premium courses' : 'Start your free trial — no credit card required'}</p>
         </div>
         
         <form onSubmit={handleSignup} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">Full Name</label>
-            <input
-              type="text"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="John Doe"
-              className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${accentColors.ring}`}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">
-              Username <span className="text-gray-500">(optional)</span>
-            </label>
-            <div className={`flex items-center bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 focus-within:ring-2 transition ${accentColors.ring}`}>
-              <span className="text-gray-500 text-sm">@</span>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-                placeholder="username"
-                maxLength={30}
-                className="flex-1 bg-transparent text-white placeholder-gray-500 focus:outline-none ml-1"
-              />
-            </div>
-            <p className="text-xs text-gray-500 mt-1">Only lowercase letters, numbers, and underscores</p>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${accentColors.ring}`}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1">Password</label>
-            <div className="relative">
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min. 6 characters"
-                className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 pr-11 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${accentColors.ring}`}
-                required
-                minLength={6}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-
-            {password.length > 0 && (
-              <div className="mt-2 flex gap-1">
-                {[1, 2, 3, 4].map((level) => (
-                  <div
-                    key={level}
-                    className={`h-1 flex-1 rounded-full transition ${
-                      passwordStrength >= level ? getStrengthColor() : 'bg-gray-700'
-                    }`}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-
-          {error && (
-            <div className="text-red-400 text-sm bg-red-900/30 p-3 rounded-lg border border-red-700 flex items-center gap-2">
-              <X className="w-4 h-4 flex-shrink-0" />
-              {error}
-            </div>
-          )}
-
-          <Button 
-            type="submit" 
-            className={`w-full py-2.5 text-base font-semibold text-white transition ${accentColors.btn}`}
-            disabled={loading}
-          >
-            {loading ? 'Creating account...' : isStudent ? 'Start Learning Free' : 'Create Free Account'}
-          </Button>
+          <div><label className="block text-sm font-medium text-gray-300 mb-1">Full Name</label><input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="John Doe" className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${accentColors.ring}`} required /></div>
+          <div><label className="block text-sm font-medium text-gray-300 mb-1">Username <span className="text-gray-500">(optional)</span></label><div className={`flex items-center bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 focus-within:ring-2 transition ${accentColors.ring}`}><span className="text-gray-500 text-sm">@</span><input type="text" value={username} onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} placeholder="username" maxLength={30} className="flex-1 bg-transparent text-white placeholder-gray-500 focus:outline-none ml-1" /></div><p className="text-xs text-gray-500 mt-1">Only lowercase letters, numbers, and underscores</p></div>
+          <div><label className="block text-sm font-medium text-gray-300 mb-1">Email</label><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${accentColors.ring}`} required /></div>
+          <div><label className="block text-sm font-medium text-gray-300 mb-1">Password</label><div className="relative"><input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Min. 6 characters" className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 pr-11 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${accentColors.ring}`} required minLength={6} /><button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition">{showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button></div>{password.length > 0 && <div className="mt-2 flex gap-1">{[1,2,3,4].map(level => <div key={level} className={`h-1 flex-1 rounded-full transition ${passwordStrength >= level ? getStrengthColor() : 'bg-gray-700'}`} />)}</div>}</div>
+          {error && <div className="text-red-400 text-sm bg-red-900/30 p-3 rounded-lg border border-red-700 flex items-center gap-2"><X className="w-4 h-4 flex-shrink-0" />{error}</div>}
+          <Button type="submit" className={`w-full py-2.5 text-base font-semibold text-white transition ${accentColors.btn}`} disabled={loading}>{loading ? 'Creating account...' : isStudent ? 'Start Learning Free' : 'Create Free Account'}</Button>
         </form>
         
-        <p className="text-center text-sm text-gray-400">
-          Already have an account?{' '}
-          <Link to={isStudent ? '/login/student' : '/login'} className={`underline hover:opacity-80 font-medium ${accentColors.link}`}>
-            Sign in
-          </Link>
-        </p>
-
-        <div className="text-center pt-2 border-t border-gray-800">
-          <p className="text-xs text-gray-500 mb-2">
-            {isStudent ? 'Looking to grow your business?' : 'Want to learn new skills?'}
-          </p>
-          <Link
-            to={`/signup?role=${isStudent ? 'entrepreneur' : 'student'}`}
-            className={`text-sm underline hover:opacity-80 font-medium ${isStudent ? 'text-purple-400' : 'text-blue-400'}`}
-          >
-            {isStudent ? 'Create an Entrepreneur account →' : 'Create a Student account →'}
-          </Link>
-        </div>
+        <p className="text-center text-sm text-gray-400">Already have an account?{' '}<Link to={isStudent ? '/login/student' : '/login'} className={`underline hover:opacity-80 font-medium ${accentColors.link}`}>Sign in</Link></p>
+        <div className="text-center pt-2 border-t border-gray-800"><p className="text-xs text-gray-500 mb-2">{isStudent ? 'Looking to grow your business?' : 'Want to learn new skills?'}</p><Link to={`/signup?role=${isStudent ? 'entrepreneur' : 'student'}`} className={`text-sm underline hover:opacity-80 font-medium ${isStudent ? 'text-purple-400' : 'text-blue-400'}`}>{isStudent ? 'Create an Entrepreneur account →' : 'Create a Student account →'}</Link></div>
       </div>
     </div>
   )

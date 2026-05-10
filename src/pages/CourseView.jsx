@@ -4,7 +4,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
 import { 
-  CheckCircle, Circle, ArrowLeft, ArrowRight, Play, Clock, BookOpen,
+  CheckCircle, ArrowLeft, ArrowRight, Play, Clock, BookOpen,
   Trophy, FileText, Video, Download, Award, Star
 } from 'lucide-react'
 import ThemeCard from '../components/ui/ThemeCard'
@@ -12,6 +12,10 @@ import ThemeCard from '../components/ui/ThemeCard'
 export default function CourseView() {
   const { courseId } = useParams()
   const navigate = useNavigate()
+  const isStudentView = window.location.pathname.startsWith('/learn')
+  const backLink = isStudentView ? '/learn' : '/courses'
+  const backText = isStudentView ? 'My Dashboard' : 'Back to Courses'
+
   const [course, setCourse] = useState(null)
   const [lessons, setLessons] = useState([])
   const [currentLesson, setCurrentLesson] = useState(null)
@@ -23,7 +27,6 @@ export default function CourseView() {
   const [showCongrats, setShowCongrats] = useState(false)
   const [certificate, setCertificate] = useState(null)
 
-  // Reviews state
   const [reviews, setReviews] = useState([])
   const [showReviewForm, setShowReviewForm] = useState(false)
   const [reviewRating, setReviewRating] = useState(5)
@@ -97,7 +100,6 @@ export default function CourseView() {
     if (!error) setCertificate(data)
   }
 
-  // Reviews
   async function fetchReviews() {
     const { data } = await supabase.from('course_reviews').select('*').eq('course_id', courseId).order('created_at', { ascending: false })
     if (data) {
@@ -132,14 +134,13 @@ export default function CourseView() {
   }
 
   if (loading) return <div className="flex items-center justify-center min-h-[60vh]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-400"></div></div>
-  if (!course) return <div className="max-w-6xl mx-auto text-center py-20"><BookOpen className="w-16 h-16 text-gray-600 mx-auto mb-4" /><p className="text-white text-lg">Course not found</p><Link to="/courses" className="text-purple-400 hover:underline mt-2 inline-block">← Browse Courses</Link></div>
+  if (!course) return <div className="max-w-6xl mx-auto text-center py-20"><BookOpen className="w-16 h-16 text-gray-600 mx-auto mb-4" /><p className="text-white text-lg">Course not found</p><Link to={backLink} className="text-purple-400 hover:underline mt-2 inline-block">← Browse Courses</Link></div>
 
   return (
     <div className="max-w-6xl mx-auto">
-      {/* Course Header */}
       <div className="mb-6 relative overflow-hidden rounded-xl bg-gradient-to-br from-purple-900/50 to-violet-900/50 border border-purple-800/50">
         <div className="p-6 md:p-8">
-          <Link to={enrolled ? "/learn" : "/courses"} className="text-purple-400 hover:text-purple-300 text-sm mb-3 inline-flex items-center gap-1"><ArrowLeft className="w-3 h-3" /> {enrolled ? 'My Dashboard' : 'Back to Courses'}</Link>
+          <Link to={enrolled ? backLink : backLink} className="text-purple-400 hover:text-purple-300 text-sm mb-3 inline-flex items-center gap-1"><ArrowLeft className="w-3 h-3" /> {enrolled ? backText : backText}</Link>
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div>
               <h1 className="text-2xl md:text-3xl font-bold text-white">{course.title}</h1>
@@ -162,7 +163,6 @@ export default function CourseView() {
         )}
       </div>
 
-      {/* Certificate */}
       {certificate && (
         <div className="mb-6 p-6 bg-gradient-to-r from-amber-900/30 to-yellow-900/30 rounded-xl border border-amber-700/50 text-center">
           <Award className="w-12 h-12 text-amber-400 mx-auto mb-3" /><h2 className="text-xl font-bold text-white mb-1">🎓 Certificate Earned!</h2>
@@ -177,42 +177,26 @@ export default function CourseView() {
         </div>
       )}
 
-      {/* Reviews Section */}
       {enrolled && (
         <div className="mb-6">
           <ThemeCard>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-white font-semibold text-lg flex items-center gap-2">
-                <Star className="w-5 h-5 text-yellow-400 fill-yellow-400" /> Reviews
-                {reviews.length > 0 && <span className="text-sm text-gray-400">({averageRating}/5 • {reviews.length} reviews)</span>}
-              </h3>
+              <h3 className="text-white font-semibold text-lg flex items-center gap-2"><Star className="w-5 h-5 text-yellow-400 fill-yellow-400" /> Reviews{reviews.length > 0 && <span className="text-sm text-gray-400">({averageRating}/5 • {reviews.length})</span>}</h3>
               {!userReview && <Button onClick={() => setShowReviewForm(!showReviewForm)} size="sm" className="bg-purple-600 hover:bg-purple-700 text-white">{showReviewForm ? 'Cancel' : 'Write Review'}</Button>}
             </div>
-
             {showReviewForm && (
               <form onSubmit={submitReview} className="mb-4 p-4 bg-purple-900/20 rounded-lg border border-purple-800/50">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="text-sm text-purple-300">Rating:</span>
-                  {[1, 2, 3, 4, 5].map(star => (
-                    <button key={star} type="button" onClick={() => setReviewRating(star)} className={`text-2xl transition ${star <= reviewRating ? 'text-yellow-400' : 'text-gray-600'}`}>★</button>
-                  ))}
-                </div>
+                <div className="flex items-center gap-2 mb-3"><span className="text-sm text-purple-300">Rating:</span>{[1,2,3,4,5].map(star => <button key={star} type="button" onClick={() => setReviewRating(star)} className={`text-2xl transition ${star <= reviewRating ? 'text-yellow-400' : 'text-gray-600'}`}>★</button>)}</div>
                 <textarea value={reviewText} onChange={(e) => setReviewText(e.target.value)} placeholder="Share your experience..." rows={3} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none text-sm" required />
                 <Button type="submit" disabled={submittingReview} size="sm" className="mt-2 bg-purple-600 hover:bg-purple-700 text-white">{submittingReview ? 'Submitting...' : 'Submit Review'}</Button>
               </form>
             )}
-
-            {reviews.length === 0 ? (
-              <p className="text-gray-500 text-sm text-center py-4">No reviews yet. Be the first!</p>
-            ) : (
+            {reviews.length === 0 ? <p className="text-gray-500 text-sm text-center py-4">No reviews yet. Be the first!</p> : (
               <div className="space-y-3 max-h-60 overflow-y-auto">
                 {reviews.map((review) => (
                   <div key={review.id} className="p-3 bg-purple-900/10 rounded-lg">
                     <div className="flex items-center justify-between mb-1">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-purple-600 flex items-center justify-center text-white text-xs font-bold">{(review.student_name || 'S').charAt(0).toUpperCase()}</div>
-                        <span className="text-white text-sm font-medium">{review.student_name || 'Student'}{review.student_id === userReview?.student_id && <span className="text-purple-400 text-xs ml-1">(You)</span>}</span>
-                      </div>
+                      <div className="flex items-center gap-2"><div className="w-7 h-7 rounded-full bg-purple-600 flex items-center justify-center text-white text-xs font-bold">{(review.student_name || 'S').charAt(0).toUpperCase()}</div><span className="text-white text-sm font-medium">{review.student_name || 'Student'}{review.student_id === userReview?.student_id && <span className="text-purple-400 text-xs ml-1">(You)</span>}</span></div>
                       <div className="flex text-yellow-400 text-sm">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</div>
                     </div>
                     <p className="text-gray-300 text-sm">{review.review}</p>
@@ -225,7 +209,6 @@ export default function CourseView() {
         </div>
       )}
 
-      {/* Course Content */}
       {enrolled && lessons.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-1">
@@ -238,9 +221,7 @@ export default function CourseView() {
                     <button key={lesson.id} onClick={() => goToLesson(idx)} className={`w-full text-left p-3 rounded-lg transition-all group ${isCurrent ? 'bg-purple-600/30 border border-purple-500/50' : 'hover:bg-purple-800/20 border border-transparent'}`}>
                       <div className="flex items-start gap-3">
                         <div className={`mt-0.5 flex-shrink-0 ${completed ? 'text-green-400' : isCurrent ? 'text-purple-400' : 'text-gray-500'}`}>{completed ? <CheckCircle className="w-4 h-4" /> : isCurrent ? <Play className="w-4 h-4" /> : <div className="w-4 h-4 rounded-full border-2 border-current flex items-center justify-center"><span className="text-[10px] font-bold">{idx + 1}</span></div>}</div>
-                        <div className="flex-1 min-w-0"><p className={`text-sm truncate ${completed ? 'text-gray-400 line-through' : isCurrent ? 'text-white font-medium' : 'text-gray-300'}`}>{lesson.title}</p>
-                          <div className="flex items-center gap-2 mt-0.5">{lesson.duration > 0 && <span className="text-xs text-gray-500 flex items-center gap-1"><Clock className="w-3 h-3" />{lesson.duration} min</span>}{lesson.video_url && <span className="text-xs text-gray-500 flex items-center gap-1"><Video className="w-3 h-3" /></span>}{lesson.content && !lesson.video_url && <span className="text-xs text-gray-500 flex items-center gap-1"><FileText className="w-3 h-3" /></span>}</div>
-                        </div>
+                        <div className="flex-1 min-w-0"><p className={`text-sm truncate ${completed ? 'text-gray-400 line-through' : isCurrent ? 'text-white font-medium' : 'text-gray-300'}`}>{lesson.title}</p><div className="flex items-center gap-2 mt-0.5">{lesson.duration > 0 && <span className="text-xs text-gray-500"><Clock className="w-3 h-3 inline mr-1" />{lesson.duration} min</span>}{lesson.video_url && <span className="text-xs text-gray-500"><Video className="w-3 h-3 inline mr-1" /></span>}{lesson.content && !lesson.video_url && <span className="text-xs text-gray-500"><FileText className="w-3 h-3 inline mr-1" /></span>}</div></div>
                       </div>
                     </button>
                   )
@@ -248,16 +229,15 @@ export default function CourseView() {
               </div>
             </ThemeCard>
           </div>
-
           <div className="lg:col-span-2 lesson-content">
             <ThemeCard className="p-6">
-              <div className="flex items-center justify-between mb-4"><div><p className="text-xs text-purple-400 mb-1">Lesson {currentIndex + 1} of {lessons.length}</p><h2 className="text-xl font-semibold text-white">{currentLesson?.title}</h2></div>{isLessonCompleted(currentLesson?.id) && <span className="flex items-center gap-1 text-green-400 text-sm"><CheckCircle className="w-4 h-4" /> Completed</span>}</div>
-              {currentLesson?.video_url && <div className="aspect-video bg-gray-900 rounded-lg mb-6 overflow-hidden border border-gray-700">{getVideoEmbed(currentLesson.video_url) ? <iframe src={getVideoEmbed(currentLesson.video_url)} className="w-full h-full" allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" /> : <video src={currentLesson.video_url} controls className="w-full h-full" controlsList="nodownload" crossOrigin="anonymous"><track kind="captions" /></video>}</div>}
-              {currentLesson?.content && <div className="prose prose-invert max-w-none"><div className="text-gray-300 whitespace-pre-wrap leading-relaxed text-sm">{currentLesson.content}</div></div>}
+              <div className="flex items-center justify-between mb-4"><div><p className="text-xs text-purple-400 mb-1">Lesson {currentIndex + 1} of {lessons.length}</p><h2 className="text-xl font-semibold text-white">{currentLesson?.title}</h2></div>{isLessonCompleted(currentLesson?.id) && <span className="text-green-400 text-sm"><CheckCircle className="w-4 h-4 inline mr-1" />Completed</span>}</div>
+              {currentLesson?.video_url && <div className="aspect-video bg-gray-900 rounded-lg mb-6 overflow-hidden border border-gray-700">{getVideoEmbed(currentLesson.video_url) ? <iframe src={getVideoEmbed(currentLesson.video_url)} className="w-full h-full" allowFullScreen /> : <video src={currentLesson.video_url} controls className="w-full h-full" controlsList="nodownload" crossOrigin="anonymous" />}</div>}
+              {currentLesson?.content && <div className="text-gray-300 whitespace-pre-wrap leading-relaxed text-sm">{currentLesson.content}</div>}
               {!currentLesson?.video_url && !currentLesson?.content && <div className="text-center py-12 text-gray-500"><FileText className="w-12 h-12 mx-auto mb-3 opacity-50" /><p>No content for this lesson yet</p></div>}
               <div className="flex items-center justify-between mt-8 pt-4 border-t border-gray-700">
                 <Button variant="outline" onClick={prevLesson} disabled={currentIndex === 0} className="border-gray-600 text-gray-300 hover:bg-gray-800 disabled:opacity-30"><ArrowLeft className="w-4 h-4 mr-2" />Previous</Button>
-                <div className="flex items-center gap-2">{!isLessonCompleted(currentLesson?.id) ? <Button onClick={() => markLessonComplete(currentLesson?.id)} disabled={completing} className="bg-green-600 text-white hover:bg-green-700">{completing ? <span className="flex items-center gap-2"><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Completing...</span> : <><CheckCircle className="w-4 h-4 mr-2" />Mark Complete</>}</Button> : <span className="text-green-400 text-sm flex items-center gap-1"><CheckCircle className="w-4 h-4" />Completed ✓</span>}</div>
+                <div>{!isLessonCompleted(currentLesson?.id) ? <Button onClick={() => markLessonComplete(currentLesson?.id)} disabled={completing} className="bg-green-600 text-white hover:bg-green-700">{completing ? 'Completing...' : <><CheckCircle className="w-4 h-4 mr-2" />Mark Complete</>}</Button> : <span className="text-green-400 text-sm"><CheckCircle className="w-4 h-4 inline mr-1" />Completed ✓</span>}</div>
                 <Button variant="outline" onClick={nextLesson} disabled={currentIndex === lessons.length - 1} className="border-purple-600 text-purple-300 hover:bg-purple-800 disabled:opacity-30">Next<ArrowRight className="w-4 h-4 ml-2" /></Button>
               </div>
               <div className="flex justify-center gap-1.5 mt-6">{lessons.map((lesson, idx) => <button key={lesson.id} onClick={() => goToLesson(idx)} className={`w-2 h-2 rounded-full transition-all ${idx === currentIndex ? 'bg-purple-400 w-6' : isLessonCompleted(lesson.id) ? 'bg-green-500' : 'bg-gray-600 hover:bg-gray-500'}`} title={lesson.title} />)}</div>

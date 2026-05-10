@@ -28,9 +28,7 @@ export default function Layout({ children }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const menuRef = useRef(null)
 
-  useEffect(() => {
-    setMobileMenuOpen(false)
-  }, [location.pathname])
+  useEffect(() => { setMobileMenuOpen(false) }, [location.pathname])
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -43,17 +41,12 @@ export default function Layout({ children }) {
   }, [])
 
   useEffect(() => {
-    function handleEscape(e) {
-      if (e.key === 'Escape') setMobileMenuOpen(false)
-    }
+    function handleEscape(e) { if (e.key === 'Escape') setMobileMenuOpen(false) }
     document.addEventListener('keydown', handleEscape)
     return () => document.removeEventListener('keydown', handleEscape)
   }, [])
 
-  const handleSignOut = async () => {
-    await signOut()
-    navigate('/login')
-  }
+  const handleSignOut = async () => { await signOut(); navigate('/login') }
 
   const navItems = [
     { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', color: 'text-purple-400' },
@@ -78,74 +71,42 @@ export default function Layout({ children }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-3">
-              <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 rounded-lg text-purple-300 hover:text-white hover:bg-purple-800/50 focus:outline-none transition"
-                aria-label="Menu"
-              >
+              <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 rounded-lg text-purple-300 hover:text-white hover:bg-purple-800/50 focus:outline-none transition" aria-label="Menu">
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
               <Link to="/dashboard" className="text-xl font-bold text-white tracking-tight">
-                Thinkora
+                Thinkflow<span className="text-purple-400 text-xs font-normal ml-1.5">by Thinkora</span>
               </Link>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="hidden md:block text-sm text-purple-400 truncate max-w-[150px]" title={user?.email}>
-                {user?.email?.split('@')[0]}
-              </span>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={handleSignOut} 
-                className="border-purple-600/50 text-purple-300 hover:bg-purple-800/50 hover:text-white transition"
-              >
-                <LogOut className="w-4 h-4 mr-1.5" />
-                <span className="hidden sm:inline">Logout</span>
+              <span className="hidden md:block text-sm text-purple-400 truncate max-w-[150px]" title={user?.email}>{user?.email?.split('@')[0]}</span>
+              <Button variant="outline" size="sm" onClick={handleSignOut} className="border-purple-600/50 text-purple-300 hover:bg-purple-800/50 hover:text-white transition">
+                <LogOut className="w-4 h-4 mr-1.5" /><span className="hidden sm:inline">Logout</span>
               </Button>
             </div>
           </div>
         </div>
 
-        {mobileMenuOpen && (
-          <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setMobileMenuOpen(false)} />
-        )}
+        {mobileMenuOpen && <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setMobileMenuOpen(false)} />}
 
         {mobileMenuOpen && (
-          <div 
-            ref={menuRef}
-            className="absolute top-16 left-0 w-72 bg-gray-900 border border-purple-800/50 rounded-b-2xl shadow-2xl z-50 overflow-hidden"
-          >
+          <div ref={menuRef} className="absolute top-16 left-0 w-72 bg-gray-900 border border-purple-800/50 rounded-b-2xl shadow-2xl z-50 overflow-hidden">
             <div className="p-4 border-b border-purple-800/30 bg-purple-900/20">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold text-lg">
-                  {user?.email?.charAt(0).toUpperCase()}
-                </div>
+                <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold text-lg">{user?.email?.charAt(0).toUpperCase()}</div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-white font-medium text-sm truncate">
-                    {user?.user_metadata?.full_name || user?.email?.split('@')[0]}
-                  </p>
+                  <p className="text-white font-medium text-sm truncate">{user?.user_metadata?.full_name || user?.email?.split('@')[0]}</p>
                   <p className="text-purple-400 text-xs truncate">{user?.email}</p>
                 </div>
               </div>
             </div>
-
             <div className="p-2 max-h-[60vh] overflow-y-auto">
               <p className="text-xs text-gray-500 uppercase tracking-wider px-3 py-2 font-semibold">Main Menu</p>
               {navItems.map((item) => (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition mb-0.5 ${
-                    isActive(item.path)
-                      ? 'bg-purple-600 text-white'
-                      : 'text-gray-300 hover:text-white hover:bg-gray-800'
-                  }`}
-                >
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                    isActive(item.path) ? 'bg-purple-500' : 'bg-gray-800'
-                  }`}>
+                <Link key={item.path} to={item.path} onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition mb-0.5 ${isActive(item.path) ? 'bg-purple-600 text-white' : 'text-gray-300 hover:text-white hover:bg-gray-800'}`}>
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isActive(item.path) ? 'bg-purple-500' : 'bg-gray-800'}`}>
                     <item.icon className={`w-4 h-4 ${isActive(item.path) ? 'text-white' : item.color}`} />
                   </div>
                   <span className="flex-1">{item.label}</span>
@@ -153,26 +114,16 @@ export default function Layout({ children }) {
                 </Link>
               ))}
             </div>
-
             <div className="border-t border-purple-800/30 p-2">
-              <button
-                onClick={handleSignOut}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-red-400 hover:bg-red-900/20 transition"
-              >
-                <div className="w-8 h-8 rounded-lg bg-red-900/30 flex items-center justify-center">
-                  <LogOut className="w-4 h-4" />
-                </div>
-                Sign Out
+              <button onClick={handleSignOut} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-red-400 hover:bg-red-900/20 transition">
+                <div className="w-8 h-8 rounded-lg bg-red-900/30 flex items-center justify-center"><LogOut className="w-4 h-4" /></div>Sign Out
               </button>
             </div>
           </div>
         )}
       </nav>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">
-        {children}
-      </main>
-
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8">{children}</main>
       <FloatingChat />
     </div>
   )
