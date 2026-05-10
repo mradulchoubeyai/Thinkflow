@@ -39,53 +39,66 @@ export default function LearnDashboard() {
   }, [chatMessages])
 
   async function fetchData() {
-    setLoading(true)
-    
-    const { data: enrollData } = await supabase
-      .from('enrollments')
-      .select('*, courses(*)')
-      .eq('student_id', user?.id)
-      .order('created_at', { ascending: false })
-    
-    if (enrollData) setEnrollments(enrollData)
+  setLoading(true)
+  
+  // Fetch enrollments
+  const { data: enrollData, error: enrollError } = await supabase
+    .from('enrollments')
+    .select('*')
+    .eq('student_id', user?.id)
+    .order('created_at', { ascending: false })
+  
+  if (enrollError) {
+    console.error('Enrollment fetch error:', enrollError)
+  }
 
+  // Fetch course details separately
+  if (enrollData && enrollData.length > 0) {
+    const courseIds = enrollData.map(e => e.course_id)
     const { data: courseData } = await supabase
       .from('courses')
       .select('*')
-      .eq('published', true)
-      .order('created_at', { ascending: false })
+      .in('id', courseIds)
     
-    if (courseData) setAllCourses(courseData)
+    // Merge course data into enrollments
+    const merged = enrollData.map(enrollment => ({
+      ...enrollment,
+      courses: courseData?.find(c => c.id === enrollment.course_id) || null
+    }))
     
-    setLoading(false)
+    setEnrollments(merged)
+  } else {
+    setEnrollments([])
   }
 
-  // Handle enrollment - free courses enroll directly, paid go to checkout
-  function handleEnroll(course) {
-    if (course.price === 0) {
-      enrollFree(course.id)
-    } else {
-      navigate(`/checkout/course/${course.id}`)
-    }
-  }
+  // Fetch all published courses
+  const { data: courseData } = await supabase
+    .from('courses')
+    .select('*')
+    .eq('published', true)
+    .order('created_at', { ascending: false })
+  
+  if (courseData) setAllCourses(courseData)
+  
+  setLoading(false)
+}
 
   async function enrollFree(courseId) {
-    const { error } = await supabase
-      .from('enrollments')
-      .insert([{
-        course_id: courseId,
-        student_id: user?.id,
-        progress: 0,
-        completed_lessons: []
-      }])
+  const { error } = await supabase
+    .from('enrollments')
+    .insert([{
+      course_id: courseId,
+      student_id: user?.id,
+      progress: 0,
+      completed_lessons: []  // JSONB array
+    }])
 
-    if (!error) {
-      fetchData()
-    } else {
-      alert('Error enrolling: ' + error.message)
-    }
+  if (!error) {
+    fetchData()
+  } else {
+    alert('Error enrolling: ' + error.message)
   }
-
+}
   async function handleChatSend(e) {
     e.preventDefault()
     if (!chatInput.trim() || chatLoading) return
