@@ -4,8 +4,8 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import ThemeCard from '../components/ui/ThemeCard'
 import { 
-  DollarSign, Users, BookOpen, TrendingUp, 
-  Calendar, Download, ArrowUp, ArrowDown,
+  Users, BookOpen, 
+  Calendar, Download,
   CreditCard, Clock, IndianRupee
 } from 'lucide-react'
 import { Button } from '../components/ui/button'
@@ -22,10 +22,9 @@ export default function Earnings() {
     pending: 0
   })
   const [courses, setCourses] = useState([])
-  const [transactions, setTransactions] = useState([])
   const [payoutHistory, setPayoutHistory] = useState([])
 
-  const COACH_SHARE = 0.70 // 70% to coach
+  const COACH_SHARE = 0.85 // 85% to coach
 
   useEffect(() => {
     fetchEarningsData()
@@ -34,7 +33,6 @@ export default function Earnings() {
   async function fetchEarningsData() {
     setLoading(true)
 
-    // Fetch courses with enrollment & payment data
     const { data: courseData } = await supabase
       .from('courses')
       .select(`
@@ -57,17 +55,12 @@ export default function Earnings() {
         totalStudents += students
         totalRevenue += revenue
 
-        return {
-          ...course,
-          studentCount: students,
-          revenue: revenue
-        }
+        return { ...course, studentCount: students, revenue }
       })
 
       const coachPayout = Math.round(totalRevenue * COACH_SHARE)
       const platformFee = totalRevenue - coachPayout
 
-      // Fetch payout history
       const { data: payouts } = await supabase
         .from('payouts')
         .select('*')
@@ -93,9 +86,9 @@ export default function Earnings() {
 
   function exportReport() {
     const csv = [
-      'Course,Students,Revenue,Coach Share (70%),Platform Fee (30%)',
+      'Course,Students,Revenue,Coach Share (85%),Platform Fee (15%)',
       ...courses.map(c => 
-        `"${c.title}",${c.studentCount},₹${c.revenue},₹${Math.round(c.revenue * 0.7)},₹${Math.round(c.revenue * 0.3)}`
+        `"${c.title}",${c.studentCount},₹${c.revenue},₹${Math.round(c.revenue * 0.85)},₹${Math.round(c.revenue * 0.15)}`
       ),
       '',
       `Total,,₹${earnings.totalRevenue},₹${earnings.coachPayout},₹${earnings.platformFee}`
@@ -136,10 +129,10 @@ export default function Earnings() {
           <IndianRupee className="w-5 h-5 text-amber-400" />
         </div>
         <div className="text-sm">
-          <p className="text-amber-300 font-medium">Revenue Split: 70% Coach / 30% Platform</p>
+          <p className="text-amber-300 font-medium">Revenue Split: 85% Coach / 15% Platform</p>
           <p className="text-amber-400/70 text-xs mt-0.5">
             Payouts are processed on the 1st of every month via bank transfer. 
-            Pending amount: <span className="text-white font-bold">₹{earnings.pending.toLocaleString()}</span>
+            Pending amount: <span className="text-white font-bold">₹{earnings.pending.toLocaleString('en-IN')}</span>
           </p>
         </div>
       </div>
@@ -153,17 +146,17 @@ export default function Earnings() {
         </ThemeCard>
         <ThemeCard className="hover:border-purple-600/50 transition">
           <IndianRupee className="w-5 h-5 text-green-400 mb-2" />
-          <p className="text-2xl font-bold text-white">₹{earnings.totalRevenue.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-white">₹{earnings.totalRevenue.toLocaleString('en-IN')}</p>
           <p className="text-gray-400 text-xs">Total Revenue</p>
         </ThemeCard>
         <ThemeCard className="hover:border-purple-600/50 transition">
-          <DollarSign className="w-5 h-5 text-amber-400 mb-2" />
-          <p className="text-2xl font-bold text-white">₹{earnings.coachPayout.toLocaleString()}</p>
-          <p className="text-gray-400 text-xs">Your Share (70%)</p>
+          <IndianRupee className="w-5 h-5 text-amber-400 mb-2" />
+          <p className="text-2xl font-bold text-white">₹{earnings.coachPayout.toLocaleString('en-IN')}</p>
+          <p className="text-gray-400 text-xs">Your Share (85%)</p>
         </ThemeCard>
         <ThemeCard className="hover:border-purple-600/50 transition">
           <CreditCard className="w-5 h-5 text-purple-400 mb-2" />
-          <p className="text-2xl font-bold text-white">₹{earnings.paidOut.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-white">₹{earnings.paidOut.toLocaleString('en-IN')}</p>
           <p className="text-gray-400 text-xs">Already Paid Out</p>
         </ThemeCard>
       </div>
@@ -181,7 +174,7 @@ export default function Earnings() {
                 <th className="text-center p-4 text-sm font-semibold text-purple-300">Price</th>
                 <th className="text-center p-4 text-sm font-semibold text-purple-300">Students</th>
                 <th className="text-center p-4 text-sm font-semibold text-purple-300">Revenue</th>
-                <th className="text-center p-4 text-sm font-semibold text-purple-300">Your Share</th>
+                <th className="text-center p-4 text-sm font-semibold text-purple-300">Your Share (85%)</th>
               </tr>
             </thead>
             <tbody>
@@ -195,8 +188,8 @@ export default function Earnings() {
                     <td className="p-4 text-white text-sm">{course.title}</td>
                     <td className="p-4 text-center text-gray-300 text-sm">₹{course.price}</td>
                     <td className="p-4 text-center text-white font-medium">{course.studentCount}</td>
-                    <td className="p-4 text-center text-green-400 font-medium">₹{course.revenue.toLocaleString()}</td>
-                    <td className="p-4 text-center text-amber-400 font-medium">₹{Math.round(course.revenue * 0.7).toLocaleString()}</td>
+                    <td className="p-4 text-center text-green-400 font-medium">₹{course.revenue.toLocaleString('en-IN')}</td>
+                    <td className="p-4 text-center text-amber-400 font-medium">₹{Math.round(course.revenue * 0.85).toLocaleString('en-IN')}</td>
                   </tr>
                 ))
               )}
@@ -207,8 +200,8 @@ export default function Earnings() {
                   <td className="p-4 text-white font-bold">Total</td>
                   <td className="p-4"></td>
                   <td className="p-4 text-center text-white font-bold">{earnings.totalStudents}</td>
-                  <td className="p-4 text-center text-green-400 font-bold">₹{earnings.totalRevenue.toLocaleString()}</td>
-                  <td className="p-4 text-center text-amber-400 font-bold">₹{earnings.coachPayout.toLocaleString()}</td>
+                  <td className="p-4 text-center text-green-400 font-bold">₹{earnings.totalRevenue.toLocaleString('en-IN')}</td>
+                  <td className="p-4 text-center text-amber-400 font-bold">₹{earnings.coachPayout.toLocaleString('en-IN')}</td>
                 </tr>
               </tfoot>
             )}
@@ -235,11 +228,13 @@ export default function Earnings() {
               <ThemeCard key={payout.id} className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-green-600/20 flex items-center justify-center">
-                    <ArrowDown className="w-5 h-5 text-green-400" />
+                    <IndianRupee className="w-5 h-5 text-green-400" />
                   </div>
                   <div>
-                    <p className="text-white font-medium">₹{payout.amount.toLocaleString()}</p>
-                    <p className="text-gray-400 text-xs">{new Date(payout.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                    <p className="text-white font-medium">₹{payout.amount.toLocaleString('en-IN')}</p>
+                    <p className="text-gray-400 text-xs">
+                      {new Date(payout.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    </p>
                   </div>
                 </div>
                 <span className="text-xs px-2 py-1 rounded-full bg-green-900/50 text-green-300 border border-green-700">
