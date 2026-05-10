@@ -34,7 +34,7 @@ import Pricing from './pages/Pricing'
 import Checkout from './pages/Checkout'
 import PaymentSuccess from './pages/PaymentSuccess'
 import Billing from './pages/Billing'
-
+import StudentLogin from './pages/StudentLogin'
 // Helper: get user role (defaults to 'entrepreneur' for existing users)
 function getUserRole(user) {
   if (!user) return null
@@ -132,7 +132,7 @@ function App() {
       {/* Public Routes */}
       <Route path="/" element={<RoleBasedRedirect />} />
       <Route path="/welcome" element={<PublicRoute><RoleSelect /></PublicRoute>} />
-      <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+      <Route path="/login" element={<PublicRoute><StudentLogin /></PublicRoute>} />
       <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
       <Route path="/funnel/:slug" element={<PublicFunnel />} />
       <Route path="/accept-invite" element={<AcceptInvite />} />

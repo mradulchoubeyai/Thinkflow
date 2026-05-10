@@ -1,5 +1,5 @@
 // src/pages/Signup.jsx
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
@@ -47,6 +47,9 @@ export default function Signup() {
       return
     }
 
+    // Redirect to correct login based on role
+    const redirectPath = isStudent ? '/login/student' : '/login'
+
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -56,7 +59,7 @@ export default function Signup() {
           username: username,
           role: role
         },
-        emailRedirectTo: `${window.location.origin}/login`
+        emailRedirectTo: `${window.location.origin}${redirectPath}`
       }
     })
 
@@ -75,10 +78,24 @@ export default function Signup() {
     return 'bg-green-500'
   }
 
-  const accentColor = isStudent ? 'emerald' : 'purple'
+  // Student = Blue theme, Entrepreneur = Purple theme
   const bgGradient = isStudent 
-    ? 'from-emerald-950 via-slate-900 to-teal-900'
+    ? 'from-blue-950 via-slate-900 to-indigo-950'
     : 'from-purple-950 via-slate-900 to-purple-900'
+
+  const accentColors = {
+    bg: isStudent ? 'bg-blue-900/50' : 'bg-purple-900/50',
+    text: isStudent ? 'text-blue-300' : 'text-purple-300',
+    border: isStudent ? 'border-blue-700/50' : 'border-purple-700/50',
+    btn: isStudent ? 'bg-blue-600 hover:bg-blue-700' : 'bg-purple-600 hover:bg-purple-700',
+    ring: isStudent ? 'focus:ring-blue-500 focus:border-blue-500' : 'focus:ring-purple-500 focus:border-purple-500',
+    link: isStudent ? 'text-blue-400 hover:text-blue-300' : 'text-purple-400 hover:text-purple-300',
+    successBg: isStudent ? 'bg-blue-900/30' : 'bg-green-900/30',
+    successText: isStudent ? 'text-blue-300' : 'text-green-300',
+    successBorder: isStudent ? 'border-blue-700' : 'border-green-700',
+    successIconBg: isStudent ? 'bg-blue-600/20' : 'bg-green-600/20',
+    successIcon: isStudent ? 'text-blue-400' : 'text-green-400',
+  }
 
   return (
     <div className={`min-h-screen bg-gradient-to-br ${bgGradient} flex items-center justify-center p-4`}>
@@ -94,11 +111,7 @@ export default function Signup() {
 
         {/* Role Badge */}
         <div className="flex justify-center">
-          <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium ${
-            isStudent 
-              ? 'bg-emerald-900/50 text-emerald-300 border border-emerald-700/50' 
-              : 'bg-purple-900/50 text-purple-300 border border-purple-700/50'
-          }`}>
+          <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-medium ${accentColors.bg} ${accentColors.text} border ${accentColors.border}`}>
             {isStudent ? (
               <><GraduationCap className="w-4 h-4" /> Student Account</>
             ) : (
@@ -119,20 +132,17 @@ export default function Signup() {
         </div>
         
         {success ? (
-          <div className={`p-6 rounded-xl text-center border space-y-3 ${
-            isStudent 
-              ? 'bg-emerald-900/30 text-emerald-300 border-emerald-700' 
-              : 'bg-green-900/30 text-green-300 border-green-700'
-          }`}>
-            <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto ${
-              isStudent ? 'bg-emerald-600/20' : 'bg-green-600/20'
-            }`}>
-              <Check className={`w-8 h-8 ${isStudent ? 'text-emerald-400' : 'text-green-400'}`} />
+          <div className={`p-6 rounded-xl text-center border space-y-3 ${accentColors.successBg} ${accentColors.successText} ${accentColors.successBorder}`}>
+            <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto ${accentColors.successIconBg}`}>
+              <Check className={`w-8 h-8 ${accentColors.successIcon}`} />
             </div>
             <p className="font-semibold text-lg">Verification email sent!</p>
             <p className="text-sm">Please check your inbox and click the confirmation link to activate your account.</p>
             <p className="text-sm text-gray-400 pt-2">
-              After verification, <Link to="/login" className={`underline hover:opacity-80 font-medium ${isStudent ? 'text-emerald-400' : 'text-green-400'}`}>sign in here</Link>
+              After verification,{' '}
+              <Link to={isStudent ? '/login/student' : '/login'} className={`underline hover:opacity-80 font-medium ${accentColors.link}`}>
+                sign in here
+              </Link>
             </p>
           </div>
         ) : (
@@ -145,9 +155,7 @@ export default function Signup() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="John Doe"
-                className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${
-                  isStudent ? 'focus:ring-emerald-500 focus:border-emerald-500' : 'focus:ring-purple-500 focus:border-purple-500'
-                }`}
+                className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${accentColors.ring}`}
                 required
               />
             </div>
@@ -157,9 +165,7 @@ export default function Signup() {
               <label className="block text-sm font-medium text-gray-300 mb-1">
                 Username <span className="text-gray-500">(optional)</span>
               </label>
-              <div className={`flex items-center bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 focus-within:ring-2 transition ${
-                isStudent ? 'focus-within:ring-emerald-500 focus-within:border-emerald-500' : 'focus-within:ring-purple-500 focus-within:border-purple-500'
-              }`}>
+              <div className={`flex items-center bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 focus-within:ring-2 transition ${accentColors.ring}`}>
                 <span className="text-gray-500 text-sm">@</span>
                 <input
                   type="text"
@@ -181,9 +187,7 @@ export default function Signup() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${
-                  isStudent ? 'focus:ring-emerald-500 focus:border-emerald-500' : 'focus:ring-purple-500 focus:border-purple-500'
-                }`}
+                className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${accentColors.ring}`}
                 required
               />
             </div>
@@ -197,9 +201,7 @@ export default function Signup() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Min. 6 characters"
-                  className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 pr-11 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${
-                    isStudent ? 'focus:ring-emerald-500 focus:border-emerald-500' : 'focus:ring-purple-500 focus:border-purple-500'
-                  }`}
+                  className={`w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 pr-11 text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition ${accentColors.ring}`}
                   required
                   minLength={6}
                 />
@@ -256,11 +258,7 @@ export default function Signup() {
 
             <Button 
               type="submit" 
-              className={`w-full py-2.5 text-base font-semibold text-white transition ${
-                isStudent 
-                  ? 'bg-emerald-600 hover:bg-emerald-700 focus:ring-emerald-500' 
-                  : 'bg-purple-600 hover:bg-purple-700 focus:ring-purple-500'
-              }`}
+              className={`w-full py-2.5 text-base font-semibold text-white transition ${accentColors.btn}`}
               disabled={loading}
             >
               {loading ? 'Creating account...' : isStudent ? 'Start Learning Free' : 'Create Free Account'}
@@ -271,7 +269,7 @@ export default function Signup() {
         {!success && (
           <p className="text-center text-sm text-gray-400">
             Already have an account?{' '}
-            <Link to="/login" className={`underline hover:opacity-80 font-medium ${isStudent ? 'text-emerald-400' : 'text-purple-400'}`}>
+            <Link to={isStudent ? '/login/student' : '/login'} className={`underline hover:opacity-80 font-medium ${accentColors.link}`}>
               Sign in
             </Link>
           </p>
@@ -285,7 +283,7 @@ export default function Signup() {
             </p>
             <Link
               to={`/signup?role=${isStudent ? 'entrepreneur' : 'student'}`}
-              className={`text-sm underline hover:opacity-80 font-medium ${isStudent ? 'text-purple-400' : 'text-emerald-400'}`}
+              className={`text-sm underline hover:opacity-80 font-medium ${isStudent ? 'text-purple-400' : 'text-blue-400'}`}
             >
               {isStudent ? 'Create an Entrepreneur account →' : 'Create a Student account →'}
             </Link>
