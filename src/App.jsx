@@ -1,41 +1,61 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import Layout from './components/Layout'
 import LearnLayout from './components/LearnLayout'
+
+// Eager loaded (always needed)
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
 import StudentLogin from './pages/StudentLogin'
-import Dashboard from './pages/Dashboard'
-import LearnDashboard from './pages/LearnDashboard'
-import Analytics from './pages/Analytics'
-import Funnels from './pages/Funnels'
-import CreateFunnel from './pages/CreateFunnel'
-import FunnelEditor from './pages/FunnelEditor'
-import PublicFunnel from './pages/PublicFunnel'
-import PublicFunnelByDomain from './pages/PublicFunnelByDomain'
-import Leads from './pages/Leads'
-import WhatsAppTemplates from './pages/WhatsAppTemplates'
-import EmailTemplates from './pages/EmailTemplates'
-import EmailCampaigns from './pages/EmailCampaigns'
-import Courses from './pages/Courses'
-import CourseLessons from './pages/CourseLessons'
-import CourseView from './pages/CourseView'
-import CourseCheckout from './pages/CourseCheckout'
-import AcceptInvite from './pages/AcceptInvite'
-import Team from './pages/Team'
-import Earnings from './pages/Earnings'
-import Settings from './pages/Settings'
-import FloatingChat from './pages/FloatingChat'
-import Info from './pages/Info'
 import ForgotPassword from './pages/ForgotPassword'
 import UpdatePassword from './pages/UpdatePassword'
-import SimpleEditor from './pages/SimpleEditor'
-import PageBuilder from './pages/PageBuilder'
-import Pricing from './pages/Pricing'
-import Checkout from './pages/Checkout'
-import PaymentSuccess from './pages/PaymentSuccess'
-import Billing from './pages/Billing'
+import PublicFunnel from './pages/PublicFunnel'
+import PublicFunnelByDomain from './pages/PublicFunnelByDomain'
+import AcceptInvite from './pages/AcceptInvite'
+import Info from './pages/Info'
+import Terms from './pages/Terms'
+import Privacy from './pages/Privacy'
+import FloatingChat from './pages/FloatingChat'
+
+// Lazy loaded (heavy pages)
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const LearnDashboard = lazy(() => import('./pages/LearnDashboard'))
+const Analytics = lazy(() => import('./pages/Analytics'))
+const Funnels = lazy(() => import('./pages/Funnels'))
+const CreateFunnel = lazy(() => import('./pages/CreateFunnel'))
+const FunnelEditor = lazy(() => import('./pages/FunnelEditor'))
+const SimpleEditor = lazy(() => import('./pages/SimpleEditor'))
+const PageBuilder = lazy(() => import('./pages/PageBuilder'))
+const Leads = lazy(() => import('./pages/Leads'))
+const WhatsAppTemplates = lazy(() => import('./pages/WhatsAppTemplates'))
+const EmailTemplates = lazy(() => import('./pages/EmailTemplates'))
+const EmailCampaigns = lazy(() => import('./pages/EmailCampaigns'))
+const Courses = lazy(() => import('./pages/Courses'))
+const CourseLessons = lazy(() => import('./pages/CourseLessons'))
+const CourseView = lazy(() => import('./pages/CourseView'))
+const CourseCheckout = lazy(() => import('./pages/CourseCheckout'))
+const Team = lazy(() => import('./pages/Team'))
+const Earnings = lazy(() => import('./pages/Earnings'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Pricing = lazy(() => import('./pages/Pricing'))
+const Checkout = lazy(() => import('./pages/Checkout'))
+const PaymentSuccess = lazy(() => import('./pages/PaymentSuccess'))
+const Billing = lazy(() => import('./pages/Billing'))
+const Support = lazy(() => import('./pages/Support'))
+
+// Loading spinner component
+function LoadingSpinner() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+        <p className="text-purple-300">Loading...</p>
+      </div>
+    </div>
+  )
+}
 
 function getUserRole(user) {
   if (!user) return null
@@ -45,50 +65,25 @@ function getUserRole(user) {
 function ProtectedRoute({ children, allowedRole }) {
   const { user, loading } = useAuth()
   
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-          <p className="text-purple-300">Loading...</p>
-        </div>
-      </div>
-    )
-  }
-  
-  if (!user) {
-    return <Navigate to="/login" replace />
-  }
+  if (loading) return <LoadingSpinner />
+  if (!user) return <Navigate to="/login" replace />
 
   const role = getUserRole(user)
-
   if (allowedRole && role !== allowedRole) {
     return <Navigate to={role === 'student' ? '/learn' : '/dashboard'} replace />
   }
   
-  if (role === 'student') {
-    return <LearnLayout>{children}</LearnLayout>
-  }
-  
+  if (role === 'student') return <LearnLayout>{children}</LearnLayout>
   return <Layout>{children}</Layout>
 }
 
 function PublicRoute({ children }) {
   const { user, loading } = useAuth()
-  
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-      </div>
-    )
-  }
-  
+  if (loading) return <LoadingSpinner />
   if (user) {
     const role = getUserRole(user)
     return <Navigate to={role === 'student' ? '/learn' : '/dashboard'} replace />
   }
-  
   return children
 }
 
@@ -96,9 +91,7 @@ function App() {
   const hostname = window.location.hostname
   const isMainDomain = hostname === 'localhost' || hostname.includes('vercel.app') || hostname === 'thinkora.com'
 
-  if (!isMainDomain) {
-    return <PublicFunnelByDomain />
-  }
+  if (!isMainDomain) return <PublicFunnelByDomain />
 
   return (
     <Routes>
@@ -112,36 +105,39 @@ function App() {
       <Route path="/info" element={<Info />} />
       <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
       <Route path="/update-password" element={<UpdatePassword />} />
-      <Route path="/pricing" element={<Pricing />} />
+      <Route path="/pricing" element={<Suspense fallback={<LoadingSpinner />}><Pricing /></Suspense>} />
+      <Route path="/terms" element={<Terms />} />
+      <Route path="/privacy" element={<Privacy />} />
       
       {/* Student Routes */}
-      <Route path="/learn" element={<ProtectedRoute allowedRole="student"><LearnDashboard /></ProtectedRoute>} />
-      <Route path="/learn/courses" element={<ProtectedRoute allowedRole="student"><CourseView /></ProtectedRoute>} />
-      <Route path="/learn/courses/:courseId" element={<ProtectedRoute allowedRole="student"><CourseView /></ProtectedRoute>} />
-      <Route path="/checkout/course/:courseId" element={<ProtectedRoute><CourseCheckout /></ProtectedRoute>} />
+      <Route path="/learn" element={<ProtectedRoute allowedRole="student"><Suspense fallback={<LoadingSpinner />}><LearnDashboard /></Suspense></ProtectedRoute>} />
+      <Route path="/learn/courses" element={<ProtectedRoute allowedRole="student"><Suspense fallback={<LoadingSpinner />}><CourseView /></Suspense></ProtectedRoute>} />
+      <Route path="/learn/courses/:courseId" element={<ProtectedRoute allowedRole="student"><Suspense fallback={<LoadingSpinner />}><CourseView /></Suspense></ProtectedRoute>} />
+      <Route path="/checkout/course/:courseId" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><CourseCheckout /></Suspense></ProtectedRoute>} />
       
       {/* Entrepreneur Routes */}
-      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
-      <Route path="/funnels" element={<ProtectedRoute><Funnels /></ProtectedRoute>} />
-      <Route path="/funnels/new" element={<ProtectedRoute><CreateFunnel /></ProtectedRoute>} />
-      <Route path="/funnels/:id/edit" element={<ProtectedRoute><FunnelEditor /></ProtectedRoute>} />
-      <Route path="/funnels/:id/simple-edit" element={<ProtectedRoute><SimpleEditor /></ProtectedRoute>} />
-      <Route path="/funnels/:id/visual-edit" element={<ProtectedRoute><PageBuilder /></ProtectedRoute>} />
-      <Route path="/leads" element={<ProtectedRoute><Leads /></ProtectedRoute>} />
-      <Route path="/whatsapp-templates" element={<ProtectedRoute><WhatsAppTemplates /></ProtectedRoute>} />
-      <Route path="/email-templates" element={<ProtectedRoute><EmailTemplates /></ProtectedRoute>} />
-      <Route path="/email-campaigns" element={<ProtectedRoute><EmailCampaigns /></ProtectedRoute>} />
-      <Route path="/courses" element={<ProtectedRoute><Courses /></ProtectedRoute>} />
-      <Route path="/courses/:courseId/lessons" element={<ProtectedRoute><CourseLessons /></ProtectedRoute>} />
-      <Route path="/courses/:courseId/view" element={<ProtectedRoute><CourseView /></ProtectedRoute>} />
-      <Route path="/earnings" element={<ProtectedRoute><Earnings /></ProtectedRoute>} />
-      <Route path="/team" element={<ProtectedRoute><Team /></ProtectedRoute>} />
-      <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+      <Route path="/dashboard" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Dashboard /></Suspense></ProtectedRoute>} />
+      <Route path="/analytics" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Analytics /></Suspense></ProtectedRoute>} />
+      <Route path="/funnels" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Funnels /></Suspense></ProtectedRoute>} />
+      <Route path="/funnels/new" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><CreateFunnel /></Suspense></ProtectedRoute>} />
+      <Route path="/funnels/:id/edit" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><FunnelEditor /></Suspense></ProtectedRoute>} />
+      <Route path="/funnels/:id/simple-edit" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><SimpleEditor /></Suspense></ProtectedRoute>} />
+      <Route path="/funnels/:id/visual-edit" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><PageBuilder /></Suspense></ProtectedRoute>} />
+      <Route path="/leads" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Leads /></Suspense></ProtectedRoute>} />
+      <Route path="/whatsapp-templates" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><WhatsAppTemplates /></Suspense></ProtectedRoute>} />
+      <Route path="/email-templates" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><EmailTemplates /></Suspense></ProtectedRoute>} />
+      <Route path="/email-campaigns" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><EmailCampaigns /></Suspense></ProtectedRoute>} />
+      <Route path="/courses" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Courses /></Suspense></ProtectedRoute>} />
+      <Route path="/courses/:courseId/lessons" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><CourseLessons /></Suspense></ProtectedRoute>} />
+      <Route path="/courses/:courseId/view" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><CourseView /></Suspense></ProtectedRoute>} />
+      <Route path="/earnings" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Earnings /></Suspense></ProtectedRoute>} />
+      <Route path="/team" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Team /></Suspense></ProtectedRoute>} />
+      <Route path="/settings" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Settings /></Suspense></ProtectedRoute>} />
+      <Route path="/support" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Support /></Suspense></ProtectedRoute>} />
       <Route path="/chat" element={<ProtectedRoute><FloatingChat /></ProtectedRoute>} />
-      <Route path="/checkout/:planId" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
-      <Route path="/payment-success" element={<ProtectedRoute><PaymentSuccess /></ProtectedRoute>} />
-      <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
+      <Route path="/checkout/:planId" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Checkout /></Suspense></ProtectedRoute>} />
+      <Route path="/payment-success" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><PaymentSuccess /></Suspense></ProtectedRoute>} />
+      <Route path="/billing" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Billing /></Suspense></ProtectedRoute>} />
       
       {/* Catch-all */}
       <Route path="*" element={<Navigate to="/" />} />
