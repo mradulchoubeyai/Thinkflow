@@ -14,10 +14,10 @@ import {
   X,
   BarChart3,
   LayoutDashboard,
-  Phone,
-  ChevronRight
+  ChevronRight,
+  User as UserIcon
 } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import FloatingChat from '../pages/FloatingChat'
 import EmailVerificationBanner from './EmailVerificationBanner'
 
@@ -26,11 +26,32 @@ export default function Layout({ children }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const menuRef = useRef(null)
 
   // Close mobile menu on route change
   useEffect(() => {
     setMobileMenuOpen(false)
   }, [location.pathname])
+
+  // Close menu when clicking outside
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (menuRef.current && !menuRef.current.contains(e.target) && !e.target.closest('[aria-label="Menu"]')) {
+        setMobileMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  // Close on escape key
+  useEffect(() => {
+    function handleEscape(e) {
+      if (e.key === 'Escape') setMobileMenuOpen(false)
+    }
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [])
 
   const handleSignOut = async () => {
     await signOut()
@@ -38,15 +59,15 @@ export default function Layout({ children }) {
   }
 
   const navItems = [
-    { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-    { path: '/analytics', icon: BarChart3, label: 'Analytics' },
-    { path: '/funnels', icon: Home, label: 'Funnels' },
-    { path: '/leads', icon: Users, label: 'Leads' },
-    { path: '/email-campaigns', icon: Mail, label: 'Email' },
-    { path: '/whatsapp-templates', icon: MessageCircle, label: 'WhatsApp' },
-    { path: '/courses', icon: GraduationCap, label: 'Courses' },
-    { path: '/team', icon: Users, label: 'Team' },
-    { path: '/settings', icon: Settings, label: 'Settings' },
+    { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', color: 'text-purple-400' },
+    { path: '/analytics', icon: BarChart3, label: 'Analytics', color: 'text-blue-400' },
+    { path: '/funnels', icon: Home, label: 'Funnels', color: 'text-green-400' },
+    { path: '/leads', icon: Users, label: 'Leads', color: 'text-yellow-400' },
+    { path: '/email-campaigns', icon: Mail, label: 'Email', color: 'text-pink-400' },
+    { path: '/whatsapp-templates', icon: MessageCircle, label: 'WhatsApp', color: 'text-emerald-400' },
+    { path: '/courses', icon: GraduationCap, label: 'Courses', color: 'text-cyan-400' },
+    { path: '/team', icon: Users, label: 'Team', color: 'text-orange-400' },
+    { path: '/settings', icon: Settings, label: 'Settings', color: 'text-gray-400' },
   ]
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/')
@@ -60,114 +81,106 @@ export default function Layout({ children }) {
       <nav className="bg-purple-950/50 backdrop-blur-sm border-b border-purple-800/50 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            {/* Left: Logo + Desktop Nav */}
-            <div className="flex items-center gap-6">
-              <Link to="/dashboard" className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-                <div className="w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center">
-                  <span className="text-white font-bold text-sm">T</span>
-                </div>
-                Thinkora
-              </Link>
-              
-              {/* Desktop Navigation */}
-              <div className="hidden lg:flex items-center gap-1">
-                {navItems.slice(0, 6).map((item) => (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition ${
-                      isActive(item.path)
-                        ? 'bg-purple-600 text-white'
-                        : 'text-purple-300 hover:text-white hover:bg-purple-800/50'
-                    }`}
-                  >
-                    <item.icon className="w-4 h-4" />
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* Right: User + Hamburger */}
+            {/* Left: Hamburger + Logo */}
             <div className="flex items-center gap-3">
-              <div className="hidden lg:flex items-center gap-3">
-                {navItems.slice(6).map((item) => (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition ${
-                      isActive(item.path)
-                        ? 'bg-purple-600 text-white'
-                        : 'text-purple-300 hover:text-white hover:bg-purple-800/50'
-                    }`}
-                  >
-                    <item.icon className="w-4 h-4" />
-                    {item.label}
-                  </Link>
-                ))}
-                <div className="h-6 w-px bg-purple-700 mx-2" />
-                <span className="text-sm text-purple-300 truncate max-w-[120px]" title={user?.email}>
-                  {user?.email?.split('@')[0]}
-                </span>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={handleSignOut} 
-                  className="border-purple-600 text-purple-300 hover:bg-purple-800"
-                >
-                  <LogOut className="w-4 h-4" />
-                </Button>
-              </div>
-
-              {/* Mobile hamburger */}
+              {/* Hamburger */}
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="lg:hidden p-2 rounded-md text-purple-300 hover:text-white hover:bg-purple-800 focus:outline-none"
+                className="p-2 rounded-lg text-purple-300 hover:text-white hover:bg-purple-800/50 focus:outline-none transition"
                 aria-label="Menu"
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
+
+              {/* Logo */}
+              <Link to="/dashboard" className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
+                <div className="w-8 h-8 bg-purple-600 rounded-lg flex items-center justify-center">
+                  <span className="text-white font-bold text-sm">T</span>
+                </div>
+                <span className="hidden sm:block">Thinkora</span>
+              </Link>
+            </div>
+
+            {/* Right: Quick actions */}
+            <div className="flex items-center gap-2">
+              <span className="hidden md:block text-sm text-purple-400 truncate max-w-[150px]" title={user?.email}>
+                {user?.email?.split('@')[0]}
+              </span>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleSignOut} 
+                className="border-purple-600/50 text-purple-300 hover:bg-purple-800/50 hover:text-white transition"
+              >
+                <LogOut className="w-4 h-4 mr-1.5" />
+                <span className="hidden sm:inline">Logout</span>
+              </Button>
             </div>
           </div>
         </div>
 
-        {/* Mobile Menu */}
+        {/* Overlay */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-purple-800/50 bg-purple-950/95 backdrop-blur-sm shadow-lg animate-in slide-in-from-top-2">
-            <div className="max-w-7xl mx-auto px-4 py-3 space-y-1 max-h-[70vh] overflow-y-auto">
+          <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setMobileMenuOpen(false)} />
+        )}
+
+        {/* Dropdown Menu */}
+        {mobileMenuOpen && (
+          <div 
+            ref={menuRef}
+            className="absolute top-16 left-0 w-72 bg-gray-900 border border-purple-800/50 rounded-b-2xl shadow-2xl z-50 overflow-hidden animate-in slide-in-from-top-2 duration-200"
+          >
+            {/* User Header */}
+            <div className="p-4 border-b border-purple-800/30 bg-purple-900/20">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold text-lg">
+                  {user?.email?.charAt(0).toUpperCase()}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-white font-medium text-sm truncate">
+                    {user?.user_metadata?.full_name || user?.email?.split('@')[0]}
+                  </p>
+                  <p className="text-purple-400 text-xs truncate">{user?.email}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Nav Items */}
+            <div className="p-2 max-h-[60vh] overflow-y-auto">
+              <p className="text-xs text-gray-500 uppercase tracking-wider px-3 py-2 font-semibold">Main Menu</p>
               {navItems.map((item) => (
                 <Link
                   key={item.path}
                   to={item.path}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between px-4 py-3 text-base font-medium rounded-lg transition ${
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition mb-0.5 ${
                     isActive(item.path)
                       ? 'bg-purple-600 text-white'
-                      : 'text-purple-300 hover:text-white hover:bg-purple-800/50'
+                      : 'text-gray-300 hover:text-white hover:bg-gray-800'
                   }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <item.icon className="w-5 h-5" />
-                    {item.label}
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                    isActive(item.path) ? 'bg-purple-500' : 'bg-gray-800'
+                  }`}>
+                    <item.icon className={`w-4 h-4 ${isActive(item.path) ? 'text-white' : item.color}`} />
                   </div>
-                  <ChevronRight className="w-4 h-4 opacity-50" />
+                  <span className="flex-1">{item.label}</span>
+                  {isActive(item.path) && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
                 </Link>
               ))}
-              <div className="border-t border-purple-800/50 pt-3 mt-3 space-y-2">
-                <div className="px-4 py-2 text-sm text-purple-400 flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-purple-800 flex items-center justify-center text-white text-xs font-bold">
-                    {user?.email?.charAt(0).toUpperCase()}
-                  </div>
-                  <span className="truncate">{user?.email}</span>
+            </div>
+
+            {/* Footer */}
+            <div className="border-t border-purple-800/30 p-2">
+              <button
+                onClick={handleSignOut}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-red-400 hover:bg-red-900/20 transition"
+              >
+                <div className="w-8 h-8 rounded-lg bg-red-900/30 flex items-center justify-center">
+                  <LogOut className="w-4 h-4" />
                 </div>
-                <button
-                  onClick={handleSignOut}
-                  className="w-full flex items-center gap-3 px-4 py-3 text-base font-medium text-red-400 hover:bg-red-900/20 rounded-lg transition"
-                >
-                  <LogOut className="w-5 h-5" />
-                  Sign Out
-                </button>
-              </div>
+                Sign Out
+              </button>
             </div>
           </div>
         )}
