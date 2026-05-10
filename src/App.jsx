@@ -53,6 +53,28 @@ function ProtectedRoute({ children }) {
   return <Layout>{children}</Layout>
 }
 
+// Redirect logged-in users away from public pages
+function PublicRoute({ children }) {
+  const { user, loading } = useAuth()
+  
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+          <p className="text-purple-300">Loading...</p>
+        </div>
+      </div>
+    )
+  }
+  
+  if (user) {
+    return <Navigate to="/dashboard" replace />
+  }
+  
+  return children
+}
+
 function App() {
   const hostname = window.location.hostname
   const isMainDomain = hostname === 'localhost' || hostname.includes('vercel.app') || hostname === 'thinkora.com'
@@ -63,15 +85,15 @@ function App() {
 
   return (
     <Routes>
-      {/* Public Routes */}
+      {/* Public Routes — redirect to dashboard if already logged in */}
       <Route path="/" element={<Home />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<Signup />} />
+      <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+      <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
       <Route path="/funnel/:slug" element={<PublicFunnel />} />
       <Route path="/courses/:courseId/view" element={<CourseView />} />
       <Route path="/accept-invite" element={<AcceptInvite />} />
       <Route path="/info" element={<Info />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
       <Route path="/update-password" element={<UpdatePassword />} />
       <Route path="/pricing" element={<Pricing />} />
       
@@ -96,7 +118,8 @@ function App() {
       <Route path="/payment-success" element={<ProtectedRoute><PaymentSuccess /></ProtectedRoute>} />
       <Route path="/billing" element={<ProtectedRoute><Billing /></ProtectedRoute>} />
       
-      <Route path="*" element={<Navigate to="/" />} />
+      {/* Catch-all — redirect to dashboard if logged in, home if not */}
+      <Route path="*" element={<Navigate to="/dashboard" />} />
     </Routes>
   )
 }
