@@ -11,24 +11,13 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
 
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end()
-  }
-
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' })
-  }
+  if (req.method === 'OPTIONS') return res.status(200).end()
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
   try {
     const { 
-      razorpay_order_id, 
-      razorpay_payment_id, 
-      razorpay_signature,
-      course_id,
-      coach_id,
-      amount,
-      user_id,
-      type 
+      razorpay_order_id, razorpay_payment_id, razorpay_signature,
+      course_id, coach_id, amount, user_id, type 
     } = req.body
 
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
@@ -38,31 +27,22 @@ export default async function handler(req, res) {
     // Verify signature
     const secret = process.env.RAZORPAY_KEY_SECRET
     const body = razorpay_order_id + '|' + razorpay_payment_id
+    const expectedSignature = crypto.createHmac('sha256', secret).update(body).digest('hex')
 
-    const expectedSignature = crypto
-      .createHmac('sha256', secret)
-      .update(body)
-      .digest('hex')
-
-    const isValid = expectedSignature === razorpay_signature
-
-    if (!isValid) {
+    if (expectedSignature !== razorpay_signature) {
       console.error('❌ Signature mismatch')
-      return res.status(400).json({ success: false, error: 'Invalid signature - payment tampered' })
+      return res.status(400).json({ success: false, error: 'Invalid signature' })
     }
 
     console.log('✅ Payment verified:', razorpay_payment_id)
 
     // Update order status
-    await supabase
-      .from('razorpay_orders')
-      .update({ status: 'paid' })
-      .eq('order_id', razorpay_order_id)
+    await supabase.from('razorpay_orders').update({ status: 'paid' }).eq('order_id', razorpay_order_id)
 
-    // Save invoice
+    // Save invoice — ALWAYS save for earnings tracking
     const invoiceData = {
       user_id: coach_id || user_id,
-      amount: amount || 0,
+      amount: Number(amount) || 0,
       status: 'paid',
       razorpay_payment_id,
       razorpay_order_id,
@@ -73,17 +53,15 @@ export default async function handler(req, res) {
       invoiceData.course_id = course_id
     }
 
-    const { error: invoiceError } = await supabase
-      .from('invoices')
-      .insert([invoiceData])
-
+    const { error: invoiceError } = await supabase.from('invoices').insert([invoiceData])
     if (invoiceError) {
-      console.error('Invoice save error:', invoiceError)
+      console.error('❌ Invoice save error:', invoiceError)
+    } else {
+      console.log('✅ Invoice saved for coach:', coach_id, 'amount:', amount)
     }
 
     // If course purchase, enroll student automatically
     if (type === 'course_purchase' && course_id && user_id) {
-      // Check if already enrolled
       const { data: existing } = await supabase
         .from('enrollments')
         .select('id')
@@ -106,8 +84,6 @@ export default async function handler(req, res) {
         } else {
           console.log('✅ Student enrolled in course:', course_id)
         }
-      } else {
-        console.log('⚠️ Student already enrolled')
       }
     }
 
