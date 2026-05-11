@@ -18,13 +18,14 @@ export default function AdminPayouts() {
     setLoading(false)
   }
 
-  async function handleAction(id, status, coachId, amount) {
+  async function handleAction(id, status) {
     setProcessing(id)
-    if (status === 'paid') {
-      await supabase.from('payouts').insert([{ coach_id: coachId, amount, status: 'paid', paid_at: new Date().toISOString() }])
-    }
-    await supabase.from('payout_requests').update({ status, paid_at: status === 'paid' ? new Date().toISOString() : null }).eq('id', id)
-    fetchRequests()
+    const { error } = await supabase
+      .from('payout_requests')
+      .update({ status, paid_at: status === 'paid' ? new Date().toISOString() : null })
+      .eq('id', id)
+    if (error) alert('Error: ' + error.message)
+    else fetchRequests()
     setProcessing(null)
   }
 
@@ -43,17 +44,17 @@ export default function AdminPayouts() {
           <div className="space-y-3">
             {pending.map(req => (
               <ThemeCard key={req.id}>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between flex-wrap gap-3">
                   <div>
-                    <p className="text-white font-bold text-lg"><IndianRupee className="w-4 h-4 inline mr-1" />{req.amount?.toFixed(2)}</p>
-                    <p className="text-gray-400 text-sm">UPI: {req.upi_id || 'Bank Transfer'} | Method: {req.payment_method}</p>
-                    <p className="text-gray-500 text-xs mt-1">{new Date(req.created_at).toLocaleString('en-IN')}</p>
+                    <p className="text-white font-bold text-lg"><IndianRupee className="w-4 h-4 inline mr-1" />{Number(req.amount || 0).toFixed(2)}</p>
+                    <p className="text-gray-400 text-sm">UPI: {req.upi_id || 'Bank Transfer'}</p>
+                    <p className="text-gray-500 text-xs">{new Date(req.created_at).toLocaleString('en-IN')}</p>
                   </div>
                   <div className="flex gap-2">
-                    <Button size="sm" onClick={() => handleAction(req.id, 'paid', req.coach_id, req.amount)} disabled={processing === req.id} className="bg-green-600 hover:bg-green-700 text-white">
+                    <Button size="sm" onClick={() => handleAction(req.id, 'paid')} disabled={processing === req.id} className="bg-green-600 hover:bg-green-700 text-white">
                       <CheckCircle className="w-4 h-4 mr-1" />{processing === req.id ? '...' : 'Mark Paid'}
                     </Button>
-                    <Button size="sm" onClick={() => handleAction(req.id, 'rejected', req.coach_id, req.amount)} disabled={processing === req.id} className="bg-red-600 hover:bg-red-700 text-white">
+                    <Button size="sm" onClick={() => handleAction(req.id, 'rejected')} disabled={processing === req.id} className="bg-red-600 hover:bg-red-700 text-white">
                       <XCircle className="w-4 h-4 mr-1" />Reject
                     </Button>
                   </div>
@@ -74,7 +75,7 @@ export default function AdminPayouts() {
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center ${req.status === 'paid' ? 'bg-green-600/20' : 'bg-red-600/20'}`}>
                     {req.status === 'paid' ? <CheckCircle className="w-5 h-5 text-green-400" /> : <XCircle className="w-5 h-5 text-red-400" />}
                   </div>
-                  <div><p className="text-white font-medium">₹{req.amount?.toFixed(2)}</p><p className="text-gray-400 text-xs">{new Date(req.created_at).toLocaleDateString('en-IN')}</p></div>
+                  <div><p className="text-white font-medium">₹{Number(req.amount || 0).toFixed(2)}</p><p className="text-gray-400 text-xs">{new Date(req.created_at).toLocaleDateString('en-IN')}</p></div>
                 </div>
                 <span className={`text-xs px-2 py-1 rounded-full ${req.status === 'paid' ? 'bg-green-900/50 text-green-300' : 'bg-red-900/50 text-red-300'}`}>{req.status}</span>
               </ThemeCard>
