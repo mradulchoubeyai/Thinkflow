@@ -1,22 +1,12 @@
 // src/components/Layout.jsx
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useWhiteLabel } from '../context/WhiteLabelContext'
 import { Button } from './ui/button'
 import { 
-  Home, 
-  Mail, 
-  MessageCircle, 
-  GraduationCap, 
-  Users, 
-  Settings,
-  LogOut,
-  Menu,
-  X,
-  BarChart3,
-  LayoutDashboard,
-  ChevronRight,
-  DollarSign,
-  LifeBuoy,
+  Home, Mail, MessageCircle, GraduationCap, Users, Settings,
+  LogOut, Menu, X, BarChart3, LayoutDashboard, ChevronRight,
+  DollarSign, LifeBuoy,
 } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import FloatingChat from '../pages/FloatingChat'
@@ -24,6 +14,7 @@ import EmailVerificationBanner from './EmailVerificationBanner'
 
 export default function Layout({ children }) {
   const { user, signOut } = useAuth()
+  const { whitelabel } = useWhiteLabel()
   const navigate = useNavigate()
   const location = useLocation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -64,6 +55,7 @@ export default function Layout({ children }) {
   ]
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/')
+  const primaryColor = whitelabel?.primaryColor || '#7c3aed'
 
   return (
     <div className="gradient-bg min-h-screen flex flex-col">
@@ -77,7 +69,13 @@ export default function Layout({ children }) {
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
               <Link to="/dashboard" className="text-xl font-bold text-white tracking-tight">
-                Thinkflow<span className="text-purple-400 text-xs font-normal ml-1.5">by Thinkora</span>
+                {whitelabel?.logo ? (
+                  <img src={whitelabel.logo} alt={whitelabel.companyName || 'Logo'} className="h-7" />
+                ) : whitelabel?.companyName ? (
+                  <span style={{ color: primaryColor }}>{whitelabel.companyName}</span>
+                ) : (
+                  <>Thinkflow<span className="text-purple-400 text-xs font-normal ml-1.5">by Thinkora</span></>
+                )}
               </Link>
             </div>
 
@@ -96,9 +94,13 @@ export default function Layout({ children }) {
           <div ref={menuRef} className="absolute top-16 left-0 w-72 bg-gray-900 border border-purple-800/50 rounded-b-2xl shadow-2xl z-50 overflow-hidden">
             <div className="p-4 border-b border-purple-800/30 bg-purple-900/20">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold text-lg">{user?.email?.charAt(0).toUpperCase()}</div>
+                {whitelabel?.logo ? (
+                  <img src={whitelabel.logo} alt="Logo" className="w-10 h-10 rounded-full object-cover" />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold text-lg">{user?.email?.charAt(0).toUpperCase()}</div>
+                )}
                 <div className="flex-1 min-w-0">
-                  <p className="text-white font-medium text-sm truncate">{user?.user_metadata?.full_name || user?.email?.split('@')[0]}</p>
+                  <p className="text-white font-medium text-sm truncate">{whitelabel?.companyName || user?.user_metadata?.full_name || user?.email?.split('@')[0]}</p>
                   <p className="text-purple-400 text-xs truncate">{user?.email}</p>
                 </div>
               </div>
