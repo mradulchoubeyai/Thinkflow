@@ -22,10 +22,9 @@ export function WhiteLabelProvider({ children }) {
       .eq('id', user?.id)
       .single()
 
-    // Check subscription too
     const { data: sub } = await supabase
       .from('subscriptions')
-      .select('whitelabel_enabled, plan_name')
+      .select('plan_name')
       .eq('user_id', user?.id)
       .eq('status', 'active')
       .maybeSingle()
@@ -36,7 +35,7 @@ export function WhiteLabelProvider({ children }) {
     setWhitelabel(enabled ? {
       logo: data.whitelabel_logo_url,
       companyName: data.whitelabel_company_name,
-      primaryColor: data.whitelabel_primary_color,
+      primaryColor: data.whitelabel_primary_color || '#7c3aed',
       domain: data.whitelabel_domain
     } : null)
     setLoading(false)
