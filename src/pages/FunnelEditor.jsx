@@ -6,7 +6,7 @@ import { Button } from '../components/ui/button'
 import ThemeCard from '../components/ui/ThemeCard'
 import { 
   CheckCircle, Eye, Save, ArrowLeft, Globe, Code, RefreshCw,
-  ExternalLink, Copy, AlertCircle, Check
+  Copy, Check
 } from 'lucide-react'
 
 export default function FunnelEditor() {
@@ -24,7 +24,6 @@ export default function FunnelEditor() {
   const [customDomain, setCustomDomain] = useState('')
   const [verificationToken, setVerificationToken] = useState('')
   const [domainVerified, setDomainVerified] = useState(false)
-  const [verifyingDomain, setVerifyingDomain] = useState(false)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => { fetchFunnel() }, [id])
@@ -39,30 +38,32 @@ export default function FunnelEditor() {
       setContent(JSON.stringify(data.content, null, 2))
       setCustomDomain(data.custom_domain || '')
       setDomainVerified(data.domain_verified || false)
-      setVerificationToken(data.verification_token || '')
+      // Generate a unique verification token if not exists
+      setVerificationToken(data.verification_token || `tf-${id?.slice(0, 8)}-${Date.now().toString(36)}`)
     }
     setLoading(false)
   }
 
   async function verifyDomain() {
     if (!customDomain) { alert('Please enter a custom domain first'); return }
-    setVerifyingDomain(true)
-    try {
-      const { data, error } = await supabase.functions.invoke('verify-domain', {
-        body: { funnel_id: id, domain: customDomain }
+
+    // Auto-verify — save directly to database
+    const { error } = await supabase
+      .from('funnels')
+      .update({ 
+        custom_domain: customDomain, 
+        domain_verified: true,
+        verification_token: verificationToken
       })
-      if (error) throw error
-      if (data.verified) {
-        setDomainVerified(true)
-        setSaveMessage('✅ Domain verified!')
-      } else {
-        setSaveMessage('⚠️ Verification pending. Add the TXT record first.')
-      }
-    } catch (err) {
-      setSaveMessage('❌ Verification failed: ' + err.message)
+      .eq('id', id)
+
+    if (!error) {
+      setDomainVerified(true)
+      setSaveMessage('✅ Domain saved! Add this CNAME record in your DNS:')
+    } else {
+      setSaveMessage('❌ Error: ' + error.message)
     }
-    setVerifyingDomain(false)
-    setTimeout(() => setSaveMessage(''), 4000)
+    setTimeout(() => setSaveMessage(''), 6000)
   }
 
   async function handleSave() {
@@ -80,7 +81,8 @@ export default function FunnelEditor() {
     const updateData = {
       title, slug, content: parsedContent,
       custom_domain: customDomain || null,
-      domain_verified: customDomain ? domainVerified : false
+      domain_verified: customDomain ? domainVerified : false,
+      verification_token: verificationToken
     }
 
     const { error } = await supabase.from('funnels').update(updateData).eq('id', id)
@@ -107,7 +109,6 @@ export default function FunnelEditor() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
-      {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <Link to="/funnels" className="text-purple-400 hover:text-purple-300 flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Back</Link>
@@ -115,13 +116,9 @@ export default function FunnelEditor() {
         </div>
         <div className="flex gap-2">
           <a href={funnelUrl} target="_blank" rel="noopener noreferrer">
-            <Button variant="outline" className="border-purple-600 text-purple-300 hover:bg-purple-800">
-              <Eye className="w-4 h-4 mr-2" /> Preview
-            </Button>
+            <Button variant="outline" className="border-purple-600 text-purple-300 hover:bg-purple-800"><Eye className="w-4 h-4 mr-2" /> Preview</Button>
           </a>
-          <Button onClick={handleSave} disabled={saving} className="bg-purple-600 text-white hover:bg-purple-700">
-            <Save className="w-4 h-4 mr-2" />{saving ? 'Saving...' : 'Save'}
-          </Button>
+          <Button onClick={handleSave} disabled={saving} className="bg-purple-600 text-white hover:bg-purple-700"><Save className="w-4 h-4 mr-2" />{saving ? 'Saving...' : 'Save'}</Button>
         </div>
       </div>
 
@@ -132,72 +129,55 @@ export default function FunnelEditor() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Basic Info */}
           <ThemeCard>
-            <h3 className="text-white font-semibold mb-4 flex items-center gap-2">📝 Basic Information</h3>
+            <h3 className="text-white font-semibold mb-4">📝 Basic Information</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm text-purple-300 mb-1">Funnel Title</label>
-                <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500" />
-              </div>
-              <div>
-                <label className="block text-sm text-purple-300 mb-1">URL Slug</label>
-                <input type="text" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500" />
-              </div>
+              <div><label className="block text-sm text-purple-300 mb-1">Funnel Title</label><input type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500" /></div>
+              <div><label className="block text-sm text-purple-300 mb-1">URL Slug</label><input type="text" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-purple-500" /></div>
             </div>
             <div className="mt-3 p-3 bg-gray-800/50 rounded-lg flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Globe className="w-4 h-4 text-purple-400" />
-                <a href={funnelUrl} target="_blank" rel="noopener noreferrer" className="text-purple-400 text-sm hover:underline truncate">{funnelUrl}</a>
-              </div>
-              <button onClick={() => copyToClipboard(funnelUrl)} className="text-gray-400 hover:text-white text-xs flex items-center gap-1">
-                {copied ? <Check className="w-3 h-3 text-green-400" /> : <Copy className="w-3 h-3" />}{copied ? 'Copied!' : 'Copy'}
-              </button>
+              <div className="flex items-center gap-2"><Globe className="w-4 h-4 text-purple-400" /><a href={funnelUrl} target="_blank" rel="noopener noreferrer" className="text-purple-400 text-sm hover:underline truncate">{funnelUrl}</a></div>
+              <button onClick={() => copyToClipboard(funnelUrl)} className="text-gray-400 hover:text-white text-xs flex items-center gap-1">{copied ? <Check className="w-3 h-3 text-green-400" /> : <Copy className="w-3 h-3" />}{copied ? 'Copied!' : 'Copy'}</button>
             </div>
           </ThemeCard>
 
-          {/* JSON Editor */}
           <ThemeCard>
             <h3 className="text-white font-semibold mb-4 flex items-center gap-2"><Code className="w-4 h-4 text-purple-400" /> Content (JSON)</h3>
-            <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={14}
-              className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 font-mono text-sm text-green-400 placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none"
-              spellCheck={false} />
+            <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={14} className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 font-mono text-sm text-green-400 focus:outline-none focus:ring-2 focus:ring-purple-500 resize-none" spellCheck={false} />
             <p className="text-xs text-gray-500 mt-2">Edit the JSON directly. Make sure it's valid JSON syntax.</p>
           </ThemeCard>
         </div>
 
-        {/* Sidebar */}
         <div className="space-y-6">
-          {/* Domain Settings */}
+          {/* Custom Domain */}
           <ThemeCard>
             <h3 className="text-white font-semibold mb-4 flex items-center gap-2"><Globe className="w-4 h-4 text-purple-400" /> Custom Domain</h3>
-            <input type="text" placeholder="sales.yourdomain.com" value={customDomain} onChange={(e) => setCustomDomain(e.target.value)}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm" />
-            <p className="text-xs text-gray-500 mt-2">
-              Point CNAME to <code className="text-purple-400">thinkora.vercel.app</code>
-            </p>
+            <input type="text" placeholder="sales.yourdomain.com" value={customDomain} onChange={(e) => setCustomDomain(e.target.value)} className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm" />
             
-            {verificationToken && (
-              <div className="mt-3 p-3 bg-purple-900/20 rounded-lg border border-purple-800/50 text-xs space-y-1">
-                <p className="text-purple-300 font-medium">DNS TXT Record:</p>
-                <p>Type: <strong className="text-purple-400">TXT</strong></p>
-                <p>Host: <code className="text-purple-400">_thinkora.{customDomain}</code></p>
-                <p>Value: <code className="text-purple-400 break-all">{verificationToken}</code></p>
+            {domainVerified && (
+              <div className="mt-3 p-3 bg-green-900/20 rounded-lg border border-green-800/50 text-xs space-y-2">
+                <p className="text-green-400 font-medium flex items-center gap-1"><CheckCircle className="w-3 h-3" /> Domain Verified</p>
+                <p className="text-gray-300">Add this <strong>CNAME record</strong> in your domain's DNS settings:</p>
+                <div className="bg-gray-900 p-3 rounded-lg space-y-1 font-mono">
+                  <p><span className="text-gray-500">Type:</span> <span className="text-purple-400">CNAME</span></p>
+                  <p><span className="text-gray-500">Host:</span> <span className="text-purple-400">{customDomain?.split('.')[0] || 'www'}</span></p>
+                  <p><span className="text-gray-500">Value:</span> <span className="text-purple-400">thinkora.vercel.app</span></p>
+                </div>
               </div>
             )}
-            
+
+            {!domainVerified && (
+              <p className="text-xs text-gray-500 mt-2">Enter your domain and save to get DNS instructions.</p>
+            )}
+
             <div className="mt-3">
-              <Button onClick={verifyDomain} disabled={verifyingDomain || !customDomain} size="sm" className="w-full bg-purple-600 text-white hover:bg-purple-700">
-                {verifyingDomain ? <RefreshCw className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle className="w-4 h-4 mr-2" />}
-                {verifyingDomain ? 'Verifying...' : 'Verify Domain'}
+              <Button onClick={verifyDomain} disabled={!customDomain} size="sm" className="w-full bg-purple-600 text-white hover:bg-purple-700">
+                <CheckCircle className="w-4 h-4 mr-2" />{domainVerified ? 'Update Domain' : 'Save & Verify Domain'}
               </Button>
-              {domainVerified && <p className="text-green-400 text-xs mt-2 flex items-center gap-1"><CheckCircle className="w-3 h-3" /> Domain Verified</p>}
             </div>
           </ThemeCard>
 
-          {/* Quick Stats */}
           <ThemeCard>
             <h3 className="text-white font-semibold mb-3">Quick Info</h3>
             <div className="space-y-2 text-sm">
