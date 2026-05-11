@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import ThemeCard from '../components/ui/ThemeCard'
 import { 
-  BookOpen, Play, Trophy, Clock, GraduationCap, ChevronRight,
+  BookOpen, Play, Trophy, Clock, GraduationCap,
   Send, Bot, X, User, PlusCircle
 } from 'lucide-react'
 
@@ -16,7 +16,8 @@ export default function LearnDashboard() {
   const [allCourses, setAllCourses] = useState([])
   const [loading, setLoading] = useState(true)
   const [greeting, setGreeting] = useState('')
-  const [enrolling, setEnrolling] = useState(null) // track which course is being enrolled
+  const [enrolling, setEnrolling] = useState(null)
+  const [selectedCategory, setSelectedCategory] = useState(null)
   
   const [chatOpen, setChatOpen] = useState(false)
   const [chatMessages, setChatMessages] = useState([
@@ -38,20 +39,12 @@ export default function LearnDashboard() {
 
   async function fetchData() {
     setLoading(true)
-    const { data: enrollData } = await supabase
-      .from('enrollments')
-      .select('*')
-      .eq('student_id', user?.id)
-      .order('created_at', { ascending: false })
-
-    if (enrollData && enrollData.length > 0) {
+    const { data: enrollData } = await supabase.from('enrollments').select('*').eq('student_id', user?.id).order('created_at', { ascending: false })
+    if (enrollData?.length > 0) {
       const courseIds = enrollData.map(e => e.course_id)
       const { data: courseData } = await supabase.from('courses').select('*').in('id', courseIds)
       setEnrollments(enrollData.map(e => ({ ...e, courses: courseData?.find(c => c.id === e.course_id) || null })))
-    } else {
-      setEnrollments([])
-    }
-
+    } else setEnrollments([])
     const { data: courseData } = await supabase.from('courses').select('*').eq('published', true).order('created_at', { ascending: false })
     if (courseData) setAllCourses(courseData)
     setLoading(false)
@@ -64,36 +57,9 @@ export default function LearnDashboard() {
 
   async function enrollFree(course) {
     setEnrolling(course.id)
-
-    // 1. Create enrollment
-    const { data: enrollData, error: enrollError } = await supabase
-      .from('enrollments')
-      .insert([{ course_id: course.id, student_id: user?.id, progress: 0, completed_lessons: [] }])
-      .select()
-      .single()
-
-    if (enrollError) {
-      alert('Enrollment failed: ' + enrollError.message)
-      setEnrolling(null)
-      return
-    }
-
-    // 2. Create invoice
-    await supabase.from('invoices').insert([{
-      user_id: course.user_id,
-      course_id: course.id,
-      amount: course.price || 0,
-      status: 'paid',
-      type: 'course_purchase'
-    }])
-
-    // 3. Also log in student activity
-    await supabase.from('student_activity').insert([{
-      student_id: user?.id,
-      activity_type: 'enrolled',
-      course_id: course.id
-    }])
-
+    const { error: enrollError } = await supabase.from('enrollments').insert([{ course_id: course.id, student_id: user?.id, progress: 0, completed_lessons: [] }])
+    if (enrollError) { alert('Enrollment failed: ' + enrollError.message); setEnrolling(null); return }
+    await supabase.from('invoices').insert([{ user_id: course.user_id, course_id: course.id, amount: course.price || 0, status: 'paid', type: 'course_purchase' }])
     alert('✅ Successfully enrolled!')
     setEnrolling(null)
     fetchData()
@@ -102,28 +68,16 @@ export default function LearnDashboard() {
   async function handleChatSend(e) {
     e.preventDefault()
     if (!chatInput.trim() || chatLoading) return
-    const userMessage = chatInput.trim()
-    setChatInput('')
-    setChatMessages(prev => [...prev, { role: 'user', content: userMessage }])
-    setChatLoading(true)
+    const msg = chatInput.trim(); setChatInput(''); setChatMessages(prev => [...prev, { role: 'user', content: msg }]); setChatLoading(true)
     try {
       const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY
       const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'llama-3.3-70b-versatile',
-          messages: [
-            { role: 'system', content: `You are Thinkora Learn's AI tutor. Be clear, concise, and encouraging. The student's name is ${user?.user_metadata?.full_name || 'Learner'}.` },
-            ...chatMessages.map(m => ({ role: m.role, content: m.content })),
-            { role: 'user', content: userMessage }
-          ],
-          temperature: 0.7, max_tokens: 1000,
-        }),
+        method: 'POST', headers: { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'llama-3.3-70b-versatile', messages: [{ role: 'system', content: `You are Thinkora Learn's AI tutor. Be clear and encouraging.` }, ...chatMessages, { role: 'user', content: msg }], temperature: 0.7, max_tokens: 1000 }),
       })
       const data = await response.json()
-      setChatMessages(prev => [...prev, { role: 'assistant', content: data.choices[0]?.message?.content || 'Sorry, try again!' }])
-    } catch { setChatMessages(prev => [...prev, { role: 'assistant', content: 'Oops! Something went wrong.' }]) }
+      setChatMessages(prev => [...prev, { role: 'assistant', content: data.choices[0]?.message?.content || 'Sorry!' }])
+    } catch { setChatMessages(prev => [...prev, { role: 'assistant', content: 'Oops! Try again.' }]) }
     setChatLoading(false)
   }
 
@@ -131,6 +85,12 @@ export default function LearnDashboard() {
   const completed = enrollments.filter(e => e.progress === 100)
   const enrolledCourseIds = enrollments.map(e => e.course_id)
   const availableCourses = allCourses.filter(c => !enrolledCourseIds.includes(c.id))
+
+  // Get unique categories from available courses
+  const categories = ['All', ...new Set(availableCourses.map(c => c.category || 'General').filter(Boolean))]
+  const filteredCourses = selectedCategory && selectedCategory !== 'All' 
+    ? availableCourses.filter(c => (c.category || 'General') === selectedCategory)
+    : availableCourses
 
   if (loading) return <div className="flex items-center justify-center min-h-[60vh]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-400"></div></div>
 
@@ -161,15 +121,40 @@ export default function LearnDashboard() {
         </div>
       )}
 
+      {/* Browse Courses with Categories */}
       {availableCourses.length > 0 && (
-        <div className="mb-8"><h2 className="text-white font-semibold text-lg mb-4 flex items-center gap-2"><GraduationCap className="w-5 h-5 text-blue-400" /> Available Courses</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{availableCourses.map(course => (
-            <ThemeCard key={course.id} className="hover:border-blue-600/50 transition overflow-hidden p-0"><div className="h-32 bg-gradient-to-br from-blue-900/40 to-indigo-900/40 flex items-center justify-center"><BookOpen className="w-10 h-10 text-blue-600/50" /></div><div className="p-4"><h3 className="text-white font-medium truncate">{course.title}</h3><p className="text-gray-400 text-xs mt-1 line-clamp-2">{course.description || 'No description'}</p><div className="flex items-center justify-between mt-3"><span className={`font-bold text-sm ${course.price === 0 ? 'text-green-400' : 'text-blue-400'}`}>{course.price === 0 ? 'Free' : `₹${course.price}`}</span>
-            <button onClick={() => handleEnroll(course)} disabled={enrolling === course.id}
-              className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg transition ${course.price === 0 ? 'bg-green-600 hover:bg-green-700 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'} disabled:opacity-50`}>
-              {enrolling === course.id ? 'Enrolling...' : <><PlusCircle className="w-3.5 h-3.5" />{course.price === 0 ? 'Enroll Free' : 'Buy Course'}</>}
-            </button></div></div></ThemeCard>
-          ))}</div>
+        <div className="mb-8">
+          <h2 className="text-white font-semibold text-lg mb-4 flex items-center gap-2"><GraduationCap className="w-5 h-5 text-blue-400" /> Browse Courses</h2>
+          {/* Category Pills */}
+          {categories.length > 1 && (
+            <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
+              {categories.map(cat => (
+                <button key={cat} onClick={() => setSelectedCategory(cat === 'All' ? null : cat)}
+                  className={`px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition ${(cat === 'All' && !selectedCategory) || selectedCategory === cat ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}>
+                  {cat}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredCourses.map(course => (
+              <ThemeCard key={course.id} className="hover:border-blue-600/50 transition overflow-hidden p-0">
+                <div className="h-32 bg-gradient-to-br from-blue-900/40 to-indigo-900/40 flex items-center justify-center"><BookOpen className="w-10 h-10 text-blue-600/50" /></div>
+                <div className="p-4">
+                  <span className="text-xs text-blue-400 bg-blue-900/30 px-2 py-0.5 rounded-full">{course.category || 'General'}</span>
+                  <h3 className="text-white font-medium truncate mt-2">{course.title}</h3>
+                  <p className="text-gray-400 text-xs mt-1 line-clamp-2">{course.description || 'No description'}</p>
+                  <div className="flex items-center justify-between mt-3">
+                    <span className={`font-bold text-sm ${course.price === 0 ? 'text-green-400' : 'text-blue-400'}`}>{course.price === 0 ? 'Free' : `₹${course.price}`}</span>
+                    <button onClick={() => handleEnroll(course)} disabled={enrolling === course.id}
+                      className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg transition ${course.price === 0 ? 'bg-green-600 hover:bg-green-700 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'} disabled:opacity-50`}>
+                      {enrolling === course.id ? '...' : <><PlusCircle className="w-3.5 h-3.5" />{course.price === 0 ? 'Enroll Free' : 'Buy Course'}</>}
+                    </button>
+                  </div>
+                </div>
+              </ThemeCard>
+            ))}
+          </div>
         </div>
       )}
 

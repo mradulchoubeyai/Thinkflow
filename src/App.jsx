@@ -17,7 +17,6 @@ import AcceptInvite from './pages/AcceptInvite'
 import Info from './pages/Info'
 import Terms from './pages/Terms'
 import Privacy from './pages/Privacy'
-import FloatingChat from './pages/FloatingChat'
 
 // Lazy loaded (heavy pages)
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -39,13 +38,14 @@ const CourseCheckout = lazy(() => import('./pages/CourseCheckout'))
 const Team = lazy(() => import('./pages/Team'))
 const Earnings = lazy(() => import('./pages/Earnings'))
 const Settings = lazy(() => import('./pages/Settings'))
+const StudentSettings = lazy(() => import('./pages/StudentSettings'))
 const Pricing = lazy(() => import('./pages/Pricing'))
 const Checkout = lazy(() => import('./pages/Checkout'))
 const PaymentSuccess = lazy(() => import('./pages/PaymentSuccess'))
 const Billing = lazy(() => import('./pages/Billing'))
 const Support = lazy(() => import('./pages/Support'))
+const FloatingChat = lazy(() => import('./pages/FloatingChat'))
 
-// Loading spinner component
 function LoadingSpinner() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900">
@@ -64,15 +64,10 @@ function getUserRole(user) {
 
 function ProtectedRoute({ children, allowedRole }) {
   const { user, loading } = useAuth()
-  
   if (loading) return <LoadingSpinner />
   if (!user) return <Navigate to="/login" replace />
-
   const role = getUserRole(user)
-  if (allowedRole && role !== allowedRole) {
-    return <Navigate to={role === 'student' ? '/learn' : '/dashboard'} replace />
-  }
-  
+  if (allowedRole && role !== allowedRole) return <Navigate to={role === 'student' ? '/learn' : '/dashboard'} replace />
   if (role === 'student') return <LearnLayout>{children}</LearnLayout>
   return <Layout>{children}</Layout>
 }
@@ -80,22 +75,17 @@ function ProtectedRoute({ children, allowedRole }) {
 function PublicRoute({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <LoadingSpinner />
-  if (user) {
-    const role = getUserRole(user)
-    return <Navigate to={role === 'student' ? '/learn' : '/dashboard'} replace />
-  }
+  if (user) { const role = getUserRole(user); return <Navigate to={role === 'student' ? '/learn' : '/dashboard'} replace /> }
   return children
 }
 
 function App() {
   const hostname = window.location.hostname
   const isMainDomain = hostname === 'localhost' || hostname.includes('vercel.app') || hostname === 'thinkora.com'
-
   if (!isMainDomain) return <PublicFunnelByDomain />
 
   return (
     <Routes>
-      {/* Public Routes */}
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
       <Route path="/login/student" element={<PublicRoute><StudentLogin /></PublicRoute>} />
@@ -113,6 +103,7 @@ function App() {
       <Route path="/learn" element={<ProtectedRoute allowedRole="student"><Suspense fallback={<LoadingSpinner />}><LearnDashboard /></Suspense></ProtectedRoute>} />
       <Route path="/learn/courses" element={<ProtectedRoute allowedRole="student"><Suspense fallback={<LoadingSpinner />}><CourseView /></Suspense></ProtectedRoute>} />
       <Route path="/learn/courses/:courseId" element={<ProtectedRoute allowedRole="student"><Suspense fallback={<LoadingSpinner />}><CourseView /></Suspense></ProtectedRoute>} />
+      <Route path="/learn/settings" element={<ProtectedRoute allowedRole="student"><Suspense fallback={<LoadingSpinner />}><StudentSettings /></Suspense></ProtectedRoute>} />
       <Route path="/checkout/course/:courseId" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><CourseCheckout /></Suspense></ProtectedRoute>} />
       
       {/* Entrepreneur Routes */}
@@ -134,12 +125,11 @@ function App() {
       <Route path="/team" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Team /></Suspense></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Settings /></Suspense></ProtectedRoute>} />
       <Route path="/support" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Support /></Suspense></ProtectedRoute>} />
-      <Route path="/chat" element={<ProtectedRoute><FloatingChat /></ProtectedRoute>} />
+      <Route path="/chat" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><FloatingChat /></Suspense></ProtectedRoute>} />
       <Route path="/checkout/:planId" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Checkout /></Suspense></ProtectedRoute>} />
       <Route path="/payment-success" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><PaymentSuccess /></Suspense></ProtectedRoute>} />
       <Route path="/billing" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Billing /></Suspense></ProtectedRoute>} />
       
-      {/* Catch-all */}
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
   )

@@ -5,10 +5,7 @@ import { Button } from '../components/ui/button'
 import { Link } from 'react-router-dom'
 import ThemeCard from '../components/ui/ThemeCard'
 import SubscriptionGuard from '../components/SubscriptionGuard'
-import { 
-  Plus, Edit, Trash2, Eye, BookOpen, Users as UsersIcon, 
-  CheckCircle, Clock, IndianRupee
-} from 'lucide-react'
+import { Plus, Edit, Trash2, Eye, BookOpen, CheckCircle, Clock } from 'lucide-react'
 
 export default function Courses() {
   const [courses, setCourses] = useState([])
@@ -22,17 +19,14 @@ export default function Courses() {
   const [published, setPublished] = useState(false)
   const [saving, setSaving] = useState(false)
   
-  const [stats, setStats] = useState({ total: 0, published: 0, students: 0, revenue: 0 })
+  const [stats, setStats] = useState({ total: 0, published: 0 })
 
-  useEffect(() => {
-    fetchCourses()
-  }, [])
+  useEffect(() => { fetchCourses() }, [])
 
   async function fetchCourses() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setLoading(false); return }
 
-    // Fetch course IDs owned by this user
     const { data: courseList, error } = await supabase
       .from('courses')
       .select('*')
@@ -41,45 +35,23 @@ export default function Courses() {
     
     if (error || !courseList) { setLoading(false); return }
 
+    // Only get lesson counts
     const courseIds = courseList.map(c => c.id)
-
-    // Fetch ALL enrollments for these courses in ONE query
-    const { data: allEnrollments } = await supabase
-      .from('enrollments')
-      .select('course_id')
-      .in('course_id', courseIds)
-
-    // Fetch ALL paid invoices for these courses in ONE query
-    const { data: allInvoices } = await supabase
-      .from('invoices')
-      .select('course_id, amount')
-      .in('course_id', courseIds)
-      .eq('status', 'paid')
-
-    // Fetch lesson counts in ONE query
     const { data: allLessons } = await supabase
       .from('lessons')
       .select('course_id')
       .in('course_id', courseIds)
 
-    // Build stats per course
-    const coursesWithStats = courseList.map(course => {
-      const studentCount = allEnrollments?.filter(e => e.course_id === course.id).length || 0
-      const revenue = allInvoices
-        ?.filter(inv => inv.course_id === course.id)
-        ?.reduce((sum, inv) => sum + (Number(inv.amount) || 0), 0) || 0
-      const lessonCount = allLessons?.filter(l => l.course_id === course.id).length || 0
-
-      return { ...course, student_count: studentCount, revenue, lesson_count: lessonCount }
-    })
+    const coursesWithStats = courseList.map(course => ({
+      ...course,
+      lesson_count: allLessons?.filter(l => l.course_id === course.id).length || 0
+    }))
 
     setCourses(coursesWithStats)
-
-    const pubCount = coursesWithStats.filter(c => c.published).length
-    const totalStudents = coursesWithStats.reduce((sum, c) => sum + c.student_count, 0)
-    const totalRevenue = coursesWithStats.reduce((sum, c) => sum + c.revenue, 0)
-
-    setStats({ total: coursesWithStats.length, published: pubCount, students: totalStudents, revenue: totalRevenue })
+    setStats({ 
+      total: coursesWithStats.length, 
+      published: coursesWithStats.filter(c => c.published).length 
+    })
     setLoading(false)
   }
 
@@ -88,14 +60,9 @@ export default function Courses() {
     setSaving(true)
     const { data: { user } } = await supabase.auth.getUser()
     const courseData = { title, description, price: parseFloat(price) || 0, thumbnail_url: thumbnailUrl, published, user_id: user.id }
-    let error
-    if (editingId) {
-      const { error: updateError } = await supabase.from('courses').update(courseData).eq('id', editingId)
-      error = updateError
-    } else {
-      const { error: insertError } = await supabase.from('courses').insert([courseData])
-      error = insertError
-    }
+    const { error } = editingId 
+      ? await supabase.from('courses').update(courseData).eq('id', editingId)
+      : await supabase.from('courses').insert([courseData])
     if (!error) { resetForm(); fetchCourses() } else { alert('Error: ' + error.message) }
     setSaving(false)
   }
@@ -133,11 +100,9 @@ export default function Courses() {
         </div>
 
         {courses.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <div className="grid grid-cols-2 gap-3 mb-6">
             <div className="bg-purple-900/30 rounded-xl border border-purple-800/50 p-4"><BookOpen className="w-5 h-5 text-purple-400 mb-2" /><p className="text-2xl font-bold text-white">{stats.total}</p><p className="text-purple-300 text-xs">Total Courses</p></div>
             <div className="bg-green-900/20 rounded-xl border border-green-800/50 p-4"><CheckCircle className="w-5 h-5 text-green-400 mb-2" /><p className="text-2xl font-bold text-white">{stats.published}</p><p className="text-purple-300 text-xs">Published</p></div>
-            <div className="bg-blue-900/20 rounded-xl border border-blue-800/50 p-4"><UsersIcon className="w-5 h-5 text-blue-400 mb-2" /><p className="text-2xl font-bold text-white">{stats.students}</p><p className="text-purple-300 text-xs">Total Students</p></div>
-            <div className="bg-amber-900/20 rounded-xl border border-amber-800/50 p-4"><IndianRupee className="w-5 h-5 text-amber-400 mb-2" /><p className="text-2xl font-bold text-white">₹{stats.revenue.toLocaleString('en-IN')}</p><p className="text-purple-300 text-xs">Revenue</p></div>
           </div>
         )}
 
@@ -169,8 +134,7 @@ export default function Courses() {
                   <p className="text-gray-400 text-sm line-clamp-2 mb-3">{course.description || 'No description'}</p>
                   <div className="flex items-center gap-3 text-xs text-gray-500 mb-4">
                     <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{new Date(course.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
-                    <span className="flex items-center gap-1"><BookOpen className="w-3 h-3" />{course.lesson_count || 0}</span>
-                    <span className="flex items-center gap-1"><UsersIcon className="w-3 h-3" />{course.student_count || 0}</span>
+                    <span className="flex items-center gap-1"><BookOpen className="w-3 h-3" />{course.lesson_count || 0} lessons</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Link to={`/courses/${course.id}/view`} className="flex-1"><Button size="sm" variant="outline" className="w-full border-purple-600 text-purple-300 hover:bg-purple-800 text-xs"><Eye className="w-3 h-3 mr-1" /> View</Button></Link>
