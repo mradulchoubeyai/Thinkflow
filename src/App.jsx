@@ -4,7 +4,7 @@ import { useAuth } from './context/AuthContext'
 import Layout from './components/Layout'
 import LearnLayout from './components/LearnLayout'
 
-// Eager loaded (always needed)
+// Eager loaded
 import Home from './pages/Home'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
@@ -18,7 +18,7 @@ import Info from './pages/Info'
 import Terms from './pages/Terms'
 import Privacy from './pages/Privacy'
 
-// Lazy loaded (heavy pages)
+// Lazy loaded
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const LearnDashboard = lazy(() => import('./pages/LearnDashboard'))
 const Analytics = lazy(() => import('./pages/Analytics'))
@@ -45,22 +45,17 @@ const PaymentSuccess = lazy(() => import('./pages/PaymentSuccess'))
 const Billing = lazy(() => import('./pages/Billing'))
 const Support = lazy(() => import('./pages/Support'))
 const FloatingChat = lazy(() => import('./pages/FloatingChat'))
+const AdminPayouts = lazy(() => import('./pages/AdminPayouts'))
 
 function LoadingSpinner() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-950 via-slate-900 to-purple-900">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-        <p className="text-purple-300">Loading...</p>
-      </div>
+      <div className="text-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div><p className="text-purple-300">Loading...</p></div>
     </div>
   )
 }
 
-function getUserRole(user) {
-  if (!user) return null
-  return user.user_metadata?.role || 'entrepreneur'
-}
+function getUserRole(user) { return user?.user_metadata?.role || 'entrepreneur' }
 
 function ProtectedRoute({ children, allowedRole }) {
   const { user, loading } = useAuth()
@@ -99,14 +94,14 @@ function App() {
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />
       
-      {/* Student Routes */}
+      {/* Student */}
       <Route path="/learn" element={<ProtectedRoute allowedRole="student"><Suspense fallback={<LoadingSpinner />}><LearnDashboard /></Suspense></ProtectedRoute>} />
       <Route path="/learn/courses" element={<ProtectedRoute allowedRole="student"><Suspense fallback={<LoadingSpinner />}><CourseView /></Suspense></ProtectedRoute>} />
       <Route path="/learn/courses/:courseId" element={<ProtectedRoute allowedRole="student"><Suspense fallback={<LoadingSpinner />}><CourseView /></Suspense></ProtectedRoute>} />
       <Route path="/learn/settings" element={<ProtectedRoute allowedRole="student"><Suspense fallback={<LoadingSpinner />}><StudentSettings /></Suspense></ProtectedRoute>} />
       <Route path="/checkout/course/:courseId" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><CourseCheckout /></Suspense></ProtectedRoute>} />
       
-      {/* Entrepreneur Routes */}
+      {/* Entrepreneur */}
       <Route path="/dashboard" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Dashboard /></Suspense></ProtectedRoute>} />
       <Route path="/analytics" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Analytics /></Suspense></ProtectedRoute>} />
       <Route path="/funnels" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Funnels /></Suspense></ProtectedRoute>} />
@@ -129,6 +124,9 @@ function App() {
       <Route path="/checkout/:planId" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Checkout /></Suspense></ProtectedRoute>} />
       <Route path="/payment-success" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><PaymentSuccess /></Suspense></ProtectedRoute>} />
       <Route path="/billing" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Billing /></Suspense></ProtectedRoute>} />
+      
+      {/* Admin */}
+      <Route path="/admin/payouts" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><AdminPayouts /></Suspense></ProtectedRoute>} />
       
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
