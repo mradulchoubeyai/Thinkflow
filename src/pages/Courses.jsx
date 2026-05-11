@@ -30,151 +30,114 @@ export default function Courses() {
 
   async function fetchCourses() {
     const { data: { user } } = await supabase.auth.getUser()
-    
-    const { data, error } = await supabase
+    if (!user) { setLoading(false); return }
+
+    // Fetch course IDs owned by this user
+    const { data: courseList, error } = await supabase
       .from('courses')
       .select('*')
-      .eq('user_id', user?.id)
+      .eq('user_id', user.id)
       .order('created_at', { ascending: false })
     
-    if (!error && data) {
-      const coursesWithStats = await Promise.all(
-        data.map(async (course) => {
-          const { count } = await supabase
-            .from('enrollments')
-            .select('*', { count: 'exact', head: true })
-            .eq('course_id', course.id)
-          
-          const { data: invoices } = await supabase
-            .from('invoices')
-            .select('amount')
-            .eq('course_id', course.id)
-            .eq('status', 'paid')
-          
-          const revenue = invoices?.reduce((sum, inv) => sum + (inv.amount || 0), 0) || 0
-          
-          const { count: lessonCount } = await supabase
-            .from('lessons')
-            .select('*', { count: 'exact', head: true })
-            .eq('course_id', course.id)
-          
-          return {
-            ...course,
-            student_count: count || 0,
-            revenue: revenue,
-            lesson_count: lessonCount || 0
-          }
-        })
-      )
-      
-      setCourses(coursesWithStats)
-      
-      const pubCount = coursesWithStats.filter(c => c.published).length
-      const totalStudents = coursesWithStats.reduce((sum, c) => sum + (c.student_count || 0), 0)
-      const totalRevenue = coursesWithStats.reduce((sum, c) => sum + (c.revenue || 0), 0)
-      
-      setStats({
-        total: coursesWithStats.length,
-        published: pubCount,
-        students: totalStudents,
-        revenue: totalRevenue
-      })
-    }
+    if (error || !courseList) { setLoading(false); return }
+
+    const courseIds = courseList.map(c => c.id)
+
+    // Fetch ALL enrollments for these courses in ONE query
+    const { data: allEnrollments } = await supabase
+      .from('enrollments')
+      .select('course_id')
+      .in('course_id', courseIds)
+
+    // Fetch ALL paid invoices for these courses in ONE query
+    const { data: allInvoices } = await supabase
+      .from('invoices')
+      .select('course_id, amount')
+      .in('course_id', courseIds)
+      .eq('status', 'paid')
+
+    // Fetch lesson counts in ONE query
+    const { data: allLessons } = await supabase
+      .from('lessons')
+      .select('course_id')
+      .in('course_id', courseIds)
+
+    // Build stats per course
+    const coursesWithStats = courseList.map(course => {
+      const studentCount = allEnrollments?.filter(e => e.course_id === course.id).length || 0
+      const revenue = allInvoices
+        ?.filter(inv => inv.course_id === course.id)
+        ?.reduce((sum, inv) => sum + (Number(inv.amount) || 0), 0) || 0
+      const lessonCount = allLessons?.filter(l => l.course_id === course.id).length || 0
+
+      return { ...course, student_count: studentCount, revenue, lesson_count: lessonCount }
+    })
+
+    setCourses(coursesWithStats)
+
+    const pubCount = coursesWithStats.filter(c => c.published).length
+    const totalStudents = coursesWithStats.reduce((sum, c) => sum + c.student_count, 0)
+    const totalRevenue = coursesWithStats.reduce((sum, c) => sum + c.revenue, 0)
+
+    setStats({ total: coursesWithStats.length, published: pubCount, students: totalStudents, revenue: totalRevenue })
     setLoading(false)
   }
 
   async function handleSave(e) {
     e.preventDefault()
     setSaving(true)
-    
     const { data: { user } } = await supabase.auth.getUser()
-    
-    const courseData = {
-      title,
-      description,
-      price: parseFloat(price) || 0,
-      thumbnail_url: thumbnailUrl,
-      published,
-      user_id: user.id
-    }
-
+    const courseData = { title, description, price: parseFloat(price) || 0, thumbnail_url: thumbnailUrl, published, user_id: user.id }
     let error
     if (editingId) {
-      const { error: updateError } = await supabase
-        .from('courses')
-        .update(courseData)
-        .eq('id', editingId)
+      const { error: updateError } = await supabase.from('courses').update(courseData).eq('id', editingId)
       error = updateError
     } else {
-      const { error: insertError } = await supabase
-        .from('courses')
-        .insert([courseData])
+      const { error: insertError } = await supabase.from('courses').insert([courseData])
       error = insertError
     }
-
-    if (!error) { resetForm(); fetchCourses() }
-    else { alert('Error: ' + error.message) }
+    if (!error) { resetForm(); fetchCourses() } else { alert('Error: ' + error.message) }
     setSaving(false)
   }
 
   async function togglePublish(id, currentStatus) {
-    const { error } = await supabase.from('courses').update({ published: !currentStatus }).eq('id', id)
-    if (!error) fetchCourses()
+    await supabase.from('courses').update({ published: !currentStatus }).eq('id', id)
+    fetchCourses()
   }
 
   async function deleteCourse(id, title) {
-    if (confirm(`Delete "${title}"? All lessons and enrollments will also be deleted.`)) {
-      const { error } = await supabase.from('courses').delete().eq('id', id)
-      if (!error) fetchCourses()
+    if (confirm(`Delete "${title}"?`)) {
+      await supabase.from('courses').delete().eq('id', id)
+      fetchCourses()
     }
   }
 
   function resetForm() {
-    setShowForm(false); setEditingId(null); setTitle('')
-    setDescription(''); setPrice(''); setThumbnailUrl(''); setPublished(false)
+    setShowForm(false); setEditingId(null); setTitle(''); setDescription(''); setPrice(''); setThumbnailUrl(''); setPublished(false)
   }
 
   function editCourse(course) {
-    setEditingId(course.id); setTitle(course.title)
-    setDescription(course.description || ''); setPrice(course.price?.toString() || '0')
-    setThumbnailUrl(course.thumbnail_url || ''); setPublished(course.published); setShowForm(true)
+    setEditingId(course.id); setTitle(course.title); setDescription(course.description || '')
+    setPrice(course.price?.toString() || '0'); setThumbnailUrl(course.thumbnail_url || '')
+    setPublished(course.published); setShowForm(true)
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-400"></div>
-      </div>
-    )
-  }
+  if (loading) return <div className="flex items-center justify-center min-h-[60vh]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-400"></div></div>
 
   return (
     <SubscriptionGuard feature="courses">
       <div className="max-w-6xl mx-auto">
         <div className="flex justify-between items-center mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Courses</h1>
-            <p className="text-purple-300 text-sm mt-1">Create and manage your online courses</p>
-          </div>
-          <Button onClick={() => { resetForm(); setShowForm(!showForm) }} className="bg-purple-600 text-white hover:bg-purple-700">
-            <Plus className="w-4 h-4 mr-2" />{showForm ? 'Cancel' : 'Create Course'}
-          </Button>
+          <div><h1 className="text-2xl font-bold text-white">Courses</h1><p className="text-purple-300 text-sm mt-1">Create and manage your online courses</p></div>
+          <Button onClick={() => { resetForm(); setShowForm(!showForm) }} className="bg-purple-600 text-white hover:bg-purple-700"><Plus className="w-4 h-4 mr-2" />{showForm ? 'Cancel' : 'Create Course'}</Button>
         </div>
 
         {courses.length > 0 && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-            <div className="bg-purple-900/30 rounded-xl border border-purple-800/50 p-4">
-              <BookOpen className="w-5 h-5 text-purple-400 mb-2" /><p className="text-2xl font-bold text-white">{stats.total}</p><p className="text-purple-300 text-xs">Total Courses</p>
-            </div>
-            <div className="bg-green-900/20 rounded-xl border border-green-800/50 p-4">
-              <CheckCircle className="w-5 h-5 text-green-400 mb-2" /><p className="text-2xl font-bold text-white">{stats.published}</p><p className="text-purple-300 text-xs">Published</p>
-            </div>
-            <div className="bg-blue-900/20 rounded-xl border border-blue-800/50 p-4">
-              <UsersIcon className="w-5 h-5 text-blue-400 mb-2" /><p className="text-2xl font-bold text-white">{stats.students}</p><p className="text-purple-300 text-xs">Total Students</p>
-            </div>
-            <div className="bg-amber-900/20 rounded-xl border border-amber-800/50 p-4">
-              <IndianRupee className="w-5 h-5 text-amber-400 mb-2" /><p className="text-2xl font-bold text-white">₹{stats.revenue.toLocaleString('en-IN')}</p><p className="text-purple-300 text-xs">Revenue</p>
-            </div>
+            <div className="bg-purple-900/30 rounded-xl border border-purple-800/50 p-4"><BookOpen className="w-5 h-5 text-purple-400 mb-2" /><p className="text-2xl font-bold text-white">{stats.total}</p><p className="text-purple-300 text-xs">Total Courses</p></div>
+            <div className="bg-green-900/20 rounded-xl border border-green-800/50 p-4"><CheckCircle className="w-5 h-5 text-green-400 mb-2" /><p className="text-2xl font-bold text-white">{stats.published}</p><p className="text-purple-300 text-xs">Published</p></div>
+            <div className="bg-blue-900/20 rounded-xl border border-blue-800/50 p-4"><UsersIcon className="w-5 h-5 text-blue-400 mb-2" /><p className="text-2xl font-bold text-white">{stats.students}</p><p className="text-purple-300 text-xs">Total Students</p></div>
+            <div className="bg-amber-900/20 rounded-xl border border-amber-800/50 p-4"><IndianRupee className="w-5 h-5 text-amber-400 mb-2" /><p className="text-2xl font-bold text-white">₹{stats.revenue.toLocaleString('en-IN')}</p><p className="text-purple-300 text-xs">Revenue</p></div>
           </div>
         )}
 
@@ -188,10 +151,7 @@ export default function Courses() {
               <div><label className="block text-sm text-purple-300 mb-1">Price (₹)</label><input type="number" placeholder="0 = Free" value={price} onChange={(e) => setPrice(e.target.value)} min="0" className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500" /></div>
               <div><label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} className="w-4 h-4 rounded border-purple-600 bg-gray-800 accent-purple-600" /><span className="text-sm text-purple-300">Publish immediately</span></label></div>
             </div>
-            <div className="flex gap-3 mt-6">
-              <Button type="submit" disabled={saving} className="bg-purple-600 text-white hover:bg-purple-700">{saving ? 'Saving...' : editingId ? 'Update Course' : 'Create Course'}</Button>
-              <Button type="button" variant="outline" onClick={resetForm} className="border-gray-600 text-gray-300 hover:bg-gray-800">Cancel</Button>
-            </div>
+            <div className="flex gap-3 mt-6"><Button type="submit" disabled={saving} className="bg-purple-600 text-white hover:bg-purple-700">{saving ? 'Saving...' : editingId ? 'Update Course' : 'Create Course'}</Button><Button type="button" variant="outline" onClick={resetForm} className="border-gray-600 text-gray-300 hover:bg-gray-800">Cancel</Button></div>
           </form>
         )}
 
@@ -224,12 +184,7 @@ export default function Courses() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-16 bg-purple-900/20 rounded-xl border border-purple-800/50">
-            <BookOpen className="w-16 h-16 text-gray-600 mx-auto mb-4" />
-            <p className="text-white text-lg font-medium mb-2">No courses yet</p>
-            <p className="text-gray-400 text-sm mb-6">Create your first online course and start teaching</p>
-            <Button onClick={() => setShowForm(true)} className="bg-purple-600 text-white hover:bg-purple-700"><Plus className="w-4 h-4 mr-2" /> Create Your First Course</Button>
-          </div>
+          <div className="text-center py-16 bg-purple-900/20 rounded-xl border border-purple-800/50"><BookOpen className="w-16 h-16 text-gray-600 mx-auto mb-4" /><p className="text-white text-lg font-medium mb-2">No courses yet</p><p className="text-gray-400 text-sm mb-6">Create your first online course and start teaching</p><Button onClick={() => setShowForm(true)} className="bg-purple-600 text-white hover:bg-purple-700"><Plus className="w-4 h-4 mr-2" /> Create Your First Course</Button></div>
         )}
       </div>
     </SubscriptionGuard>
