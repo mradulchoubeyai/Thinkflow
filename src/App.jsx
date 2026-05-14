@@ -17,6 +17,7 @@ import AcceptInvite from './pages/AcceptInvite'
 import Info from './pages/Info'
 import Terms from './pages/Terms'
 import Privacy from './pages/Privacy'
+import DemoAccess from './pages/DemoAccess'
 
 // Lazy loaded
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -94,6 +95,7 @@ function App() {
       <Route path="/pricing" element={<Suspense fallback={<LoadingSpinner />}><Pricing /></Suspense>} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route path="/demo-access" element={<DemoAccess />} />
       
       {/* Student */}
       <Route path="/learn" element={<ProtectedRoute allowedRole="student"><Suspense fallback={<LoadingSpinner />}><LearnDashboard /></Suspense></ProtectedRoute>} />

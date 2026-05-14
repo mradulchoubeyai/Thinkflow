@@ -5,30 +5,16 @@ import { Button } from '../components/ui/button'
 import { 
   Briefcase, GraduationCap, ArrowRight, Sparkles,
   Users, BarChart3, MessageCircle, BookOpen, Play,
-  Trophy, Clock, Zap, Shield, Globe, LifeBuoy, Copy, Check
+  Trophy, Clock, Zap, Shield, Globe, LifeBuoy
 } from 'lucide-react'
 
 export default function Home() {
   const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState('entrepreneur')
-  const [copiedEntrepreneur, setCopiedEntrepreneur] = useState(false)
-  const [copiedStudent, setCopiedStudent] = useState(false)
 
   const scrollToSection = (sectionId) => {
     const element = document.getElementById(sectionId)
     if (element) element.scrollIntoView({ behavior: 'smooth' })
-  }
-
-  function copyCredentials(type) {
-    if (type === 'entrepreneur') {
-      navigator.clipboard.writeText('Email: demo@thinkora.com\nPassword: Demo@2024')
-      setCopiedEntrepreneur(true)
-      setTimeout(() => setCopiedEntrepreneur(false), 2000)
-    } else {
-      navigator.clipboard.writeText('Email: student@thinkora.com\nPassword: Demo@2024')
-      setCopiedStudent(true)
-      setTimeout(() => setCopiedStudent(false), 2000)
-    }
   }
 
   const entrepreneurFeatures = [
@@ -92,51 +78,10 @@ export default function Home() {
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-300 to-blue-300"> gathered in one place.</span>
         </h1>
         <p className="text-lg md:text-xl text-gray-300 mt-6 max-w-2xl mx-auto">Thinkflow by Thinkora — One platform. Two powerful ways to grow.</p>
-      </div>
-
-      {/* DEMO ACCESS CARDS */}
-      <div className="relative z-10 max-w-4xl mx-auto px-6 pb-16">
-        <div className="bg-gradient-to-r from-purple-900/40 to-violet-900/40 rounded-2xl border border-purple-700/50 p-8 text-center">
-          <h2 className="text-2xl font-bold text-white mb-2">🔑 Try the Demo</h2>
-          <p className="text-gray-300 mb-6 text-sm">Use these credentials to explore Thinkflow instantly — no signup needed</p>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg mx-auto">
-            {/* Entrepreneur Demo */}
-            <div className="bg-gray-900/50 rounded-xl p-5 border border-purple-700/50 text-left">
-              <p className="text-purple-400 font-semibold text-sm mb-3">🏢 Entrepreneur Demo</p>
-              <div className="space-y-1.5 text-sm text-gray-300 mb-3">
-                <p>Email: <code className="text-white bg-gray-800 px-2 py-0.5 rounded">demo@thinkora.com</code></p>
-                <p>Password: <code className="text-white bg-gray-800 px-2 py-0.5 rounded">Demo@2024</code></p>
-              </div>
-              <div className="flex gap-2">
-                <Link to="/login" className="flex-1">
-                  <Button size="sm" className="w-full bg-purple-600 text-white">Login</Button>
-                </Link>
-                <Button size="sm" variant="outline" onClick={() => copyCredentials('entrepreneur')} className="border-gray-600 text-gray-300">
-                  {copiedEntrepreneur ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
-                </Button>
-              </div>
-            </div>
-
-            {/* Student Demo */}
-            <div className="bg-gray-900/50 rounded-xl p-5 border border-blue-700/50 text-left">
-              <p className="text-blue-400 font-semibold text-sm mb-3">🎓 Student Demo</p>
-              <div className="space-y-1.5 text-sm text-gray-300 mb-3">
-                <p>Email: <code className="text-white bg-gray-800 px-2 py-0.5 rounded">student@thinkora.com</code></p>
-                <p>Password: <code className="text-white bg-gray-800 px-2 py-0.5 rounded">Demo@2024</code></p>
-              </div>
-              <div className="flex gap-2">
-                <Link to="/login/student" className="flex-1">
-                  <Button size="sm" className="w-full bg-blue-600 text-white">Login</Button>
-                </Link>
-                <Button size="sm" variant="outline" onClick={() => copyCredentials('student')} className="border-gray-600 text-gray-300">
-                  {copiedStudent ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4" />}
-                </Button>
-              </div>
-            </div>
-          </div>
-          
-          <p className="text-gray-500 text-xs mt-4">Demo accounts are pre-loaded with sample data. Do not enter personal information.</p>
+        <div className="mt-8">
+          <Link to="/demo-access" className="text-purple-400 hover:text-purple-300 text-sm underline underline-offset-2">
+            🔗 Private demo access for testers →
+          </Link>
         </div>
       </div>
 
