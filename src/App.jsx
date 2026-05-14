@@ -31,6 +31,7 @@ const Leads = lazy(() => import('./pages/Leads'))
 const WhatsAppTemplates = lazy(() => import('./pages/WhatsAppTemplates'))
 const EmailTemplates = lazy(() => import('./pages/EmailTemplates'))
 const EmailCampaigns = lazy(() => import('./pages/EmailCampaigns'))
+const FacebookCampaigns = lazy(() => import('./pages/FacebookCampaigns'))
 const Courses = lazy(() => import('./pages/Courses'))
 const CourseLessons = lazy(() => import('./pages/CourseLessons'))
 const CourseView = lazy(() => import('./pages/CourseView'))
@@ -113,6 +114,7 @@ function App() {
       <Route path="/whatsapp-templates" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><WhatsAppTemplates /></Suspense></ProtectedRoute>} />
       <Route path="/email-templates" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><EmailTemplates /></Suspense></ProtectedRoute>} />
       <Route path="/email-campaigns" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><EmailCampaigns /></Suspense></ProtectedRoute>} />
+      <Route path="/facebook-campaigns" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><FacebookCampaigns /></Suspense></ProtectedRoute>} />
       <Route path="/courses" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><Courses /></Suspense></ProtectedRoute>} />
       <Route path="/courses/:courseId/lessons" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><CourseLessons /></Suspense></ProtectedRoute>} />
       <Route path="/courses/:courseId/view" element={<ProtectedRoute><Suspense fallback={<LoadingSpinner />}><CourseView /></Suspense></ProtectedRoute>} />

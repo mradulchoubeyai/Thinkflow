@@ -6,7 +6,7 @@ import { Button } from './ui/button'
 import { 
   Home, Mail, MessageCircle, GraduationCap, Users, Settings,
   LogOut, Menu, X, BarChart3, LayoutDashboard, ChevronRight,
-  DollarSign, LifeBuoy,
+  DollarSign, LifeBuoy, Target,
 } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import FloatingChat from '../pages/FloatingChat'
@@ -47,6 +47,7 @@ export default function Layout({ children }) {
     { path: '/leads', icon: Users, label: 'Leads', color: 'text-yellow-400' },
     { path: '/email-campaigns', icon: Mail, label: 'Email', color: 'text-pink-400' },
     { path: '/whatsapp-templates', icon: MessageCircle, label: 'WhatsApp', color: 'text-emerald-400' },
+    { path: '/facebook-campaigns', icon: Target, label: 'FB Ads', color: 'text-blue-400' },
     { path: '/courses', icon: GraduationCap, label: 'Courses', color: 'text-cyan-400' },
     { path: '/earnings', icon: DollarSign, label: 'Earnings', color: 'text-amber-400' },
     { path: '/team', icon: Users, label: 'Team', color: 'text-orange-400' },
