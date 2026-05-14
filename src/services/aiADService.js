@@ -39,7 +39,6 @@ Make it compelling, Indian-market friendly, and focused on getting leads/signups
     const data = await response.json();
     const content = data.choices[0]?.message?.content || '';
     
-    // Extract JSON
     const jsonMatch = content.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       return JSON.parse(jsonMatch[0]);
