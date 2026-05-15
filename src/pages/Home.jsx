@@ -5,7 +5,7 @@ import { Button } from '../components/ui/button'
 import { 
   Briefcase, GraduationCap, ArrowRight, Sparkles,
   Users, BarChart3, MessageCircle, BookOpen, Play,
-  Trophy, Clock, Zap, Shield, Globe, LifeBuoy
+  Trophy, Clock, Zap, Shield, Globe, LifeBuoy, Target
 } from 'lucide-react'
 
 export default function Home() {
@@ -21,9 +21,10 @@ export default function Home() {
     { icon: Sparkles, title: 'AI Funnel Builder', description: 'Generate complete landing pages from a single description. 10+ design styles, zero coding.' },
     { icon: Users, title: 'Smart CRM', description: 'Track leads, manage contacts, and automate follow-ups with lead scoring.' },
     { icon: MessageCircle, title: 'WhatsApp Marketing', description: 'Bulk messaging, AI-written templates, and click-to-chat integration.' },
+    { icon: Target, title: 'Facebook Ads', description: 'Create and manage Facebook ad campaigns with AI-powered content generation.' },
     { icon: BarChart3, title: 'Analytics Dashboard', description: 'Real-time insights on leads, conversions, and funnel performance.' },
     { icon: Shield, title: 'Team Collaboration', description: 'Invite team members with role-based permissions.' },
-    { icon: Globe, title: 'Custom Domains', description: 'Connect your own domain and go live instantly.' },
+    { icon: Globe, title: 'Course Creator', description: 'Create and sell online courses with video lessons and certificates.' },
   ]
 
   const studentFeatures = [
@@ -78,11 +79,6 @@ export default function Home() {
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-300 to-blue-300"> gathered in one place.</span>
         </h1>
         <p className="text-lg md:text-xl text-gray-300 mt-6 max-w-2xl mx-auto">Thinkflow by Thinkora — One platform. Two powerful ways to grow.</p>
-        <div className="mt-8">
-          <Link to="/demo-access" className="text-purple-400 hover:text-purple-300 text-sm underline underline-offset-2">
-            🔗 Private demo access for testers →
-          </Link>
-        </div>
       </div>
 
       <div id="role-select" className="relative z-10 max-w-4xl mx-auto px-6 pb-16 scroll-mt-20">
@@ -90,7 +86,7 @@ export default function Home() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div onClick={() => { setActiveTab('entrepreneur'); navigate('/signup?role=entrepreneur') }} className="group relative overflow-hidden rounded-2xl border border-purple-700/50 bg-gradient-to-br from-purple-900/60 to-violet-900/60 backdrop-blur-sm p-8 hover:border-purple-500 hover:scale-[1.02] transition-all cursor-pointer">
             <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full -translate-y-1/2 translate-x-1/2 group-hover:bg-purple-500/20 transition" />
-            <div className="relative z-10"><div className="w-16 h-16 rounded-2xl bg-purple-600/30 flex items-center justify-center mb-6"><Briefcase className="w-8 h-8 text-purple-300" /></div><h2 className="text-2xl font-bold text-white mb-2">I'm an Entrepreneur</h2><p className="text-purple-300 text-sm mb-6">Grow your business with marketing & automation tools</p><ul className="space-y-2 mb-8"><li className="flex items-center gap-2 text-sm text-gray-300"><span className="text-purple-400">✓</span> AI Funnel Builder</li><li className="flex items-center gap-2 text-sm text-gray-300"><span className="text-purple-400">✓</span> Lead Management CRM</li><li className="flex items-center gap-2 text-sm text-gray-300"><span className="text-purple-400">✓</span> WhatsApp & Email Marketing</li><li className="flex items-center gap-2 text-sm text-gray-300"><span className="text-purple-400">✓</span> Team Collaboration</li></ul><span className="inline-flex items-center gap-2 text-purple-400 group-hover:text-purple-300 font-medium">Get Started <ArrowRight className="w-4 h-4" /></span></div>
+            <div className="relative z-10"><div className="w-16 h-16 rounded-2xl bg-purple-600/30 flex items-center justify-center mb-6"><Briefcase className="w-8 h-8 text-purple-300" /></div><h2 className="text-2xl font-bold text-white mb-2">I'm an Entrepreneur</h2><p className="text-purple-300 text-sm mb-6">Grow your business with marketing & automation tools</p><ul className="space-y-2 mb-8"><li className="flex items-center gap-2 text-sm text-gray-300"><span className="text-purple-400">✓</span> AI Funnel Builder</li><li className="flex items-center gap-2 text-sm text-gray-300"><span className="text-purple-400">✓</span> Lead Management CRM</li><li className="flex items-center gap-2 text-sm text-gray-300"><span className="text-purple-400">✓</span> WhatsApp & Email Marketing</li><li className="flex items-center gap-2 text-sm text-gray-300"><span className="text-purple-400">✓</span> Facebook Ads + Course Creator</li></ul><span className="inline-flex items-center gap-2 text-purple-400 group-hover:text-purple-300 font-medium">Get Started <ArrowRight className="w-4 h-4" /></span></div>
           </div>
           <div onClick={() => { setActiveTab('student'); navigate('/signup?role=student') }} className="group relative overflow-hidden rounded-2xl border border-blue-700/50 bg-gradient-to-br from-blue-900/60 to-indigo-900/60 backdrop-blur-sm p-8 hover:border-blue-500 hover:scale-[1.02] transition-all cursor-pointer">
             <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full -translate-y-1/2 translate-x-1/2 group-hover:bg-blue-500/20 transition" />
