@@ -5,8 +5,8 @@ import { supabase } from '../lib/supabaseClient'
 import { Button } from '../components/ui/button'
 import { 
   Save, Eye, Plus, Trash2, GripVertical, Type, Image, Palette, 
-  Layout, X, Copy, ArrowUp, ArrowDown, Undo2, Redo2,
-  Smartphone, Monitor, Tablet, Code, RefreshCw, Sparkles
+  Layout, Copy, ArrowUp, ArrowDown, Undo2, Redo2,
+  Smartphone, Monitor, Tablet, RefreshCw
 } from 'lucide-react'
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -20,64 +20,40 @@ function parseHTMLToBlocks(html, funnelTitle) {
   let idCounter = 0
   const nextId = (type) => `${type}_${Date.now()}_${idCounter++}`
 
-  // Extract sections from the HTML
   const sections = tempDiv.querySelectorAll('section, nav, header, footer, .section, [class*="section"]')
   
   if (sections.length > 0) {
     sections.forEach((section, i) => {
       const sectionHTML = section.outerHTML || section.innerHTML
       const heading = section.querySelector('h1, h2, h3')?.innerText?.trim()
-      const type = i === 0 ? 'hero' : section.querySelector('h2, h3') ? 'text' : 'text'
-      
-      blocks.push({
-        id: nextId(type),
-        type: 'html',
-        content: {
-          html: sectionHTML,
-          label: heading || `Section ${i + 1}`
-        }
-      })
-    })
-  } else {
-    // No sections found — extract major elements
-    const elements = tempDiv.querySelectorAll('h1, h2, h3, .hero, [class*="hero"], .cta, [class*="cta"], .features, [class*="feature"], .testimonial, [class*="testimonial"]')
-    
-    if (elements.length > 0) {
-      elements.forEach(el => {
-        const elHTML = el.outerHTML || el.innerHTML
-        blocks.push({
-          id: nextId('html'),
-          type: 'html',
-          content: { html: elHTML, label: el.tagName }
-        })
-      })
-    } else {
-      // Just wrap the whole HTML as one block
       blocks.push({
         id: nextId('html'),
         type: 'html',
-        content: { html: html, label: funnelTitle || 'Page Content' }
+        content: { html: sectionHTML, label: heading || `Section ${i + 1}` }
       })
+    })
+  } else {
+    const elements = tempDiv.querySelectorAll('h1, h2, h3, .hero, [class*="hero"], .cta, [class*="cta"], .features, [class*="feature"], .testimonial, [class*="testimonial"]')
+    if (elements.length > 0) {
+      elements.forEach(el => {
+        blocks.push({ id: nextId('html'), type: 'html', content: { html: el.outerHTML || el.innerHTML, label: el.tagName } })
+      })
+    } else {
+      blocks.push({ id: nextId('html'), type: 'html', content: { html: html, label: funnelTitle || 'Page Content' } })
     }
   }
 
-  // Always add a CTA block at the end
-  blocks.push({
-    id: nextId('cta'),
-    type: 'cta',
-    content: { heading: 'Ready to Get Started?', buttonText: 'Sign Up Now', buttonLink: '#' }
-  })
-
+  blocks.push({ id: nextId('cta'), type: 'cta', content: { heading: 'Ready to Get Started?', buttonText: 'Sign Up Now', buttonLink: '#' } })
   return blocks
 }
 
 const blockLibrary = {
-  hero: { name: 'Hero Section', icon: '🎯', default: { heading: 'New Hero', subheading: 'Edit this text', buttonText: 'Get Started', buttonLink: '#' } },
-  features: { name: 'Features Grid', icon: '✨', default: { items: [{ title: 'Feature 1', description: 'Describe' }, { title: 'Feature 2', description: 'Describe' }, { title: 'Feature 3', description: 'Describe' }] } },
-  testimonial: { name: 'Testimonial', icon: '💬', default: { quote: 'This is amazing!', author: 'Happy Customer', role: 'CEO' } },
-  cta: { name: 'Call to Action', icon: '🎯', default: { heading: 'Ready to Get Started?', buttonText: 'Sign Up', buttonLink: '#' } },
-  text: { name: 'Text Block', icon: '📝', default: { content: 'Edit this text...' } },
-  image: { name: 'Image Block', icon: '🖼️', default: { imageUrl: '', caption: '', alt: '' } },
+  hero: { name: 'Hero', icon: '🎯', default: { heading: 'New Hero', subheading: 'Edit this text', buttonText: 'Get Started', buttonLink: '#' } },
+  features: { name: 'Features', icon: '✨', default: { items: [{ title: 'Feature 1', description: 'Describe' }, { title: 'Feature 2', description: 'Describe' }, { title: 'Feature 3', description: 'Describe' }] } },
+  testimonial: { name: 'Testimonial', icon: '💬', default: { quote: 'Amazing!', author: 'Happy Customer' } },
+  cta: { name: 'CTA', icon: '📢', default: { heading: 'Ready?', buttonText: 'Sign Up', buttonLink: '#' } },
+  text: { name: 'Text', icon: '📝', default: { content: 'Edit this text...' } },
+  image: { name: 'Image', icon: '🖼️', default: { imageUrl: '', caption: '' } },
   spacer: { name: 'Spacer', icon: '⬜', default: { height: 60 } },
 }
 
@@ -108,7 +84,7 @@ function SortableBlock({ block, onUpdate, onDelete, onEditBlock, editingBlock, o
       if (error) throw error
       const { data: { publicUrl } } = supabase.storage.from('funnel-images').getPublicUrl(fileName)
       setLocalContent({...localContent, imageUrl: publicUrl})
-    } catch (err) { alert('Upload failed: ' + err.message) }
+    } catch (err) { alert('Upload failed') }
     setUploading(false)
   }
 
@@ -116,54 +92,46 @@ function SortableBlock({ block, onUpdate, onDelete, onEditBlock, editingBlock, o
 
   function renderEditor() {
     const inputClass = "w-full border border-purple-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-    
-    // HTML block editor
+    const btnClass = "flex gap-2 pt-2"
+    const saveBtn = <Button size="sm" onClick={handleSave} className="bg-purple-600 text-white">Save</Button>
+    const cancelBtn = <Button size="sm" variant="outline" onClick={() => onEditBlock(null)}>Cancel</Button>
+
     if (block.type === 'html') return (
       <div className="space-y-3 p-4 bg-purple-50/50 rounded-lg border border-purple-200">
-        <input type="text" value={localContent.label || ''} onChange={(e) => setLocalContent({...localContent, label: e.target.value})} className={inputClass} placeholder="Block label" />
-        <textarea 
-          value={localContent.html || ''} 
-          onChange={(e) => setLocalContent({...localContent, html: e.target.value})} 
-          className={`${inputClass} font-mono text-xs h-48 resize-none`} 
-          placeholder="HTML content"
-          spellCheck={false}
-        />
-        <div className="flex gap-2 pt-2"><Button size="sm" onClick={handleSave} className="bg-purple-600 text-white">Save</Button><Button size="sm" variant="outline" onClick={() => onEditBlock(null)}>Cancel</Button></div>
+        <input type="text" value={localContent.label || ''} onChange={(e) => setLocalContent({...localContent, label: e.target.value})} className={inputClass} placeholder="Label" />
+        <textarea value={localContent.html || ''} onChange={(e) => setLocalContent({...localContent, html: e.target.value})} className={`${inputClass} font-mono text-xs h-48 resize-none`} spellCheck={false} />
+        <div className={btnClass}>{saveBtn}{cancelBtn}</div>
       </div>
     )
-
     if (block.type === 'hero') return (
       <div className="space-y-3 p-4 bg-purple-50/50 rounded-lg border border-purple-200">
         <input type="text" value={localContent.heading || ''} onChange={(e) => setLocalContent({...localContent, heading: e.target.value})} className={inputClass} placeholder="Heading" />
         <input type="text" value={localContent.subheading || ''} onChange={(e) => setLocalContent({...localContent, subheading: e.target.value})} className={inputClass} placeholder="Subheading" />
-        <input type="text" value={localContent.buttonText || ''} onChange={(e) => setLocalContent({...localContent, buttonText: e.target.value})} className={inputClass} placeholder="Button Text" />
-        <div className="flex gap-2"><Button size="sm" onClick={handleSave} className="bg-purple-600 text-white">Save</Button><Button size="sm" variant="outline" onClick={() => onEditBlock(null)}>Cancel</Button></div>
+        <input type="text" value={localContent.buttonText || ''} onChange={(e) => setLocalContent({...localContent, buttonText: e.target.value})} className={inputClass} placeholder="Button" />
+        <div className={btnClass}>{saveBtn}{cancelBtn}</div>
       </div>
     )
-    
     if (block.type === 'features') return (
       <div className="space-y-3 p-4 bg-purple-50/50 rounded-lg border border-purple-200">
         {(localContent.items || []).map((item, idx) => (
           <div key={idx} className="flex gap-2">
-            <input type="text" value={item.title || ''} onChange={(e) => { const items = [...(localContent.items || [])]; items[idx] = {...items[idx], title: e.target.value}; setLocalContent({...localContent, items}) }} className={inputClass} placeholder={`Feature ${idx + 1}`} />
-            <input type="text" value={item.description || ''} onChange={(e) => { const items = [...(localContent.items || [])]; items[idx] = {...items[idx], description: e.target.value}; setLocalContent({...localContent, items}) }} className={inputClass} placeholder="Description" />
+            <input type="text" value={item.title || ''} onChange={(e) => { const items = [...(localContent.items || [])]; items[idx] = {...items[idx], title: e.target.value}; setLocalContent({...localContent, items}) }} className={inputClass} placeholder="Title" />
+            <input type="text" value={item.description || ''} onChange={(e) => { const items = [...(localContent.items || [])]; items[idx] = {...items[idx], description: e.target.value}; setLocalContent({...localContent, items}) }} className={inputClass} placeholder="Desc" />
           </div>
         ))}
-        <Button size="sm" variant="outline" onClick={() => { const items = [...(localContent.items || []), { title: '', description: '' }]; setLocalContent({...localContent, items}) }}>+ Add Feature</Button>
-        <div className="flex gap-2"><Button size="sm" onClick={handleSave} className="bg-purple-600 text-white">Save</Button><Button size="sm" variant="outline" onClick={() => onEditBlock(null)}>Cancel</Button></div>
+        <Button size="sm" variant="outline" onClick={() => { const items = [...(localContent.items || []), { title: '', description: '' }]; setLocalContent({...localContent, items}) }}>+ Add</Button>
+        <div className={btnClass}>{saveBtn}{cancelBtn}</div>
       </div>
     )
-
     if (block.type === 'image') return (
       <div className="space-y-3 p-4 bg-purple-50/50 rounded-lg border border-purple-200">
         {localContent.imageUrl && <img src={localContent.imageUrl} alt="" className="w-full h-40 object-cover rounded-lg" />}
         <Button size="sm" variant="outline" onClick={() => fileInputRef.current?.click()} className="w-full">{uploading ? 'Uploading...' : 'Upload Image'}</Button>
         <input ref={fileInputRef} type="file" accept="image/*" onChange={uploadImage} className="hidden" />
         <input type="text" value={localContent.caption || ''} onChange={(e) => setLocalContent({...localContent, caption: e.target.value})} className={inputClass} placeholder="Caption" />
-        <div className="flex gap-2"><Button size="sm" onClick={handleSave} className="bg-purple-600 text-white">Save</Button><Button size="sm" variant="outline" onClick={() => onEditBlock(null)}>Cancel</Button></div>
+        <div className={btnClass}>{saveBtn}{cancelBtn}</div>
       </div>
     )
-
     return (
       <div className="space-y-3 p-4 bg-purple-50/50 rounded-lg border border-purple-200">
         {Object.entries(localContent).map(([key, value]) => {
@@ -171,15 +139,11 @@ function SortableBlock({ block, onUpdate, onDelete, onEditBlock, editingBlock, o
           return (
             <div key={key}>
               <label className="text-xs text-purple-600 capitalize mb-1 block">{key.replace(/([A-Z])/g, ' $1')}</label>
-              {(key === 'content' || (value && value.length > 50)) ? (
-                <textarea value={value || ''} onChange={(e) => setLocalContent({...localContent, [key]: e.target.value})} className={inputClass} rows={3} />
-              ) : (
-                <input type="text" value={value || ''} onChange={(e) => setLocalContent({...localContent, [key]: e.target.value})} className={inputClass} />
-              )}
+              {(key === 'content' || (value && value.length > 50)) ? <textarea value={value || ''} onChange={(e) => setLocalContent({...localContent, [key]: e.target.value})} className={inputClass} rows={3} /> : <input type="text" value={value || ''} onChange={(e) => setLocalContent({...localContent, [key]: e.target.value})} className={inputClass} />}
             </div>
           )
         })}
-        <div className="flex gap-2"><Button size="sm" onClick={handleSave} className="bg-purple-600 text-white">Save</Button><Button size="sm" variant="outline" onClick={() => onEditBlock(null)}>Cancel</Button></div>
+        <div className={btnClass}>{saveBtn}{cancelBtn}</div>
       </div>
     )
   }
@@ -187,22 +151,15 @@ function SortableBlock({ block, onUpdate, onDelete, onEditBlock, editingBlock, o
   function renderBlockPreview() {
     if (isEditing) return <div className="border-2 border-purple-500 rounded-lg p-4 bg-white shadow-lg">{renderEditor()}</div>
     const b = block.content
-
-    // HTML block — render as actual HTML
-    if (block.type === 'html') return (
-      <div dangerouslySetInnerHTML={{ __html: b.html || '' }} />
-    )
-
-    switch(block.type) {
-      case 'hero': return <div className="text-center py-20"><h1 className="text-4xl md:text-6xl font-bold mb-4" style={{ color: design.primaryColor }}>{b.heading}</h1><p className="text-xl text-gray-600 max-w-2xl mx-auto">{b.subheading}</p><button className="mt-8 px-8 py-3 rounded-xl text-white text-lg font-semibold" style={{ backgroundColor: design.primaryColor }}>{b.buttonText}</button></div>
-      case 'features': return <div className="py-16"><div className="max-w-6xl mx-auto px-4"><div className="grid md:grid-cols-3 gap-8">{(b.items || []).map((item, idx) => <div key={idx} className="text-center p-8 bg-white rounded-2xl shadow-sm border"><h3 className="text-xl font-semibold">{item.title}</h3><p className="text-gray-600 mt-2">{item.description}</p></div>)}</div></div></div>
-      case 'testimonial': return <div className="py-16 text-center"><blockquote className="text-2xl italic max-w-2xl mx-auto">"{b.quote}"</blockquote><p className="mt-4 font-semibold">{b.author}</p></div>
-      case 'cta': return <div className="text-center py-20" style={{ backgroundColor: `${design.primaryColor}10` }}><h2 className="text-3xl font-bold mb-6">{b.heading}</h2><button className="px-10 py-4 rounded-xl text-white text-lg" style={{ backgroundColor: design.primaryColor }}>{b.buttonText}</button></div>
-      case 'image': return b.imageUrl ? <div className="py-8 text-center"><img src={b.imageUrl} alt="" className="max-w-full mx-auto rounded-xl shadow-lg" /></div> : <div className="py-12 text-center border-2 border-dashed rounded-xl m-4"><Image className="w-12 h-12 mx-auto text-gray-400 mb-2" /><p className="text-gray-500">Click to add image</p></div>
-      case 'text': return <div className="py-12 max-w-3xl mx-auto px-4"><div className="leading-relaxed text-lg" dangerouslySetInnerHTML={{ __html: b.content?.replace(/\n/g, '<br/>') }} /></div>
-      case 'spacer': return <div style={{ height: b.height || 60 }} />
-      default: return <div className="p-8 text-center text-gray-500 border rounded-lg m-4">{block.type} — click to edit</div>
-    }
+    if (block.type === 'html') return <div dangerouslySetInnerHTML={{ __html: b.html || '' }} />
+    if (block.type === 'hero') return <div className="text-center py-20"><h1 className="text-4xl md:text-6xl font-bold mb-4" style={{ color: design.primaryColor }}>{b.heading}</h1><p className="text-xl text-gray-600 max-w-2xl mx-auto">{b.subheading}</p><button className="mt-8 px-8 py-3 rounded-xl text-white text-lg font-semibold" style={{ backgroundColor: design.primaryColor }}>{b.buttonText}</button></div>
+    if (block.type === 'features') return <div className="py-16"><div className="max-w-6xl mx-auto px-4"><div className="grid md:grid-cols-3 gap-8">{(b.items || []).map((item, idx) => <div key={idx} className="text-center p-8 bg-white rounded-2xl shadow-sm border"><h3 className="text-xl font-semibold">{item.title}</h3><p className="text-gray-600 mt-2">{item.description}</p></div>)}</div></div></div>
+    if (block.type === 'testimonial') return <div className="py-16 text-center"><blockquote className="text-2xl italic max-w-2xl mx-auto">"{b.quote}"</blockquote><p className="mt-4 font-semibold">{b.author}</p></div>
+    if (block.type === 'cta') return <div className="text-center py-20" style={{ backgroundColor: `${design.primaryColor}10` }}><h2 className="text-3xl font-bold mb-6">{b.heading}</h2><button className="px-10 py-4 rounded-xl text-white text-lg" style={{ backgroundColor: design.primaryColor }}>{b.buttonText}</button></div>
+    if (block.type === 'image') return b.imageUrl ? <div className="py-8 text-center"><img src={b.imageUrl} alt="" className="max-w-full mx-auto rounded-xl shadow-lg" /></div> : <div className="py-12 text-center border-2 border-dashed rounded-xl m-4"><Image className="w-12 h-12 mx-auto text-gray-400 mb-2" /><p className="text-gray-500">Click to add</p></div>
+    if (block.type === 'text') return <div className="py-12 max-w-3xl mx-auto px-4"><div className="leading-relaxed text-lg" dangerouslySetInnerHTML={{ __html: b.content?.replace(/\n/g, '<br/>') }} /></div>
+    if (block.type === 'spacer') return <div style={{ height: b.height || 60 }} />
+    return <div className="p-8 text-center text-gray-500 border rounded-lg m-4">{block.type} — click to edit</div>
   }
 
   return (
@@ -243,25 +200,14 @@ export default function PageBuilder() {
     try {
       const { data, error } = await supabase.from('funnels').select('*').eq('id', id).single()
       if (error) throw error
-      
       if (data) {
         setFunnel(data)
         let loadedBlocks = []
-
-        if (data.content?.blocks && data.content.blocks.length > 0) {
-          loadedBlocks = data.content.blocks
-          if (data.content?.design) setDesign(data.content.design)
-        } else if (data.content?.design_html?.trim().length > 100) {
-          loadedBlocks = parseHTMLToBlocks(data.content.design_html, data.title)
-          if (data.content?.design) setDesign(data.content.design)
-        } else if (data.content?.html?.trim().length > 100) {
-          loadedBlocks = parseHTMLToBlocks(data.content.html, data.title)
-        } else if (typeof data.content === 'string' && data.content.trim().length > 100) {
-          loadedBlocks = parseHTMLToBlocks(data.content, data.title)
-        } else {
-          loadedBlocks = [{ id: `hero_${Date.now()}`, type: 'hero', content: { heading: data.title || 'Welcome', subheading: 'Edit this', buttonText: 'Get Started', buttonLink: '#' } }]
-        }
-
+        if (data.content?.blocks?.length > 0) { loadedBlocks = data.content.blocks; if (data.content?.design) setDesign(data.content.design) }
+        else if (data.content?.design_html?.trim().length > 100) { loadedBlocks = parseHTMLToBlocks(data.content.design_html, data.title) }
+        else if (data.content?.html?.trim().length > 100) { loadedBlocks = parseHTMLToBlocks(data.content.html, data.title) }
+        else if (typeof data.content === 'string' && data.content.trim().length > 100) { loadedBlocks = parseHTMLToBlocks(data.content, data.title) }
+        else { loadedBlocks = [{ id: `hero_${Date.now()}`, type: 'hero', content: { heading: data.title || 'Welcome', subheading: 'Edit this', buttonText: 'Get Started', buttonLink: '#' } }] }
         setBlocks(loadedBlocks)
       }
     } catch (err) { console.error('Fetch error:', err) }
@@ -277,11 +223,8 @@ export default function PageBuilder() {
 
   async function handleSave() {
     setSaving(true); setSaveMessage('')
-    try {
-      const { error } = await supabase.from('funnels').update({ content: { blocks, design } }).eq('id', id)
-      if (error) throw error
-      setSaveMessage('✅ Saved!')
-    } catch (err) { setSaveMessage('❌ ' + err.message) }
+    try { const { error } = await supabase.from('funnels').update({ content: { blocks, design } }).eq('id', id); if (error) throw error; setSaveMessage('✅ Saved!') }
+    catch (err) { setSaveMessage('❌ ' + err.message) }
     setSaving(false); setTimeout(() => setSaveMessage(''), 3000)
   }
 
@@ -292,6 +235,7 @@ export default function PageBuilder() {
 
   return (
     <div className="flex h-screen bg-gray-100">
+      {/* Sidebar */}
       <div className="w-72 bg-white border-r border-gray-200 flex flex-col shadow-sm z-20">
         <div className="p-4 border-b"><div className="flex items-center gap-2 mb-1"><Layout className="w-5 h-5 text-purple-600" /><h2 className="font-bold text-gray-800">Page Builder</h2></div><p className="text-xs text-gray-500 truncate">{funnel.title}</p></div>
         <div className="flex-1 overflow-y-auto p-3 space-y-4">
@@ -312,8 +256,9 @@ export default function PageBuilder() {
         </div>
       </div>
 
-      <div className="flex-1 flex flex-col">
-        <div className="bg-white border-b px-4 py-2 flex items-center justify-between sticky top-0 z-10">
+      {/* Canvas */}
+      <div className="flex-1 flex flex-col min-h-0">
+        <div className="bg-white border-b px-4 py-2 flex items-center justify-between sticky top-0 z-10 flex-shrink-0">
           <div className="flex bg-gray-100 rounded-lg p-0.5">
             <button onClick={() => setViewMode('mobile')} className={`p-1.5 rounded ${viewMode === 'mobile' ? 'bg-white shadow' : ''}`}><Smartphone className="w-4 h-4" /></button>
             <button onClick={() => setViewMode('tablet')} className={`p-1.5 rounded ${viewMode === 'tablet' ? 'bg-white shadow' : ''}`}><Tablet className="w-4 h-4" /></button>
@@ -322,16 +267,19 @@ export default function PageBuilder() {
           <Button variant="outline" size="sm" onClick={() => window.open(`/funnel/${funnel.slug}`, '_blank')}><Eye className="w-3.5 h-3.5 mr-1" />Preview</Button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 md:p-8 flex justify-center bg-gray-200/50">
-          <div className={`w-full ${viewModeWidth} bg-white shadow-xl rounded-lg overflow-hidden min-h-full transition-all`}>
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-              <SortableContext items={blocks.map(b => b.id)} strategy={verticalListSortingStrategy}>
-                {blocks.map((block, idx) => (
-                  <SortableBlock key={block.id} block={block} onUpdate={updateBlock} onDelete={deleteBlock} onEditBlock={setEditingBlock} editingBlock={editingBlock} onDuplicate={() => duplicateBlock(block.id)} onMoveUp={() => moveBlock(block.id, 'up')} onMoveDown={() => moveBlock(block.id, 'down')} isFirst={idx === 0} isLast={idx === blocks.length - 1} design={design} />
-                ))}
-              </SortableContext>
-            </DndContext>
-            {blocks.length === 0 && <div className="text-center py-32"><Layout className="w-16 h-16 text-gray-300 mx-auto mb-4" /><p className="text-gray-500 text-lg">No blocks yet</p><Button onClick={() => setShowBlockLibrary(true)} className="bg-purple-600 text-white"><Plus className="w-4 h-4 mr-2" />Add Block</Button></div>}
+        {/* Scrollable Canvas — FIXED */}
+        <div className="flex-1 overflow-y-auto bg-gray-200/50">
+          <div className="flex justify-center min-h-full p-4 md:p-8">
+            <div className={`w-full ${viewModeWidth} bg-white shadow-xl rounded-lg transition-all`} style={{ fontFamily: design.fontFamily }}>
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                <SortableContext items={blocks.map(b => b.id)} strategy={verticalListSortingStrategy}>
+                  {blocks.map((block, idx) => (
+                    <SortableBlock key={block.id} block={block} onUpdate={updateBlock} onDelete={deleteBlock} onEditBlock={setEditingBlock} editingBlock={editingBlock} onDuplicate={() => duplicateBlock(block.id)} onMoveUp={() => moveBlock(block.id, 'up')} onMoveDown={() => moveBlock(block.id, 'down')} isFirst={idx === 0} isLast={idx === blocks.length - 1} design={design} />
+                  ))}
+                </SortableContext>
+              </DndContext>
+              {blocks.length === 0 && <div className="text-center py-32"><Layout className="w-16 h-16 text-gray-300 mx-auto mb-4" /><p className="text-gray-500 text-lg">No blocks yet</p><Button onClick={() => setShowBlockLibrary(true)} className="bg-purple-600 text-white"><Plus className="w-4 h-4 mr-2" />Add Block</Button></div>}
+            </div>
           </div>
         </div>
       </div>
