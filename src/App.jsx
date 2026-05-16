@@ -58,11 +58,19 @@ function LoadingSpinner() {
 }
 
 function getUserRole(user) { return user?.user_metadata?.role || 'entrepreneur' }
+function isAdmin(user) { return user?.user_metadata?.is_admin === true || user?.email === 'admin@thinkora.com' }
 
 function ProtectedRoute({ children, allowedRole }) {
   const { user, loading } = useAuth()
   if (loading) return <LoadingSpinner />
   if (!user) return <Navigate to="/login" replace />
+  
+  // Admin can access everything
+  if (isAdmin(user)) {
+    const role = getUserRole(user)
+    return role === 'student' ? <LearnLayout>{children}</LearnLayout> : <Layout>{children}</Layout>
+  }
+  
   const role = getUserRole(user)
   if (allowedRole && role !== allowedRole) return <Navigate to={role === 'student' ? '/learn' : '/dashboard'} replace />
   if (role === 'student') return <LearnLayout>{children}</LearnLayout>
@@ -72,7 +80,12 @@ function ProtectedRoute({ children, allowedRole }) {
 function PublicRoute({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <LoadingSpinner />
-  if (user) { const role = getUserRole(user); return <Navigate to={role === 'student' ? '/learn' : '/dashboard'} replace /> }
+  if (user) { 
+    // Admin can still access public pages
+    if (isAdmin(user)) return children
+    const role = getUserRole(user)
+    return <Navigate to={role === 'student' ? '/learn' : '/dashboard'} replace /> 
+  }
   return children
 }
 
