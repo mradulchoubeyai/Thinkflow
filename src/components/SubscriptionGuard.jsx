@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
 import { Link } from 'react-router-dom'
 import { Button } from './ui/button'
-import { Crown, AlertCircle } from 'lucide-react'
+import { Crown } from 'lucide-react'
 
 const planLimits = {
   free: { leads: 100, funnels: 1, emailCredits: 50, whatsapp: false, ai: false, courses: false, team: false, analytics: false },
@@ -17,15 +17,39 @@ export default function SubscriptionGuard({ children, feature, requiredPlan, sho
   const { user } = useAuth()
   const [loading, setLoading] = useState(true)
   const [hasAccess, setHasAccess] = useState(true)
-
-  // Admin check
-  const isAdmin = user?.user_metadata?.is_admin === true || user?.email === 'admin@thinkora.com'
+  const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
     if (!user) { setLoading(false); return }
-    if (isAdmin) { setLoading(false); return } // Admin skips everything
-    checkAccess()
+    verifyAdmin()
   }, [user, feature])
+
+  async function verifyAdmin() {
+    // Check metadata first (fast)
+    if (user?.user_metadata?.is_admin === true) {
+      setIsAdmin(true)
+      setLoading(false)
+      return
+    }
+
+    // Fallback: Check database directly
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user?.id)
+        .single()
+      
+      if (data?.role === 'admin') {
+        setIsAdmin(true)
+        setLoading(false)
+        return
+      }
+    } catch (err) {}
+
+    // Not admin — check subscription normally
+    await checkAccess()
+  }
 
   async function checkAccess() {
     try {
@@ -43,25 +67,19 @@ export default function SubscriptionGuard({ children, feature, requiredPlan, sho
         const planOrder = { free: 0, starter: 1, professional: 2, enterprise: 3 }
         setHasAccess((planOrder[currentPlan] || 0) >= (planOrder[requiredPlan] || 0))
       } else if (feature && limits[feature] !== undefined) {
-        if (typeof limits[feature] === 'boolean') {
-          setHasAccess(limits[feature])
-        } else if (typeof limits[feature] === 'number') {
-          const tableName = feature === 'funnels' ? 'funnels' : feature === 'leads' ? 'leads' : 'email_logs'
-          const { count } = await supabase.from(tableName).select('*', { count: 'exact', head: true }).eq('user_id', user?.id)
-          setHasAccess((count || 0) < limits[feature])
-        }
+        setHasAccess(typeof limits[feature] === 'boolean' ? limits[feature] : true)
       } else {
         setHasAccess(true)
       }
     } catch (err) {
-      setHasAccess(true) // Graceful degradation
+      setHasAccess(true)
     }
     setLoading(false)
   }
 
-  if (loading) return <div className="p-4 text-center text-purple-300 text-sm">Checking access...</div>
+  if (loading) return null // Silent loading
 
-  // Admin bypass
+  // Admin sees everything
   if (isAdmin) return <>{children}</>
 
   if (!hasAccess && showUpgradeMessage) {
