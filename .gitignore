@@ -1,3 +1,13 @@
-node_modules
-.vercel
+# Secrets
+.env
 .env.local
+.env.production
+.env.*.local
+
+# Build
+node_modules/
+dist/
+
+# Editor
+.vscode/
+.DS_Store
