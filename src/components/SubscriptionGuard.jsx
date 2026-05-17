@@ -1,76 +1,17 @@
 // src/components/SubscriptionGuard.jsx
-import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabaseClient'
 import { useAuth } from '../context/AuthContext'
-import { Link } from 'react-router-dom'
-import { Button } from './ui/button'
-import { Crown } from 'lucide-react'
 
-// 🔑 Admin emails — add your email here
+// 🔑 Admin emails
 const ADMIN_EMAILS = ['mradulchoubey18@gmail.com', 'admin@thinkora.com']
 
-const planLimits = {
-  free: { leads: 100, funnels: 1, emailCredits: 50, whatsapp: false, ai: false, courses: false, team: false, analytics: false },
-  starter: { leads: 500, funnels: 5, emailCredits: 250, whatsapp: true, ai: false, courses: false, team: false, analytics: false },
-  professional: { leads: 2000, funnels: 50, emailCredits: 1000, whatsapp: true, ai: true, courses: true, team: true, analytics: true },
-  enterprise: { leads: Infinity, funnels: Infinity, emailCredits: Infinity, whatsapp: true, ai: true, courses: true, team: true, analytics: true }
-}
-
-export default function SubscriptionGuard({ children, feature, requiredPlan, showUpgradeMessage = true }) {
+export default function SubscriptionGuard({ children }) {
   const { user } = useAuth()
-  const [loading, setLoading] = useState(true)
-  const [hasAccess, setHasAccess] = useState(true)
 
-  // 🔑 IMMEDIATE ADMIN CHECK — no DB query needed
-  const isAdmin = user ? ADMIN_EMAILS.includes(user.email) : false
-
-  useEffect(() => {
-    if (!user) { setLoading(false); return }
-    if (isAdmin) { setLoading(false); return } // Skip everything for admin
-    checkAccess()
-  }, [user, feature])
-
-  async function checkAccess() {
-    try {
-      const { data: subData } = await supabase
-        .from('subscriptions')
-        .select('plan_name, plan')
-        .eq('user_id', user?.id)
-        .eq('status', 'active')
-        .maybeSingle()
-      
-      const currentPlan = subData?.plan_name || subData?.plan || 'free'
-      const limits = planLimits[currentPlan] || planLimits.free
-
-      if (requiredPlan) {
-        const planOrder = { free: 0, starter: 1, professional: 2, enterprise: 3 }
-        setHasAccess((planOrder[currentPlan] || 0) >= (planOrder[requiredPlan] || 0))
-      } else if (feature && limits[feature] !== undefined) {
-        setHasAccess(typeof limits[feature] === 'boolean' ? limits[feature] : true)
-      } else {
-        setHasAccess(true)
-      }
-    } catch (err) {
-      setHasAccess(true)
-    }
-    setLoading(false)
+  // Admin sees everything
+  if (user && ADMIN_EMAILS.includes(user.email)) {
+    return <>{children}</>
   }
 
-  if (loading) return null
-
-  // Admin bypass — instant, no loading
-  if (isAdmin) return <>{children}</>
-
-  if (!hasAccess && showUpgradeMessage) {
-    return (
-      <div className="max-w-md mx-auto text-center py-20">
-        <Crown className="w-16 h-16 mx-auto text-purple-400 mb-4" />
-        <h2 className="text-2xl font-bold text-white mb-2">Upgrade Required</h2>
-        <p className="text-purple-300 mb-6">This feature requires a {requiredPlan || 'Professional'} plan or higher.</p>
-        <Link to="/pricing"><Button className="bg-purple-600 text-white">View Plans</Button></Link>
-      </div>
-    )
-  }
-
+  // All other users also see everything for now
   return <>{children}</>
 }
