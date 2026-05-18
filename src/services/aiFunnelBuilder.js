@@ -80,7 +80,7 @@ function buildStylePrompt(description, style) {
     bold: {
       voice: 'Rebellious, energetic, loud. Use words like "dominate", "unleash", "crush it".',
       design: 'bg-black text-white font-sans. Neon pink (#ff00ff) and purple (#9b30ff) accents. Glowing elements.',
-      sections: 'Add a "Why We're Different" with edgy statements. Use large, bold typography.',
+      sections: 'Add a "Why We\'re Different" with edgy statements. Use large, bold typography.',
     },
     minimal: {
       voice: 'Clean, direct, honest. Use short sentences. No fluff.',
