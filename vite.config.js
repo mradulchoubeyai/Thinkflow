@@ -6,13 +6,24 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'react-router-dom'],
-          supabase: ['@supabase/supabase-js'],
-          charts: ['recharts'],
-          icons: ['lucide-react']
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
+              return 'vendor'
+            }
+            if (id.includes('@supabase')) {
+              return 'supabase'
+            }
+            if (id.includes('recharts')) {
+              return 'charts'
+            }
+            if (id.includes('lucide-react')) {
+              return 'icons'
+            }
+            return 'vendor' // fallback for other node_modules
+          }
         }
       }
     }
@@ -21,6 +32,13 @@ export default defineConfig({
     port: 5173,
   },
   optimizeDeps: {
-    include: ['react', 'react-dom', 'react-router-dom', '@supabase/supabase-js', 'recharts', 'lucide-react']
+    include: [
+      'react',
+      'react-dom',
+      'react-router-dom',
+      '@supabase/supabase-js',
+      'recharts',
+      'lucide-react'
+    ]
   }
 })
