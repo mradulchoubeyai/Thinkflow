@@ -22,11 +22,17 @@ export default defineConfig({
             if (id.includes('lucide-react')) {
               return 'icons'
             }
-            return 'vendor' // fallback for other node_modules
+            return 'vendor'
           }
         }
       }
-    }
+    },
+    // 🔒 Remove console logs & debugger in production
+    minify: 'esbuild',
+  },
+  // 🔒 Drop console & debugger in production
+  esbuild: {
+    drop: ['console', 'debugger'],
   },
   server: {
     port: 5173,
