@@ -26,13 +26,7 @@ export default defineConfig({
           }
         }
       }
-    },
-    // 🔒 Remove console logs & debugger in production
-    minify: 'esbuild',
-  },
-  // 🔒 Drop console & debugger in production
-  esbuild: {
-    drop: ['console', 'debugger'],
+    }
   },
   server: {
     port: 5173,
